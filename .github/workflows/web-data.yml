@@ -1,0 +1,57 @@
+name: Mirror judgment data to Cloudflare (for the KaagazKit website)
+# Browsers cannot read GitHub Release files (no CORS), so the website's "Court Faisla Khoj"
+# reads the same data from a Cloudflare Pages project. This copies exactly what is published
+# in release data-latest (never a half-built folder), after each weekly data build.
+on:
+  workflow_run:
+    workflows: ["Build judgment data"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: web-data
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check Cloudflare secrets
+        id: cf
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "::warning::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in Settings > Secrets > Actions, then run this again."
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download published data
+        if: steps.cf.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p web
+          gh release download data-latest -R "$GITHUB_REPOSITORY" -D web --clobber
+          n=$(ls web | wc -l)
+          echo "downloaded $n files"
+          [ -f web/manifest.json ] && [ "$n" -gt 10 ] || { echo "data-latest looks empty"; exit 1; }
+          # public open data (CC-BY-4.0): any site may read it; .gz files are decompressed by the page
+          printf '/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=3600\n/manifest.json\n  Cache-Control: public, max-age=300\n' > web/_headers
+      - name: Deploy to Cloudflare Pages (kaagazkit-faisla)
+        if: steps.cf.outputs.ok == '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@3 pages project create kaagazkit-faisla --production-branch main || true
+          npx --yes wrangler@3 pages deploy web --project-name kaagazkit-faisla --branch main --commit-dirty=true
+      - name: Check the live copy
+        if: steps.cf.outputs.ok == '1'
+        run: |
+          sleep 20
+          curl -sfI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i "access-control-allow-origin" || echo "::warning::Check the Pages URL in the deploy log above (Cloudflare may add a suffix to the name)"
