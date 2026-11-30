@@ -54,4 +54,4 @@ jobs:
         if: steps.cf.outputs.ok == '1'
         run: |
           sleep 20
-          curl -sfI https://kaagazkit-faisla.pages.dev/manifest.json || echo "::warning::Check the Pages URL in the deploy log above (Cloudflare may add a suffix to the name)" | grep -i "access-control-allow-origin"
+          curl -sfI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i "access-control-allow-origin" || echo "::warning::Check the Pages URL in the deploy log above (Cloudflare may add a suffix to the name)"
