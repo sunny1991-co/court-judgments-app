@@ -140,7 +140,7 @@ ${g.text || "(none matched — do not cite section numbers you are not sure of; 
         out.innerHTML = '<section class="panel"><p class="hint">⏳ English draft ban gaya — ab usi ka Hindi roop ban raha hai…</p></section>';
         // offline on the phone (free, no Gemini quota); Gemini only where the phone translator is missing
         let hindi;
-        if (window.Tr && Tr.available()) {
+        if (typeof Tr !== "undefined" && Tr.available()) {
           try {
             if (!(await Tr.ready())) { out.innerHTML = '<section class="panel"><p class="hint">⏳ Pehli baar: Hindi bhasha-model download ho raha hai (~30 MB)…</p></section>'; await Tr.download(); }
             const names = [v("#dp1"), v("#dp2")].map(x => x.split(",")[0].trim()).filter(Boolean);
