@@ -1,0 +1,45 @@
+"""Create a browser edition from the shared Android UI without pretending native features work."""
+from pathlib import Path
+import shutil
+import sys
+
+src = Path("android/app/src/main/assets/www")
+out = Path(sys.argv[1])
+out.mkdir(parents=True, exist_ok=True)
+for p in src.iterdir():
+    if p.is_file() and p.suffix in {".js", ".html", ".css", ".json"}:
+        shutil.copy2(p, out / p.name)
+html = (out / "index.html").read_text()
+html = html.replace('<main id="view"></main>', '<p class="practice web-notice">Advocate — लैपटॉप संस्करण · फैसले, FIR लिंक और कानून खोजें। फोन वाले अनुवाद/PDF टूल्स अभी यहाँ उपलब्ध नहीं हैं।</p><main id="view"></main>')
+html = html.replace('<script src="app.js"></script>', '').replace('</body>', '<script src="app.js"></script>\n</body>')
+(out / "index.html").write_text(html)
+app = (out / "app.js").read_text()
+old = '  if (cache[name] && !fresh) return cache[name];'
+assert old in app
+app = app.replace(old, old + '''
+  // Browser edition: published files are next to /advocate/, not behind Android /data.
+  if (!/^[a-zA-Z0-9_.-]+$/.test(name)) throw Error("Invalid data filename");
+  const response = await fetch("../" + name, {cache: fresh ? "reload" : "default"});
+  if (!response.ok) throw Error("Data HTTP " + response.status);
+  let bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes[0] === 31 && bytes[1] === 139) {
+    if (typeof DecompressionStream === "undefined") throw Error("नया Chrome या Edge इस्तेमाल करें।");
+    bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  }
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  if (data.error) throw Error(data.error);
+  cache[name] = data;
+  return data;
+''', 1)
+app = app.replace('if (act === "saar") AI.open(item);', 'if (act === "saar") alert("फैसले का ऑफलाइन अनुवाद Android ऐप में है। AI सार: पेड सदस्यता अभी उपलब्ध नहीं है।");')
+old_route = '  if (tab === "hc") showHC();'
+assert old_route in app
+app = app.replace(old_route, '''  if (["draft","anuvad","pdf"].includes(tab)) {
+    $("#view").innerHTML = '<section class="panel"><h1>यह सुविधा अभी Android ऐप में है</h1><p>फोन पर अनुवाद और PDF टूल्स उपलब्ध हैं। AI सेवा की पेड सदस्यता अभी बंद है।</p><a class="btn primary wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/releases/download/app-latest/CourtJudgments.apk">Android ऐप डाउनलोड करें</a><a class="btn wide fir-action" href="#home">होम</a></section>';
+    return;
+  }
+''' + old_route)
+app = app.replace('share: () => {}', 'share: t => { if (navigator.share) navigator.share({text:t}).catch(()=>{}); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>alert("कॉपी हो गया")).catch(()=>alert("कॉपी नहीं हुआ")); }')
+(out / "app.js").write_text(app)
+with (out / "style.css").open("a") as f:
+    f.write("\n.web-notice{margin:12px auto;max-width:960px;padding:0 12px} @media(min-width:800px){#view,.foot{max-width:960px;margin-inline:auto}#view .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}\n")

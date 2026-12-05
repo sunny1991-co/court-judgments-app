@@ -7,6 +7,9 @@ on:
     workflows: ["Build judgment data"]
     types: [completed]
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/build_web.py', '.github/workflows/web-data.yml', 'android/app/src/main/assets/www/**']
 permissions:
   contents: read
 concurrency:
@@ -14,10 +17,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   mirror:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - uses: actions/checkout@v4
       - name: Check Cloudflare secrets
         id: cf
         env:
@@ -42,6 +46,12 @@ jobs:
           [ -f web/manifest.json ] && [ "$n" -gt 10 ] || { echo "data-latest looks empty"; exit 1; }
           # public open data (CC-BY-4.0): any site may read it; .gz files are decompressed by the page
           printf '/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=3600\n/manifest.json\n  Cache-Control: public, max-age=300\n' > web/_headers
+      - name: Build Advocate browser edition
+        if: steps.cf.outputs.ok == '1'
+        run: |
+          python3 pipeline/build_web.py web/advocate
+          node --check web/advocate/app.js
+          test -f web/advocate/index.html
       - name: Deploy to Cloudflare Pages (kaagazkit-faisla)
         if: steps.cf.outputs.ok == '1'
         env:
@@ -54,4 +64,5 @@ jobs:
         if: steps.cf.outputs.ok == '1'
         run: |
           sleep 20
-          curl -sfI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i "access-control-allow-origin" || echo "::warning::Check the Pages URL in the deploy log above (Cloudflare may add a suffix to the name)"
+          curl --retry 3 --retry-delay 10 -fsSI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i 'access-control-allow-origin'
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/ | grep -q 'लैपटॉप संस्करण'

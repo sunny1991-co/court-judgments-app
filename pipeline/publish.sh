@@ -1,17 +1,29 @@
 #!/usr/bin/env bash
 # Upload out/* to release data-latest, gently (GitHub limits fast uploads).
-# Files already there with the same size are skipped; manifest.json goes LAST
+# Files already there with the same SHA-256 digest are skipped; manifest.json goes LAST
 # so the app never sees a manifest that points to files not uploaded yet.
-set -u
+set -euo pipefail
 TAG=data-latest
 gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Judgment data" \
   --notes "Search data for the app (auto-built weekly)." --latest=false
+# Query digests from GitHub, not sizes; a same-size correction must publish.
+assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[] | [.name, (.digest // "-")] | @tsv')
 declare -A have
-while read -r name size; do have["$name"]=$size; done < <(gh release view "$TAG" --json assets --jq '.assets[]|"\(.name) \(.size)"')
+while IFS=$'\t' read -r name digest; do
+  [ -n "$name" ] && have["$name"]=$digest
+done <<< "$assets"
+# Refuse to replace a complete index with a smaller source snapshot.
+if [ -n "${have[manifest.json]:-}" ]; then
+  old=$(mktemp -d)
+  gh release download "$TAG" -p manifest.json -D "$old"
+  python pipeline/check_snapshot.py "$old/manifest.json" out/manifest.json
+  rm -rf "$old"
+fi
 upload() {
-  local f=$1 n tries=0
+  local f=$1 n tries=0 digest
   n=$(basename "$f")
-  [ "${have[$n]:-}" = "$(stat -c %s "$f")" ] && return 0
+  digest="sha256:$(sha256sum "$f" | cut -d' ' -f1)"
+  [ "${have[$n]:-}" = "$digest" ] && return 0
   until gh release upload "$TAG" "$f" --clobber >/dev/null 2>err.txt; do
     tries=$((tries + 1))
     if [ $tries -ge 8 ]; then cat err.txt; return 1; fi
@@ -30,6 +42,6 @@ if [ "$old_n" -gt 0 ] && [ $((new_n * 100)) -lt $((old_n * 90)) ]; then
   echo "new build has $new_n files vs $old_n published: keeping old files"; exit 0
 fi
 gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r a; do
-  [ -f "out/$a" ] || { gh release delete-asset "$TAG" "$a" -y; sleep 2; }
+  case "$a" in hc_*.json.gz|sc.json.gz) [ -f "out/$a" ] || { gh release delete-asset "$TAG" "$a" -y; sleep 2; } ;; esac
 done
 echo "published $(ls out | wc -l) files"
