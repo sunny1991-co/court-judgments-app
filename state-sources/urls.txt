@@ -1,5 +1,26 @@
-# round 3: search pages with doc links
-ik_s_delhi_232home|https://indiankanoon.org/search/?formInput=%22232-Home%22%20506%20Delhi
-ik_s_delhi_rajeev|https://indiankanoon.org/search/?formInput=%22Rajeev%20Mehra%22%20%222596%2F2007%22
-ik_s_delhi_bns351|https://indiankanoon.org/search/?formInput=%22351%22%20BNS%20cognizable%20Delhi%20%22232%22
-ik_s_up_fullbench|https://indiankanoon.org/search/?formInput=%22Full%20Bench%22%20notification%20%2231.7.1989%22%20506%20cognizable
+# round 4: documents
+d_delhi_232home_647700|https://indiankanoon.org/doc/647700/
+d_delhi_232home_500594|https://indiankanoon.org/doc/500594/
+d_delhi_232home_9763581|https://indiankanoon.org/doc/9763581/
+d_delhi_232home_1690952|https://indiankanoon.org/doc/1690952/
+d_delhi_232home_88028841|https://indiankanoon.org/doc/88028841/
+d_delhi_rajeev_61529362|https://indiankanoon.org/doc/61529362/
+d_delhi_rajeev_48408926|https://indiankanoon.org/doc/48408926/
+d_delhi_bns351_130575686|https://indiankanoon.org/doc/130575686/
+d_delhi_bns351_78990252|https://indiankanoon.org/doc/78990252/
+d_delhi_bns351_7044947|https://indiankanoon.org/doc/7044947/
+d_delhi_bns351_187922747|https://indiankanoon.org/doc/187922747/
+d_delhi_bns351_49765460|https://indiankanoon.org/doc/49765460/
+d_delhi_bns351_165976970|https://indiankanoon.org/doc/165976970/
+d_delhi_bns351_10299223|https://indiankanoon.org/doc/10299223/
+d_delhi_bns351_103038460|https://indiankanoon.org/doc/103038460/
+d_delhi_bns351_46864913|https://indiankanoon.org/doc/46864913/
+d_delhi_bns351_72868944|https://indiankanoon.org/doc/72868944/
+d_up_fullbench_196395279|https://indiankanoon.org/doc/196395279/
+d_up_fullbench_104332161|https://indiankanoon.org/doc/104332161/
+d_up_fullbench_170950192|https://indiankanoon.org/doc/170950192/
+d_up_fullbench_51468576|https://indiankanoon.org/doc/51468576/
+d_up_fullbench_33113903|https://indiankanoon.org/doc/33113903/
+d_up_fullbench_107949438|https://indiankanoon.org/doc/107949438/
+d_up_fullbench_105410755|https://indiankanoon.org/doc/105410755/
+d_up_fullbench_57774884|https://indiankanoon.org/doc/57774884/
