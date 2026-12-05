@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/build_web.py', '.github/workflows/web-data.yml', 'android/app/src/main/assets/www/**']
+    paths: ['pipeline/build_web.py', 'pipeline/build_seo.py', '.github/workflows/web-data.yml', 'android/app/src/main/assets/www/**']
 permissions:
   contents: read
 concurrency:
@@ -66,6 +66,8 @@ jobs:
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         run: |
           python3 pipeline/build_web.py web/advocate
+          python3 pipeline/build_seo.py web/advocate
+          python3 -c 'import xml.etree.ElementTree as E; assert len(E.parse("web/advocate/sitemap.xml").getroot()) == 8'
           node --check web/advocate/app.js
           test -f web/advocate/index.html
       - name: Deploy to Cloudflare Pages (kaagazkit-faisla)
@@ -82,3 +84,6 @@ jobs:
           sleep 20
           curl --retry 3 --retry-delay 10 -fsSI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i 'access-control-allow-origin'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/ | grep -q 'लैपटॉप संस्करण'
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/sitemap.xml | grep -q 'fir-download/'
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/robots.txt | grep -q 'Sitemap:'
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/fir-download/ | grep -q 'पहले क्या तैयार रखें'
