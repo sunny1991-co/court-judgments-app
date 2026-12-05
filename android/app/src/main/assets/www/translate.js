@@ -13,6 +13,27 @@ const Tr = (() => {
     "आई.पी.सी.": "IPC", "सीआरपीसी": "CrPC", "सी.आर.पी.सी.": "CrPC", "सीपीसी": "CPC", "एनडीपीएस": "NDPS", "पॉक्सो": "POCSO", "पोक्सो": "POCSO",
     "एफआईआर": "FIR", "एफ.आई.आर.": "FIR" };
 
+  // Before translation: abbreviations with a full stop ("Rs.", "No.", "Sec.") look like the end of a sentence
+  // to the translator, which then breaks the sentence ("शिकायतकर्ता ने रु। आरोपी के लिए…"). They are written
+  // out the same way a person would read them; numbers are not touched.
+  function prepare(text, dir) {
+    let t = String(text);
+    if (dir === "en-hi") {
+      t = t.replace(/\b(?:Rs|INR)\.?\s*(?=[0-9])/g, "₹");
+      t = t.replace(/\b(?:No|Nos)\.\s*(?=[0-9])/g, "number ");
+      t = t.replace(/\b(?:u\/s|U\/S|u\/Ss?\.?)\s*(?=[0-9])/g, "under Section ");
+      t = t.replace(/\b(?:Sec|Secs|S)\.\s*(?=[0-9])/g, m => /Secs/.test(m) ? "Sections " : "Section ");
+      t = t.replace(/\b(?:Dt|dt|Dated|dated)\.\s*(?=[0-9])/g, "dated ");
+      t = t.replace(/\b(vs?|Vs?)\.\s/g, "versus ");
+      t = t.replace(/\b(Mr|Mrs|Ms|Smt|Sh|Shri|Dr|Km)\.\s*/g, "$1 ");
+      t = t.replace(/\b(Crl|Misc|Appl|Cr|Civ|Ltd|Pvt|Govt|Distt|Dist|Vill|Teh|P\.S)\./g, "$1");
+    } else {
+      t = t.replace(/(?:रु|रू)\.?\s*(?=[0-9०-९])/g, "₹");
+      t = t.replace(/(?:क्र|सं)\.\s*(?=[0-9०-९])/g, "संख्या ");
+    }
+    return t;
+  }
+
   // repairs after translation; src is the source text, out the translation
   function repair(src, out, dir) {
     let t = String(out);
@@ -35,6 +56,7 @@ const Tr = (() => {
       t = t.replace(new RegExp(`\\b(?:[Ss]tream|[Cc]urrent|[Ff]low)(s?)\\s+(${NUM})`, "g"), (m, pl, n) => isSec(n) ? `Section${pl} ${n}` : m);
       t = t.replace(/\b[Ss]ub-?stream\s*(\([0-9a-z]+\))/g, "sub-section $1");
     }
+    t = t.replace(/([0-9०-९])\s*\/\s*-/g, "$1/-").replace(/₹\s+(?=[0-9])/g, "₹");   // "2,50,000 / -" -> "2,50,000/-"
     // quotes the translator wraps around a whole sentence that had none
     if (!/["“”]/.test(src)) t = t.replace(/^\s*["“]([^"“”]*)["”]\s*$/, "$1");
     return t.replace(/[ \t]{2,}/g, " ");
@@ -133,7 +155,7 @@ const Tr = (() => {
     let done = 0, outText = "";
     for (const p of parts) {
       if (!p.text) { outText += p.keep; continue; }
-      const r = await ncall("translate", src, tgt, p.text);
+      const r = await ncall("translate", src, tgt, prepare(p.text, dir));
       if (r.error) throw new Error("अनुवाद नहीं हुआ: " + r.error);
       outText += repair(p.text, r.text, dir);
       onProgress && onProgress(++done, total);
@@ -143,7 +165,7 @@ const Tr = (() => {
   }
 
   const useGlossary = rows => { GLOSSARY = rows; };   // for tests
-  return { translate, repair, glossaryHints, check, formalEnglish, ready, download, available: () => !!native(), loadGlossary, pieces, useGlossary };
+  return { translate, prepare, repair, glossaryHints, check, formalEnglish, ready, download, available: () => !!native(), loadGlossary, pieces, useGlossary };
 })();
 // ---- the "अनुवाद" screen: translate, check, edit, copy / PDF / share; and the Legal Dictionary search ----
 Tr.render = function () {

@@ -109,24 +109,52 @@ const AI = (() => {
     };
   }
 
+  // Judgments: full Hindi translation on the phone (free, offline, no key). The summary is premium.
   function open(item) {
-    if (!key()) { keyScreen(() => open(item)); return; }
-    const lastLang = ls.get("aiLang", "Hindi");
     const o = overlay(`<h3>🈯 ${esc(item.title)}</h3><p class="meta">${esc([item.court, item.date].filter(Boolean).join(" · "))}</p>
-      <label class="meta">Bhasha</label>
-      <select id="ail">${LANGS.map(l => `<option ${l === lastLang ? "selected" : ""}>${l}</option>`).join("")}</select>
-      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai1">📝 Poora saransh</button><button class="btn" id="ai2">📄 Poori PDF ka anuvaad</button></div>
-      <p class="meta">Saransh: ek baar mein (~30 sec). Anuvaad: 3-3 page karke — lambi PDF mein kai minute. AI galti kar sakta hai; court mein asli English judgment hi maanya hai.</p>
-      <div class="row"><button class="btn" id="aix">Band</button><button class="link" id="aikey">🔑 Key badlo</button></div>`);
+      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai2">📄 पूरे फैसले का हिंदी अनुवाद</button><button class="btn" id="ai1">📝 पूरा सारांश 🔒</button></div>
+      <p class="meta" id="aiprem" hidden>⭐ <b>यह सुविधा प्रीमियम सदस्यता के लिए है।</b></p>
+      <p class="meta">अनुवाद फोन पर ही, मुफ्त और बिना इंटरनेट (पहली बार ~30 MB भाषा-मॉडल)। पेज-दर-पेज होता है — लंबे फैसले में कुछ मिनट। मशीन अनुवाद है; कोर्ट में असली English judgment ही मान्य है।</p>
+      <div class="row"><button class="btn" id="aix">Band</button></div>`);
     $("#aix").onclick = close;
-    $("#aikey").onclick = () => keyScreen(() => open(item));
-    $("#ai1").onclick = () => { if(!confirm("Judgment PDF Gemini AI ko bhejna hai?"))return; ls.set("aiLang", $("#ail").value); run(item, $("#ail").value, 1); };
-    $("#ai2").onclick = () => { if(!confirm("Judgment PDF Gemini AI ko bhejna hai?"))return; ls.set("aiLang", $("#ail").value); run(item, $("#ail").value, 2); };
+    $("#ai1").onclick = () => { $("#aiprem").hidden = false; };
+    $("#ai2").onclick = () => run(item, "Hindi", 3);
+  }
+
+  // pdf.js is loaded only when a judgment is translated
+  let pdfjs = null;
+  function loadPdfJs() {
+    if (pdfjs) return pdfjs;
+    pdfjs = new Promise((res, rej) => {
+      const s = document.createElement("script"); s.src = "lib/pdf.min.js";
+      s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "lib/pdf.worker.min.js"; res(window.pdfjsLib); };
+      s.onerror = () => { pdfjs = null; rej(new Error("PDF reader load nahi hua")); };
+      document.head.appendChild(s);
+    });
+    return pdfjs;
+  }
+  // one page's text, line by line (items on the same line joined, paragraphs where the gap is large)
+  async function pageText(page) {
+    const tc = await page.getTextContent();
+    const lines = [];
+    for (const it of tc.items) {
+      if (!it.str) continue;
+      const y = Math.round(it.transform[5]);
+      const last = lines[lines.length - 1];
+      if (last && Math.abs(last.y - y) < 3) last.t += (it.str.startsWith(" ") || last.t.endsWith(" ") ? "" : " ") + it.str;
+      else lines.push({ y, t: it.str, gap: last ? last.y - y : 0 });
+    }
+    const gaps = lines.map(l => l.gap).filter(g => g > 0).sort((a, b) => a - b);
+    const normal = gaps[Math.floor(gaps.length / 2)] || 12;
+    let out = "";
+    for (const l of lines) out += (out ? (l.gap > normal * 1.6 ? "\n" : " ") : "") + l.t.trim();
+    // a line that ends with a hyphen continues the word
+    return out.replace(/(\w)- (\w)/g, "$1$2").replace(/[ \t]+/g, " ").trim();
   }
 
   async function run(item, lang, mode) {
     const ck = "ai:" + mode + ":" + lang + ":" + item.id;
-    const title = (mode === 1 ? "📝 Saransh" : "📄 Anuvaad") + " — " + lang;
+    const title = (mode === 1 ? "📝 Saransh" : "📄 Anuvaad") + " — " + (mode === 3 ? "हिंदी (ऑफ़लाइन)" : lang);
     const o = overlay(`<div class="row" style="justify-content:space-between"><b>${title}</b><button class="btn" id="aix">✕</button></div>
       <p class="meta">${esc(item.title)}</p>
       <div id="aiprog" class="meta"></div><div id="aiout" class="aiout"></div>
@@ -156,6 +184,34 @@ const AI = (() => {
     try {
       show("", dots("PDF aa rahi hai…"));
       const b64 = await pdf(item.pdf);
+      if (mode === 3) {
+        if (typeof Tr === "undefined" || !Tr.available()) throw new Error("यह सुविधा Android ऐप में है");
+        if (!(await Tr.ready())) { show("", dots("पहली बार: हिंदी भाषा-मॉडल डाउनलोड हो रहा है (~30 MB)…")); await Tr.download(); }
+        const lib = await loadPdfJs();
+        const bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const doc = await lib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+        const warn = [];
+        let any = false;
+        for (let n = 1; n <= doc.numPages; n++) {
+          if (my.stop) throw new Error("⏹ Roka gaya — ab tak ka anuvaad upar hai");
+          show(text, dots(`पृष्ठ ${n}/${doc.numPages} का अनुवाद…`));
+          const src = await pageText(await doc.getPage(n));
+          if (!src) continue;
+          any = true;
+          const r = await Tr.translate(src, "en-hi");
+          text += (text ? "\n\n" : "") + `### पृष्ठ ${n}\n\n` + r.text.replace(/\n/g, "\n\n");
+          r.flags.filter(f => f.startsWith("❗")).forEach(f => warn.push(`पृष्ठ ${n}: ${f.replace(/^❗\s*/, "")}`));
+          show(text);
+        }
+        if (!any) throw new Error("इस PDF में टेक्स्ट नहीं है (स्कैन की हुई है) — ऑफ़लाइन अनुवाद संभव नहीं");
+        if (warn.length) text += "\n\n---\n❗ **जाँचें (अंक/धारा मूल से अलग):**\n" + warn.slice(0, 30).map(w => "- " + w).join("\n");
+        text += "\n\n---\n_मशीन अनुवाद (फोन पर, ऑफ़लाइन)। कोर्ट में असली English judgment ही मान्य है।_";
+        show(text);
+        ls.set(ck, text.slice(0, 400000));
+        finish("✅ हो गया");
+        return;
+      }
       const file = { inline_data: { mime_type: "application/pdf", data: b64 } };
       if (mode === 1) {
         show("", dots("Saransh ban raha hai…"));

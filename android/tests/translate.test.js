@@ -14,6 +14,13 @@ assert.ok(out.includes("Section 103"), out);
 out = Tr.repair("धारा 115, 118 व 352", "streams 115, 118 and 352", "hi-en");
 assert.ok(out.startsWith("Sections 115"), out);
 
+// abbreviations with a full stop are written out before translation, numbers unchanged
+assert.equal(Tr.prepare("The complainant paid Rs. 2,50,000/- in FIR No. 245/2025 u/s 318(4) dt. 12/08/2025.", "en-hi"),
+  "The complainant paid ₹2,50,000/- in FIR number 245/2025 under Section 318(4) dated 12/08/2025.");
+assert.equal(Tr.prepare("Ram vs. State; Smt. Sita; Crl. Misc. Appl.", "en-hi"), "Ram versus State; Smt Sita; Crl Misc Appl");
+assert.equal(Tr.prepare("रु. 5000 क्र. 12", "hi-en"), "₹5000 संख्या 12");
+assert.equal(Tr.repair("Rs. 2,50,000/-", "₹ 2,50,000 / -", "en-hi"), "₹2,50,000/-");
+
 // check(): changed numbers, names and law names are flagged
 let f = Tr.check("Section 103 and 05/03/2024, Ram Kumar, BNS", "धारा 104 और 05/03/2024", "en-hi", { names: ["Ram Kumar"] });
 assert.ok(f.some(x => x.startsWith("❗") && x.includes("103")), f.join("\n"));
