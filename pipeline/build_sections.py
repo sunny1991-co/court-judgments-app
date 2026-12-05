@@ -271,7 +271,7 @@ def pairs_for(txt: str, law: str):
             if m:
                 out.append((m.group(1), re.findall(OLDNUM, m.group(3))))
         else:               # 'BSA  IEA  Subject  Summary' — IEA like "3, para 1", "IEA 3", "New"
-            m = re.match(r"^\s{0,10}(\d{1,3}(?:\s?\(\s?\w{1,4}\s?\))*)\s{2,}(?:IEA\s+)?(" + OLDNUM + r"(?:\s*(?:&|and|,)\s*" + OLDNUM + r")*)(?:,\s*para\s*\d+)?\b", line)
+            m = re.match(r"^\s{0,10}(\d{1,3}(?:\s?\(\s?\w{1,4}\s?\))*)(?:\s{2,}|\s+(?=IEA\b))(?:IEA\s+)?(" + OLDNUM + r"(?:\s*(?:&|and|,)\s*" + OLDNUM + r")*)(?:,\s*para\s*\d+)?\b", line)
             if m and not re.match(r"^\s*\d{4}\b", line):
                 out.append((re.sub(r"\s", "", m.group(1)), re.findall(OLDNUM, m.group(2))))
     return out
