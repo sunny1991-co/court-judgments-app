@@ -1,12 +1,19 @@
 // 🈯 Judgment ka saransh ya poora anuvaad — Hindi / dusri bhashaon mein.
-// Google Gemini (free) with the user's OWN key, kept only on this phone.
+// AI with the user's OWN free key, kept only on this phone: Google Gemini, Groq or OpenRouter (open models).
 // AI galti kar sakta hai: court mein asli English judgment hi maanya hai.
 "use strict";
 const AI = (() => {
   const API = "https://generativelanguage.googleapis.com/v1beta/";
   const LANGS = ["Hindi", "English (aasaan)", "Marathi", "Gujarati", "Punjabi", "Bengali", "Odia", "Assamese", "Urdu", "Tamil", "Telugu", "Kannada", "Malayalam"];
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* full */ } } };
-  const key = () => ls.get("aiKey", "");
+  // providers: Gemini (default, also reads PDFs) and two OpenAI-style hosts serving open models
+  const PROV = {
+    gemini: { name: "Google Gemini", base: API, keyName: "aiKey", url: "https://aistudio.google.com/apikey", hint: "AIza…" },
+    groq: { name: "Groq (open-source मॉडल)", base: "https://api.groq.com/openai/v1/", keyName: "aiKey.groq", url: "https://console.groq.com/keys", hint: "gsk_…" },
+    openrouter: { name: "OpenRouter (मुफ्त open-source मॉडल)", base: "https://openrouter.ai/api/v1/", keyName: "aiKey.openrouter", url: "https://openrouter.ai/keys", hint: "sk-or-…" }
+  };
+  const prov = () => { const p = ls.get("aiProv", "gemini"); return PROV[p] ? p : "gemini"; };
+  const key = () => ls.get(PROV[prov()].keyName, "");
 
   const wait = {};
   window.NativeCb = (id, d) => { const f = wait[id]; if (f) { delete wait[id]; f(d); } };
@@ -14,22 +21,29 @@ const AI = (() => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   async function http(path, body) {
-    if (N.aiPost) { const r = await ncall("aiPost", API + path, key(), body ? JSON.stringify(body) : ""); return r; }
+    const p = prov(), url = PROV[p].base + path;
+    if (N.aiPost) { const r = await ncall("aiPost", url, key(), body ? JSON.stringify(body) : ""); return r; }
     try {
-      const res = await fetch(API + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "x-goog-api-key": key() }, body: body ? JSON.stringify(body) : undefined });
+      const h = { "Content-Type": "application/json" };
+      if (p === "gemini") h["x-goog-api-key"] = key(); else h.Authorization = "Bearer " + key();
+      const res = await fetch(url, { method: body ? "POST" : "GET", headers: h, body: body ? JSON.stringify(body) : undefined });
       return { status: res.status, text: await res.text() };
     } catch (e) { return { status: 0, text: "" }; }
   }
   function friendly(st, raw) {
     if (st === 0) return "Internet nahi mila";
-    if (/API_KEY_INVALID|API key not valid/i.test(raw)) return "AI key galat hai — 🔑 dobara daalo";
-    if (st === 429) return /PerDay|per day/i.test(raw) ? "Aaj ki free AI limit khatam — kal try karo" : "Free limit thodi der ke liye poori — 1 minute baad";
-    if (st >= 500) return "Google ka server busy hai — thodi der baad";
+    if (/API_KEY_INVALID|API key not valid|invalid_api_key|Invalid API Key/i.test(raw) || st === 401) return "AI key galat hai — 🔑 dobara daalo";
+    if (st === 413 || /too large|context_length|maximum context/i.test(raw)) return "Bheji gayi jaankari is free model ki seema se lambi hai — kam dharayein / chhote tathya likho, ya Gemini chuno";
+    if (st === 402) return "OpenRouter: is model ke liye credit chahiye — koi ':free' model hi chalega";
+    if (st === 429) return /PerDay|per day|per-day|RPD|free-models-per-day/i.test(raw) ? "Aaj ki free AI limit khatam — kal try karo" : "Free limit thodi der ke liye poori — 1 minute baad";
+    if (st >= 500) return PROV[prov()].name + " ka server busy hai — thodi der baad";
     return "AI se jawab nahi aaya (" + st + ")";
   }
 
+  const mkey = () => prov() === "gemini" ? "aiModels" : "aiModels." + prov();
   async function models() {
-    try { const c = JSON.parse(ls.get("aiModels", "null")); if (c && Date.now() - c.at < 3 * 86400000) return c.list; } catch (e) { /* refresh */ }
+    try { const c = JSON.parse(ls.get(mkey(), "null")); if (c && Date.now() - c.at < 3 * 86400000) return c.list; } catch (e) { /* refresh */ }
+    if (prov() !== "gemini") return openModels();
     const r = await http("models?pageSize=200");
     if (r.status !== 200) throw new Error(friendly(r.status, r.text));
     const names = (JSON.parse(r.text).models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace(/^models\//, ""));
@@ -42,9 +56,65 @@ const AI = (() => {
     ls.set("aiModels", JSON.stringify({ at: Date.now(), list }));
     return list;
   }
+  // Groq / OpenRouter: the live model list, best first (from each host's own /models; nothing assumed to exist)
+  const GROQ_PREF = [/^openai\/gpt-oss-120b$/, /^qwen\/qwen3/, /^openai\/gpt-oss-20b$/];
+  const OR_PREF = [/gemma-4-31b/, /nemotron-3-ultra/, /gemma/, /nemotron-3\.5-super/, /deepseek|qwen|llama|gpt-oss|mistral/];
+  const NOT_CHAT = /(whisper|orpheus|guard|safeguard|tts|playai|distil|compound|embed|ocr|vision-only)/i;
+  function rank(ids, prefs) {
+    const out = [];
+    for (const re of prefs) ids.filter(i => re.test(i)).forEach(i => { if (!out.includes(i)) out.push(i); });
+    return out;
+  }
+  async function openModels() {
+    const p = prov();
+    const r = await http("models");
+    if (r.status !== 200) throw new Error(friendly(r.status, r.text));
+    let ids;
+    if (p === "groq") {
+      ids = (JSON.parse(r.text).data || []).filter(m => m.active !== false && !NOT_CHAT.test(m.id)).map(m => m.id);
+    } else {
+      ids = (JSON.parse(r.text).data || []).filter(m => /:free$/.test(m.id) && ((m.architecture || {}).input_modalities || ["text"]).includes("text") && ((m.architecture || {}).output_modalities || ["text"]).includes("text") && !NOT_CHAT.test(m.id)).map(m => m.id);
+    }
+    let list = rank(ids, p === "groq" ? GROQ_PREF : OR_PREF);
+    if (!list.length) list = ids;
+    list = list.slice(0, 4);
+    if (!list.length) throw new Error("Is key pe koi muft chat model nahi mila");
+    ls.set(mkey(), JSON.stringify({ at: Date.now(), list }));
+    return list;
+  }
+  const stripThink = t => String(t || "").replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/i, "").trim();
+  async function openGenerate(parts, system, stop) {
+    if (parts.some(x => !x.text)) throw new Error("PDF padhne wala kaam sirf Google Gemini key se hota hai — 🔑 mein Gemini chuno");
+    const list = await models(), p = prov();
+    let last = "";
+    for (const m of list) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (stop && stop.stop) throw new Error("⏹ Roka gaya");
+        const body = { model: m, temperature: 0.2, messages: [{ role: "system", content: system }, { role: "user", content: parts.map(x => x.text).join("\n\n") }] };
+        if (p === "groq" && !ls.get("noFast." + m, "")) { if (/gpt-oss/.test(m)) { body.reasoning_effort = "low"; body.include_reasoning = false; } else if (/qwen3/.test(m)) body.reasoning_effort = "none"; }
+        const r = await http("chat/completions", body);
+        if (r.status === 200) {
+          const c = (JSON.parse(r.text).choices || [])[0] || {};
+          const t = stripThink((c.message || {}).content);
+          if (t) { ls.set("aiLastModel", m); return t; }
+          last = "AI ne khaali jawab diya" + (c.finish_reason ? " (" + c.finish_reason + ")" : "");
+          break;
+        }
+        if (r.status === 400 && (body.reasoning_effort || body.include_reasoning === false) && /reasoning/i.test(r.text)) { ls.set("noFast." + m, "1"); continue; }
+        last = friendly(r.status, r.text);
+        if (r.status === 0 || r.status === 401) throw new Error(last);
+        if (r.status === 413) throw new Error(last);
+        if (r.status >= 500 && attempt === 0) { await sleep(1500); continue; }
+        if (r.status === 404) ls.set(mkey(), "");
+        break; // 429 / other: next model
+      }
+    }
+    throw new Error(last || "AI se jawab nahi aaya");
+  }
 
   // one answer (not streamed); busy -> retry, then next model
   async function generate(parts, system, stop) {
+    if (prov() !== "gemini") return openGenerate(parts, system, stop);
     const list = await models();
     let last = "";
     for (const m of list) {
@@ -57,7 +127,7 @@ const AI = (() => {
           const j = JSON.parse(r.text);
           const c = (j.candidates || [])[0] || {};
           const t = ((c.content || {}).parts || []).filter(p => p.text && !p.thought).map(p => p.text).join("");
-          if (t) return t;
+          if (t) { ls.set("aiLastModel", m); return t; }
           last = "AI ne khaali jawab diya" + (c.finishReason ? " (" + c.finishReason + ")" : "");
           break;
         }
@@ -91,21 +161,41 @@ const AI = (() => {
   function close() { const o = $("#aio"); if (o) { o.hidden = true; o.innerHTML = ""; } if (job) job.stop = true; }
   let job = null;
 
+  const STEPS = {
+    gemini: ["Gmail se login", "<b>Create API key</b> → copy"],
+    groq: ["Gmail / email se login (muft account)", "<b>Create API Key</b> → copy (gsk_ se shuru)"],
+    openrouter: ["Gmail / email se login (muft account)", "<b>Create</b> → key copy (sk-or- se shuru). Muft models ki seema lagbhag 50 sawaal / din"]
+  };
   function keyScreen(then) {
+    const cur = prov();
     const o = overlay(`<h3>🔑 AI key (free) — ek baar</h3>
-      <ol class="meta"><li><a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> kholo, Gmail se login</li>
-      <li><b>Create API key</b> → copy</li><li>Yahan paste karke Save</li></ol>
-      <p class="meta">Sahayak app wali key bhi yahan chal jayegi. Key sirf is phone mein rehti hai — kisi ko mat bhejna.</p>
-      <input id="aik" class="search" type="password" placeholder="AIza…" autocomplete="off">
+      <p class="meta">AI kaun sa ho? (teeno muft; key aapki apni)</p>
+      <select id="aip" class="search">${Object.entries(PROV).map(([k, v]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(v.name)}</option>`).join("")}</select>
+      <div id="aisteps"></div>
+      <p class="meta">Key sirf is phone mein rehti hai — kisi ko mat bhejna. AI se bheji jaankari us company ke server par jaati hai.</p>
+      <input id="aik" class="search" type="password" autocomplete="off">
       <div class="row" style="margin-top:8px"><button class="btn primary" id="aiks">💾 Save</button><button class="btn" id="aix">Band</button></div>
       <p class="meta" id="aikm"></p>`);
+    const paint = () => {
+      const k = $("#aip").value, v = PROV[k];
+      $("#aisteps").innerHTML = `<ol class="meta"><li><a href="${v.url}">${v.url.replace("https://", "")}</a> kholo, ${STEPS[k][0]}</li><li>${STEPS[k][1]}</li><li>Yahan paste karke Save</li></ol>` +
+        (k === "gemini" ? `<p class="meta">Sahayak app wali key bhi yahan chal jayegi. Judgment PDF ka AI saransh sirf Gemini se hota hai.</p>` : `<p class="meta">Open-source models (jaise GPT-OSS, Qwen, Gemma). Kanooni Hindi mein galti ho sakti hai — har jawab mool paath se milaayein.</p>`);
+      $("#aik").placeholder = v.hint; $("#aik").value = ls.get(v.keyName, "") ? "••••••••" : "";
+    };
+    $("#aip").onchange = paint; paint();
     $("#aix").onclick = close;
     $("#aiks").onclick = async () => {
-      const v = $("#aik").value.replace(/[\s"'`]/g, "");
+      const k = $("#aip").value, raw = $("#aik").value;
+      const v = raw.replace(/[\s"'`]/g, "");
+      const before = { p: ls.get("aiProv", "gemini"), key: ls.get(PROV[k].keyName, "") };
+      if (raw === "••••••••" && before.key) { ls.set("aiProv", k); then(); return; }
       if (v.length < 20) { $("#aikm").textContent = "Poori key paste karo"; return; }
-      ls.set("aiKey", v); ls.set("aiModels", "");
+      ls.set("aiProv", k); ls.set(PROV[k].keyName, v); ls.set(mkey(), "");
       $("#aikm").textContent = "⏳ Check ho rahi hai…";
-      try { await models(); then(); } catch (e) { $("#aikm").textContent = "❌ " + e.message; }
+      try {
+        if (k === "openrouter") { const r = await http("key"); if (r.status !== 200) throw new Error(friendly(r.status, r.text)); }
+        await models(); then();
+      } catch (e) { ls.set("aiProv", before.p); ls.set(PROV[k].keyName, before.key); $("#aikm").textContent = "❌ " + e.message; }
     };
   }
 
@@ -241,5 +331,17 @@ const AI = (() => {
 
   // Android back button closes this popup first
   window.aiBack = () => { const o = $("#aio"); if (o && !o.hidden) { close(); return true; } return false; };
-  return { open, generate, keyScreen, close, hasKey: () => !!key(), ncall };
+  const hiDigits=t=>String(t||"").replace(/[०-९]/g,d=>String("०१२३४५६७८९".indexOf(d)));
+  // section numbers / case names in the AI answer that were NOT in what we sent: shown as a warning, never hidden
+  function checks(answer,sent){
+    const a=hiDigits(answer),warn=[];
+    const nums=[...new Set([...a.matchAll(/(?:धारा|धाराओं|धाराएँ|उपधारा|section|sections|sec\.|u\/s|(?<![A-Za-z])s\.)\s*(\d{1,3}[A-Z]?)/gi)].map(m=>m[1]))];
+    const bad=nums.filter(n=>!new RegExp("(^|[^0-9])"+n+"([^0-9]|$)").test(sent));
+    if(bad.length)warn.push("❗ AI ने धारा "+bad.join(", ")+" लिखी, जो भेजे गए सरकारी पाठ में नहीं है — इसे न मानें / जाँचें।");
+    if(/\sबनाम\s|\sv(?:s)?\.\s|\bSCC\b|\bAIR\s*\d|\bSCR\b|\bCrLJ\b/i.test(a))warn.push("❗ AI ने किसी फैसले का नाम/हवाला लिखा — हमने कोई फैसला नहीं भेजा था; बिना सत्यापन इस्तेमाल न करें।");
+    return warn;
+  }
+  // which AI answered (shown under every AI answer)
+  const label = () => PROV[prov()].name + (ls.get("aiLastModel", "") ? " · " + ls.get("aiLastModel", "") : "");
+  return { open, generate, keyScreen, close, hasKey: () => !!key(), ncall, label, checks, provName: () => PROV[prov()].name };
 })();

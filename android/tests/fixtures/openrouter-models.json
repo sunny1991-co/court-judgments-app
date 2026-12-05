@@ -1,0 +1,408 @@
+{
+"data": [
+{
+"id": "stealth/tinsel-alpha",
+"architecture": {
+"input_modalities": [
+"text",
+"image",
+"video",
+"file",
+"audio"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "qwen/qwen4-35b-a3b",
+"architecture": {
+"input_modalities": [
+"text",
+"image",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "minimax/minimax-m4",
+"architecture": {
+"input_modalities": [
+"text",
+"image",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "z-ai/glm-5.4",
+"architecture": {
+"input_modalities": [
+"text",
+"image",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "amazon/ergo-1.0",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "~google/gemini-hydrogen-latest",
+"architecture": {
+"input_modalities": [
+"audio",
+"file",
+"image",
+"text",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "~google/gemini-carbon-latest",
+"architecture": {
+"input_modalities": [
+"audio",
+"file",
+"image",
+"text",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "~google/gemini-neon-latest",
+"architecture": {
+"input_modalities": [
+"audio",
+"file",
+"image",
+"text",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "~moonshotai/kimi-pro-latest",
+"architecture": {
+"input_modalities": [
+"text",
+"image",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "stepfun/step-5",
+"architecture": {
+"input_modalities": [
+"text",
+"image",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "inclusionai/lingsante-3.1-air-vl",
+"architecture": {
+"input_modalities": [
+"text",
+"image"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "inclusionai/ling-3.2-air",
+"architecture": {
+"input_modalities": [
+"text",
+"image"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "upstage/solar-mini-4-5",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "upstage/solar-pro-4-contributor",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "xiaomi/mimo-v2.6-flash-mopd",
+"architecture": {
+"input_modalities": [
+"text",
+"image",
+"video",
+"audio"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "thinkingmachines/inkling-2-mini",
+"architecture": {
+"input_modalities": [
+"text",
+"image"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "radixark/daisyrose-27b",
+"architecture": {
+"input_modalities": [
+"text",
+"image"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "mistralai/pixtral-large-2502",
+"architecture": {
+"input_modalities": [
+"text",
+"image"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "google/gemini-4-neon",
+"architecture": {
+"input_modalities": [
+"audio",
+"file",
+"image",
+"text",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "google/gemini-4-neon:batch",
+"architecture": {
+"input_modalities": [
+"audio",
+"file",
+"image",
+"text",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "~recursive/flint-latest:free",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "recursive/flint-v1.1:free",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "scaledown/toolcall:free",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "baidu/ernie-5.5-flash-preview:free",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "liquid/lfm-3-1.7b:free",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "particle-ai/particle-1:free",
+"architecture": {
+"input_modalities": [
+"text",
+"image"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "nvidia/nemotron-3.5-super-vl:free",
+"architecture": {
+"input_modalities": [
+"text",
+"image",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "nvidia/nemotron-3.5-lightning:free",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+"architecture": {
+"input_modalities": [
+"text"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+"architecture": {
+"input_modalities": [
+"text",
+"audio",
+"image",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "google/gemma-4-26b-a4b-it:free",
+"architecture": {
+"input_modalities": [
+"image",
+"text",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+},
+{
+"id": "google/gemma-4-31b-it:free",
+"architecture": {
+"input_modalities": [
+"image",
+"text",
+"video"
+],
+"output_modalities": [
+"text"
+]
+}
+}
+]
+}

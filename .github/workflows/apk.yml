@@ -36,6 +36,8 @@ jobs:
         run: node android/tests/saar.test.js
       - name: Sanyukt report (multi-section rules)
         run: node android/tests/combine.test.js
+      - name: AI providers (Gemini / Groq / OpenRouter, own key)
+        run: node android/tests/ai-providers.test.js
       - name: Build release APK
         working-directory: android
         env:
