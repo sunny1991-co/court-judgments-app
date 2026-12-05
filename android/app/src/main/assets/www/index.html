@@ -77,13 +77,13 @@
 </template>
 
 <template id="tpl-case-analysis">
-<section class="panel"><h1>मुकदमे की धाराओं का विश्लेषण</h1><p>धाराएँ लिखें। नाम या FIR नंबर न डालें।</p><label for="case-law">सिर्फ नंबर लिखने पर यह कानून मानें</label><select id="case-law"><option value="BNS">BNS</option><option value="BNSS">BNSS</option><option value="IPC">IPC (पुराना मिलान)</option><option value="CRPC">CrPC (पुराना मिलान)</option><option value="BSA">BSA</option><option value="IEA">IEA (पुराना मिलान)</option></select><label for="case-input">धाराएँ (कॉमा, नई लाइन या + से अलग करें)</label><textarea id="case-input" class="search" rows="5" placeholder="BNS 115(2), 352, 351(2)&#10;POCSO 8&#10;IT 66D"></textarea><button id="case-go" class="btn primary wide">सभी धाराओं का संयुक्त विश्लेषण</button><p class="hint" id="case-status" role="status"></p></section>
+<section class="panel"><h1>मुकदमे की धाराओं का विश्लेषण</h1><p>धाराएँ लिखें। नाम या FIR नंबर न डालें।</p><label for="case-law">सिर्फ नंबर लिखने पर यह कानून मानें</label><select id="case-law"><option value="">कानून चुनें</option><option value="BNS">BNS</option><option value="BNSS">BNSS</option><option value="IPC">IPC (पुराना मिलान)</option><option value="CRPC">CrPC (पुराना मिलान)</option><option value="BSA">BSA</option><option value="IEA">IEA (पुराना मिलान)</option></select><label for="case-input">धाराएँ (कॉमा, नई लाइन या + से अलग करें)</label><textarea id="case-input" class="search" rows="5" placeholder="BNS 115(2), 352, 351(2)&#10;POCSO 8&#10;IT 66D"></textarea><button id="case-go" class="btn primary wide">सभी धाराओं का संयुक्त विश्लेषण</button><p class="hint" id="case-status" role="status"></p></section>
 <section class="panel"><b>विशेष कानून — धारा खोजें</b><select id="special-act" aria-label="विशेष कानून"></select><input id="special-no" class="search" placeholder="धारा नंबर (जैसे 66D)" aria-label="धारा नंबर"><div id="special-examples" class="chips"></div><button id="special-go" class="btn wide">विशेष कानून की धारा देखें</button><p class="hint">चुने हुए रिकॉर्ड ऑफलाइन; अन्य धाराओं के लिए मूल कानून।</p></section><div id="case-results" class="case-results"></div>
 <section class="panel"></section>
 </template>
 <template id="tpl-dhara">
   <section class="panel">
-    <h1>⚖️ धारा खोजें</h1><a class="btn wide fir-action" href="#case-analysis">कई धाराएँ / विशेष कानून का विश्लेषण →</a><label for="dhara-law">कानून चुनें (पुराना या नया)</label><select id="dhara-law"><option value="BNS">BNS — भारतीय न्याय संहिता</option><option value="IPC">IPC — पुरानी दंड संहिता (मिलान)</option><option value="BNSS">BNSS — भारतीय नागरिक सुरक्षा संहिता</option><option value="CRPC">CrPC — पुरानी दंड प्रक्रिया (मिलान)</option><option value="BSA">BSA — भारतीय साक्ष्य अधिनियम</option><option value="IEA">IEA — पुराना साक्ष्य अधिनियम (मिलान)</option></select>
+    <h1>⚖️ धारा खोजें</h1><a class="btn wide fir-action" href="#case-analysis">कई धाराएँ / विशेष कानून का विश्लेषण →</a><label for="dhara-law">कानून चुनें (पुराना या नया)</label><select id="dhara-law"><option value="">कानून चुनें</option><option value="BNS">BNS — भारतीय न्याय संहिता</option><option value="IPC">IPC — पुरानी दंड संहिता (मिलान)</option><option value="BNSS">BNSS — भारतीय नागरिक सुरक्षा संहिता</option><option value="CRPC">CrPC — पुरानी दंड प्रक्रिया (मिलान)</option><option value="BSA">BSA — भारतीय साक्ष्य अधिनियम</option><option value="IEA">IEA — पुराना साक्ष्य अधिनियम (मिलान)</option></select>
     <label for="dq">एक या कई धाराएँ / विषय</label><input id="dq" class="search" type="search" autocomplete="off" placeholder="जैसे BNS 318(4), 352, IT 66D"><div id="dhara-examples" class="chips"></div><p id="dhara-status" class="hint" role="status"></p>
     <button id="dgo2" class="btn primary wide">🔍 धारा खोजें</button>
     
@@ -145,30 +145,30 @@
     <p>राज्य चुनें और सीधे उसकी आधिकारिक सेवा खोलें।</p>
     <div class="fir-check"><b>पहले तैयार रखें</b><span>जिला · थाना · वर्ष · FIR नंबर</span></div>
   </section>
-  <section class="panel"><label for="fir-favorite">पसंदीदा राज्य (सबसे ऊपर दिखेगा)</label><select id="fir-favorite"><option value="">कोई नहीं</option><option value="dl">दिल्ली</option><option value="mp">मध्य प्रदेश</option><option value="up">उत्तर प्रदेश</option><option value="rj">राजस्थान</option></select></section>
+  <section class="panel"><label for="fir-favorite">किस राज्य की FIR चाहिए?</label><select id="fir-favorite"><option value="">सभी राज्य देखें</option><option value="dl">दिल्ली</option><option value="mp">मध्य प्रदेश</option><option value="up">उत्तर प्रदेश</option><option value="rj">राजस्थान</option></select></section>
   <section class="fir-list" aria-label="राज्यवार FIR सेवा">
     <article class="panel fir-state" data-state="dl">
       <h2>दिल्ली <small>Delhi</small></h2>
-      <p class="fir-method">सीधा सर्च • लॉगिन फॉर्म नहीं</p>
+      <p class="fir-method">सीधा सर्च खोलें। FIR नंबर न हो तो तारीख और नाम से खोजें।</p>
       <a class="btn primary wide fir-action" href="https://cctns.delhipolice.gov.in/citizen/firSearch.htm">FIR खोजें ↗</a>
       <details><summary>कैसे डाउनलोड करें?</summary><p>जिला, थाना, वर्ष और FIR नंबर भरें। नंबर न हो तो तारीख की सीमा व संबंधित व्यक्ति का नाम भरें। Search → View FIR → उपलब्ध PDF सेव करें।</p></details>
     </article>
     <article class="panel fir-state" data-state="mp">
       <h2>मध्य प्रदेश <small>MP</small></h2>
-      <p class="fir-method">मोबाइल नंबर / लॉगिन ID</p>
+      <p class="fir-method">मोबाइल नंबर या लॉगिन ID तैयार रखें, फिर सरकारी पेज खोलें।</p>
       <a class="btn primary wide fir-action" href="https://citizen.mppolice.gov.in/FirView.aspx">सीधा FIR पेज खोलें ↗</a>
       <details><summary>कैसे डाउनलोड करें?</summary><p>मोबाइल नंबर या लॉगिन ID से सरकारी सत्यापन पूरा करें। FIR विवरण भरें और उपलब्ध कॉपी सेव करें।</p><a href="https://citizen.mppolice.gov.in/">वैकल्पिक नागरिक पोर्टल ↗</a></details>
     </article>
     <article class="panel fir-state" data-state="up">
       <h2>उत्तर प्रदेश <small>UP</small></h2>
-      <p class="fir-method">UPCOP • आधिकारिक मोबाइल ऐप</p>
+      <p class="fir-method">UPCOP खोलें और लॉगिन के बाद View FIR चुनें।</p>
       <a class="btn primary wide fir-action" href="https://play.google.com/store/apps/details?id=uttarpradesh.citizen.app">UPCOP — खोलें / इंस्टॉल करें ↗</a>
       <a class="btn wide fir-action" href="https://cctnsup.gov.in/citizenportal/login.aspx?cd=MQA3ADEA">FIR वेब पोर्टल ↗</a>
       <details><summary>कैसे डाउनलोड करें?</summary><p>Play Store पर Open या Install दबाएँ। UPCOP में लॉगिन करें, View FIR चुनें, विवरण भरें और उपलब्ध कॉपी सेव करें। वेब लिंक न खुले तो UPCOP इस्तेमाल करें।</p><a href="https://www.uppolice.gov.in/article/en/cctns">वैकल्पिक UP Police CCTNS ↗</a></details>
     </article>
     <article class="panel fir-state" data-state="rj">
       <h2>राजस्थान <small>Rajasthan</small></h2>
-      <p class="fir-method">RajCop Citizen • आधिकारिक मोबाइल ऐप</p>
+      <p class="fir-method">RajCop Citizen खोलें और View FIR / Download FIR चुनें।</p>
       <a class="btn primary wide fir-action" href="https://play.google.com/store/apps/details?id=com.datainfosys.rajasthanpolice.publicapp">RajCop — खोलें / इंस्टॉल करें ↗</a>
       <a class="btn wide fir-action" href="https://police.rajasthan.gov.in/portal/CitizenServices">नागरिक सेवा वेबसाइट ↗</a>
       <details><summary>कैसे डाउनलोड करें?</summary><p>Play Store पर Open या Install दबाएँ। RajCop Citizen में आवश्यक लॉगिन/सत्यापन करें और Download FIR / View FIR सेवा चुनें। वेबसाइट पर सीधा FIR फॉर्म सत्यापित नहीं है।</p></details>

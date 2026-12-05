@@ -9,7 +9,11 @@ const CaseAnalysis = (() => {
     let current=defaultLaw;
     const keys=[...prefixes,...Object.keys(primary)].sort((a,b)=>b.length-a.length);
     const mark=/^(?:section|धारा|sec\.?|dhara|u\/s)\s*/i;
-    return clean(raw).split(/[,;+\n।]+|\s+(?:और|एवं|and|&)\s+/i).map(x=>x.trim()).filter(Boolean).flatMap(x=>{
+    const suffixes={"ए":"A","बी":"B","सी":"C","डी":"D","ई":"E","एफ":"F"};
+    const normalized=clean(raw).replace(/(\d)\s*(एफ|ए|बी|सी|डी|ई)(?=$|[\s,;+/।(])/g,(_,digit,letter)=>digit+suffixes[letter]);
+    // A law followed by a number starts a new group; retain suffix forms like "420 IPC".
+    const nextLaw=new RegExp("(\\d[A-Z]{0,2}|\\))\\s+(?=(?:"+keys.join("|")+")\\s*:?\\s*(?:(?:धारा|section|sec\\.?|dhara|u/s)\\s*)?\\d)","gi");
+    return normalized.replace(nextLaw,"$1,").split(/[,;+\n।]+|\s+(?:और|एवं|and|&)\s+/i).map(x=>x.trim()).filter(Boolean).flatMap(x=>{
       let rest=x.replace(mark,""),explicit=false;
       for(const k of keys){
         const u=rest.toUpperCase();
@@ -18,6 +22,7 @@ const CaseAnalysis = (() => {
       }
       const nums=rest.replace(/\s*\(\s*/g,"(").replace(/\s*\)/g,")").split(/[\s/]+/).filter(Boolean);
       if(!nums.length||nums.some(n=>!/^\d{1,3}[A-Z]{0,2}(?:\([A-Z0-9]+\))*$/i.test(n)))return [{raw:x,error:"एक स्पष्ट कानून और धारा नंबर लिखें"}];
+      if(!current)return [{raw:x,error:"इस नंबर का कानून चुनें या नंबर से पहले कानून का नाम लिखें।"}];
       if(!primary[current]&&!Object.values(aliases).includes(current))return [{raw:x,error:"कानून नहीं पहचाना गया"}];
       return nums.map(no=>({raw:x,law:current,no:no.toUpperCase(),explicit}));
     });
