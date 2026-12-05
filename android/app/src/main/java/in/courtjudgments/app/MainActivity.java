@@ -230,12 +230,16 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 JSONObject o = new JSONObject();
                 try {
-                    if (url == null || !url.startsWith("https://generativelanguage.googleapis.com/")) throw new SecurityException("not allowed");
+                    // only these AI hosts; the user's own key goes to the host it belongs to
+                    boolean gemini = url != null && url.startsWith("https://generativelanguage.googleapis.com/");
+                    boolean open = url != null && (url.startsWith("https://api.groq.com/openai/v1/") || url.startsWith("https://openrouter.ai/api/v1/"));
+                    if (!gemini && !open) throw new SecurityException("not allowed");
                     HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                     c.setConnectTimeout(20000);
                     c.setReadTimeout(240000);
                     c.setRequestProperty("Content-Type", "application/json");
-                    c.setRequestProperty("x-goog-api-key", key == null ? "" : key);
+                    if (gemini) c.setRequestProperty("x-goog-api-key", key == null ? "" : key);
+                    else c.setRequestProperty("Authorization", "Bearer " + (key == null ? "" : key));
                     if (body != null && !body.isEmpty()) {
                         c.setRequestMethod("POST");
                         c.setDoOutput(true);
