@@ -204,7 +204,7 @@ const AI = (() => {
     const o = overlay(`<h3>🈯 ${esc(item.title)}</h3><p class="meta">${esc([item.court, item.date].filter(Boolean).join(" · "))}</p>
       <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai2">📄 पूरे फैसले का हिंदी अनुवाद</button><button class="btn" id="ai1">📝 पूरा सारांश 🔒</button></div>
       <p class="meta" id="aiprem" hidden>⭐ <b>यह सुविधा प्रीमियम सदस्यता के लिए है।</b></p>
-      <p class="meta">अनुवाद फोन पर ही, मुफ्त और बिना इंटरनेट (पहली बार ~30 MB भाषा-मॉडल)। पेज-दर-पेज होता है — लंबे फैसले में कुछ मिनट। मशीन अनुवाद है; कोर्ट में असली English judgment ही मान्य है।</p>
+      <p class="meta">मशीन अनुवाद — कोर्ट में असली English judgment ही मान्य।</p>
       <div class="row"><button class="btn" id="aix">Band</button></div>`);
     $("#aix").onclick = close;
     $("#ai1").onclick = () => { $("#aiprem").hidden = false; };

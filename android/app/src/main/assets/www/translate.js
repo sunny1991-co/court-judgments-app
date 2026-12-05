@@ -212,7 +212,7 @@ Tr.render = function () {
   const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { } } };
   $("#view").innerHTML = `<section class="panel">
     <h1>अनुवाद ⇄ Hindi · English</h1>
-    <p class="hint">फोन पर ही ऑफ़लाइन अनुवाद — मुफ्त, कोई key नहीं, कोई सीमा नहीं। पहली बार लगभग 30 MB भाषा-मॉडल डाउनलोड होगा। आपका टेक्स्ट किसी सर्वर पर नहीं जाता।</p>
+    <p class="hint">फोन पर ऑफ़लाइन अनुवाद — मुफ्त।</p>
     <div class="seg3" id="tr-dir" style="grid-template-columns:1fr 1fr"><a href="#" data-dir="en-hi">English → हिंदी</a><a href="#" data-dir="hi-en">हिंदी → English</a></div>
     <textarea id="tr-in" class="search" rows="8" placeholder="अनुवाद के लिए टेक्स्ट यहाँ लिखें या पेस्ट करें"></textarea>
     <input id="tr-names" class="search" placeholder="पक्षकारों के नाम, जाँच के लिए (कॉमा से अलग) — जैसे Ram Kumar">
@@ -223,7 +223,7 @@ Tr.render = function () {
   <section class="panel"><b>📖 कानूनी शब्दकोश (Legal Glossary)</b>
     <input id="tr-dq" class="search" placeholder="शब्द खोजें — English या हिंदी" autocomplete="off">
     <div id="tr-dres" class="hint"></div>
-    <p class="hint">स्रोत: त्रिभाषी विधि शब्दावली (Tri-lingual Legal Glossary), राजभाषा खंड, विधायी विभाग, विधि और न्याय मंत्रालय। हर शब्द के साथ वह कानून/धारा दी है जिसमें वह प्रयुक्त है — अर्थ संदर्भ के अनुसार बदल सकता है।</p>
+    <p class="hint">स्रोत: त्रिभाषी विधि शब्दावली, विधायी विभाग, विधि और न्याय मंत्रालय।</p>
   </section>`;
   let dir = ls.get("trDir", "en-hi");
   const setDir = d => { dir = d; ls.set("trDir", d); document.querySelectorAll("#tr-dir a").forEach(a => a.classList.toggle("on", a.dataset.dir === d)); };

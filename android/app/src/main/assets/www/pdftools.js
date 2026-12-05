@@ -296,12 +296,11 @@ const PdfTools = (() => {
   }
 
   function render() {
-    $("#view").innerHTML = `<section class="panel"><h1>📑 PDF टूल्स</h1>
-      <p class="hint">सब कुछ फोन पर ही — फाइल किसी सर्वर पर नहीं जाती। बनी फाइल यहीं दिखेगी — फिर ⬇️ Download (Downloads/Advocate में), ↗️ भेजें या 📂 खोलें।</p></section>
+    $("#view").innerHTML = `<section class="panel"><h1>📑 PDF टूल्स</h1></section>
       <div class="tiles">${TOOLS.map(t => `<a class="tile" href="#" data-tool="${t.id}"><span>${t.icon}</span><b>${h(t.name)}</b><small>${h(t.sub)}</small></a>`).join("")}</div>
       <section class="panel" id="pt-out" hidden><b id="pt-title"></b><p id="pt-status" class="hint" role="status"></p><div id="pt-actions" class="row" style="flex-wrap:wrap;gap:8px"></div><p id="pt-msg" class="hint" role="status"></p><div id="pt-preview"></div></section>
       <input type="file" id="pt-file" hidden>
-      <p class="hint center">Word/Excel से PDF: फोन की प्रिंट विंडो खुलेगी — वहाँ “Save as PDF” चुनें। PDF छोटी करने पर पेज फोटो बन जाते हैं।</p>`;
+      <p class="hint center">Word/Excel से PDF: प्रिंट विंडो में “Save as PDF” चुनें।</p>`;
     const input = $("#pt-file");
     let tool = null, busy = false;
     document.querySelectorAll("[data-tool]").forEach(a => a.onclick = e => {

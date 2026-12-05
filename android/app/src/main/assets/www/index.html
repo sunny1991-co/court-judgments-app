@@ -37,21 +37,20 @@
   </div>
   <div class="tiles"><a class="tile" href="#saved"><span>⭐</span><b>सेव किए फैसले</b><small>फोन में सेव सूची</small></a><a class="tile" href="#settings"><span>⚙️</span><b>सेटिंग</b><small>थीम · अक्षर · पसंदीदा राज्य</small></a></div>
   <section id="home-recent" class="panel" hidden></section>
-  <p class="hint center">For Legal Information &amp; Practice Only · Ye sarkari app nahi hai · Zaroori kaam se pehle official source se milaan karein.</p>
 </template>
 
 <template id="tpl-judgment-section">
   <section class="panel"><h1>धारा से न्यायालय के फैसले खोजें</h1>
-    <p class="hint">ऐप की स्थानीय सूची में पूरी PDF का टेक्स्ट नहीं है। धारा के लिए नीचे आधिकारिक Full-text search इस्तेमाल करें।</p>
+    
     <label for="js-law">कानून</label><select id="js-law"><option value="IPC">IPC — भारतीय दंड संहिता</option><option value="BNS">BNS — भारतीय न्याय संहिता</option><option value="CRPC">CrPC — दंड प्रक्रिया संहिता</option><option value="BNSS">BNSS — भारतीय नागरिक सुरक्षा संहिता</option><option value="IEA">IEA — Indian Evidence Act</option><option value="BSA">BSA — भारतीय साक्ष्य अधिनियम</option><option value="NI">Negotiable Instruments Act</option><option value="NDPS">NDPS Act</option><option value="OTHER">अन्य कानून</option></select>
     <label for="js-other" id="js-other-label" hidden>कानून का अंग्रेजी नाम</label><input id="js-other" class="search" hidden placeholder="जैसे Code of Civil Procedure">
     <label for="js-no">धारा / उपधारा</label><input id="js-no" class="search" placeholder="जैसे 302, 498A, 318(4)" autocomplete="off">
     <label for="js-query">सरकारी पोर्टल में डालने के लिए खोज शब्द</label><input id="js-query" class="search" readonly>
     <button id="js-copy" class="btn wide">📋 खोज शब्द कॉपी करें</button><p id="js-status" class="hint" role="status"></p>
-    <p class="hint">कॉपी करें → नीचे कोर्ट चुनें → Keyword में Paste करें → All Words चुनें → CAPTCHA भरें → Search। कम परिणाम हों तो छोटे कानून नाम या उपधारा हटाकर खोजें।</p>
+    <p class="hint">कॉपी → कोर्ट चुनें → Keyword में Paste → CAPTCHA → Search</p>
     <a class="btn primary wide fir-action" href="https://scr.sci.gov.in/scrsearch/">Supreme Court — e-SCR ↗</a>
     <a class="btn primary wide fir-action" href="https://judgments.ecourts.gov.in/pdfsearch/index.php">High Court — Judgment Search ↗</a>
-    <p class="hint">High Court के लिए सरकारी पेज में संबंधित कोर्ट चुनें। ये खोज शब्द हैं, निश्चित रूप से लागू धारा या सभी संबंधित फैसलों की गारंटी नहीं। मूल PDF में मिलान करें।</p>
+    
   </section>
   <section class="panel"><b>नाम, केस नंबर या तारीख से ऐप की सूची खोजें</b><a class="btn wide fir-action" href="#sc">Supreme Court सूची</a><a class="btn wide fir-action" href="#hc">High Court सूची</a></section>
 </template>
@@ -60,7 +59,7 @@
   <section class="panel"><h1>कानूनी सर्च</h1><form id="legal-search">
   <label for="legal-q">क्या खोजना है?</label><input class="search" type="search" id="legal-q" placeholder="धारा, कानून, फैसला" required>
   <label for="legal-kind">कहाँ खोजें?</label><select id="legal-kind"><option value="auto">अपने आप पहचानें</option><option value="dhara">धारा / पुरानी-नई धारा</option><option value="kanoon">कानून / अधिनियम</option><option value="judgment-section">धारा से न्यायालय के फैसले</option><option value="sc">Supreme Court फैसले</option><option value="hc">High Court फैसले</option></select>
-  <button class="btn primary wide">खोजें</button></form><p class="hint">धारा की पहचान स्वतः होगी; अन्य शब्दों के लिए श्रेणी चुनें। High Court के लिए कोर्ट और वर्ष चुनकर सर्च करें। यह सभी डेटासेट का एक साथ सर्च नहीं है।</p></section>
+  <button class="btn primary wide">खोजें</button></form></section>
   <section id="search-recent" class="panel" hidden></section>
 </template>
 <template id="tpl-settings">
@@ -68,26 +67,26 @@
     <label for="pref-theme">स्क्रीन की थीम</label><select id="pref-theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">फोन के अनुसार</option></select>
     <label for="pref-size">अक्षरों का आकार</label><select id="pref-size"><option value="normal">सामान्य</option><option value="large">बड़े अक्षर</option></select>
     <label for="pref-state">पसंदीदा FIR राज्य</label><select id="pref-state"><option value="">कोई नहीं</option><option value="dl">दिल्ली</option><option value="mp">मध्य प्रदेश</option><option value="up">उत्तर प्रदेश</option><option value="rj">राजस्थान</option></select>
-    <p class="hint">हिंदी और English में सर्च कर सकते हैं। AI में भाषा अलग से चुनें। पूरी UI का अंग्रेजी अनुवाद अभी उपलब्ध नहीं है।</p>
+    
     <label class="pref-check"><input type="checkbox" id="pref-history"> हाल में देखी धाराएँ केवल इस फोन पर रखें</label>
     <button class="btn wide" id="clear-history">धारा हिस्ट्री हटाएँ</button><p id="pref-status" role="status" class="hint"></p>
     <a href="#draft" class="btn wide fir-action">AI ड्राफ्ट व भाषा विकल्प →</a>
     <button class="btn wide" id="ai-key">🔑 AI चुनें / key बदलें (Gemini · Groq · OpenRouter)</button><p class="hint" id="ai-prov"></p>
-    <p class="hint">AI इस्तेमाल करने पर चुनी हुई सामग्री आपके चुने AI (Gemini / Groq / OpenRouter) को भेजी जाती है। व्यक्तिगत जानकारी डालने से पहले गोपनीयता पर विचार करें।</p>
+    <p class="hint">AI को भेजी सामग्री उस AI कंपनी के पास जाती है।</p>
   </section>
 </template>
 
 <template id="tpl-case-analysis">
-<section class="panel"><h1>मुकदमे की धाराओं का विश्लेषण</h1><p>FIR या शिकायत में दर्ज धाराएँ लिखें। कानून का नाम हर समूह में लिखें। कोई FIR नंबर, नाम या निजी जानकारी न डालें।</p><label for="case-law">सिर्फ नंबर लिखने पर यह कानून मानें</label><select id="case-law"><option value="BNS">BNS</option><option value="BNSS">BNSS</option><option value="IPC">IPC (पुराना मिलान)</option><option value="CRPC">CrPC (पुराना मिलान)</option><option value="BSA">BSA</option><option value="IEA">IEA (पुराना मिलान)</option></select><label for="case-input">धाराएँ (कॉमा, नई लाइन या + से अलग करें)</label><textarea id="case-input" class="search" rows="5" placeholder="BNS 115(2), 352, 351(2)&#10;POCSO 8&#10;IT 66D"></textarea><button id="case-go" class="btn primary wide">सभी धाराओं का संयुक्त विश्लेषण</button><p class="hint" id="case-status" role="status"></p><p class="hint">एक साथ सभी धाराओं की रिपोर्ट और अलग-अलग विवरण मिलेंगे। पूरे मुकदमे की जमानत या गिरफ्तारी पर अंतिम निष्कर्ष नहीं। IPC/CrPC/IEA में केवल नई धारा का मिलान।</p></section>
+<section class="panel"><h1>मुकदमे की धाराओं का विश्लेषण</h1><p>धाराएँ लिखें। नाम या FIR नंबर न डालें।</p><label for="case-law">सिर्फ नंबर लिखने पर यह कानून मानें</label><select id="case-law"><option value="BNS">BNS</option><option value="BNSS">BNSS</option><option value="IPC">IPC (पुराना मिलान)</option><option value="CRPC">CrPC (पुराना मिलान)</option><option value="BSA">BSA</option><option value="IEA">IEA (पुराना मिलान)</option></select><label for="case-input">धाराएँ (कॉमा, नई लाइन या + से अलग करें)</label><textarea id="case-input" class="search" rows="5" placeholder="BNS 115(2), 352, 351(2)&#10;POCSO 8&#10;IT 66D"></textarea><button id="case-go" class="btn primary wide">सभी धाराओं का संयुक्त विश्लेषण</button><p class="hint" id="case-status" role="status"></p></section>
 <section class="panel"><b>विशेष कानून — धारा खोजें</b><select id="special-act" aria-label="विशेष कानून"></select><input id="special-no" class="search" placeholder="धारा नंबर (जैसे 66D)" aria-label="धारा नंबर"><div id="special-examples" class="chips"></div><button id="special-go" class="btn wide">विशेष कानून की धारा देखें</button><p class="hint">चुने हुए रिकॉर्ड ऑफलाइन; अन्य धाराओं के लिए मूल कानून।</p></section><div id="case-results" class="case-results"></div>
-<section class="panel"><p class="hint">सजा, जमानत और गिरफ्तारी के नियम घटना की तारीख, उपधारा, राज्य संशोधन, न्यायिक निर्णय और अन्य आरोपों पर निर्भर करते हैं। गिरफ्तारी स्वतः अनिवार्य नहीं। BNSS 35 व लागू विशेष कानून देखें। सूचना मात्र; वकील मूल स्रोत से पुष्टि करें।</p></section>
+<section class="panel"></section>
 </template>
 <template id="tpl-dhara">
   <section class="panel">
     <h1>⚖️ धारा खोजें</h1><a class="btn wide fir-action" href="#case-analysis">कई धाराएँ / विशेष कानून का विश्लेषण →</a><label for="dhara-law">कानून चुनें (पुराना या नया)</label><select id="dhara-law"><option value="BNS">BNS — भारतीय न्याय संहिता</option><option value="IPC">IPC — पुरानी दंड संहिता (मिलान)</option><option value="BNSS">BNSS — भारतीय नागरिक सुरक्षा संहिता</option><option value="CRPC">CrPC — पुरानी दंड प्रक्रिया (मिलान)</option><option value="BSA">BSA — भारतीय साक्ष्य अधिनियम</option><option value="IEA">IEA — पुराना साक्ष्य अधिनियम (मिलान)</option></select>
     <label for="dq">एक या कई धाराएँ / विषय</label><input id="dq" class="search" type="search" autocomplete="off" placeholder="जैसे BNS 318(4), 352, IT 66D"><div id="dhara-examples" class="chips"></div><p id="dhara-status" class="hint" role="status"></p>
-    <button id="dgo2" class="btn primary wide">🔍 धारा खोजें</button><p class="hint">एक ही खोज में कई कानूनों की धाराएँ लिखें, जैसे BNS 318(4), IT 66D। IPC, CrPC और IEA में पुरानी धारा का नई धारा से मिलान दिखेगा; पुरानी धारा का पूरा मूल पाठ ऐप में नहीं है।</p>
-    <p class="hint">Sarkari source: mool paath — BPR&amp;D / Grih Mantralaya ke Gazette PDF; saza · sangyey · jamaanti · court — BNSS ki Pehli Anusuchi; purani dhara ka milaan — BPR&amp;D (CAPT Bhopal) aur UP Police ki tulna-talika.</p>
+    <button id="dgo2" class="btn primary wide">🔍 धारा खोजें</button>
+    
   </section>
   <div id="dres" style="padding:0 12px"></div>
 </template>
@@ -103,8 +102,8 @@
     </div>
     <div class="row dates" data-show="date" hidden><label>Se<input id="d1" type="date"></label><label>Tak<input id="d2" type="date"></label></div>
     <button id="go" class="btn primary wide">🔍 Dhoondho</button>
-    <p class="hint">🔤 Hindi ya English dono mein likh sakte ho.</p>
-    <p class="hint" id="status">Supreme Court ke ~43,000 judgments (1950 se). Pehli baar data download hoga, phir phone mein rahega.</p>
+    
+    <p class="hint" id="status"></p>
   </section>
   <div id="results"></div>
 </template>
@@ -118,7 +117,7 @@
     <div class="row dates" data-show="date" hidden><label>Se<input id="d1" type="date"></label><label>Tak<input id="d2" type="date"></label></div>
     <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)" autocomplete="off">
     <button id="go" class="btn primary wide">🔍 Dhoondho</button>
-    <p class="hint" id="status">Court aur saal chuno. Us saal ki list download hogi, phir uske andar search.</p>
+    <p class="hint" id="status"></p>
   </section>
   <div id="results"></div>
 </template>
@@ -133,7 +132,7 @@
     </select>
     <button id="kfind" class="btn primary wide" hidden>🔍 App mein dhoondho</button>
     <button id="kgo" class="btn wide">🌐 India Code par dhoondho</button>
-    <p class="hint" id="kstatus">Sarkari site India Code (indiacode.gov.in) ke panne khulenge — wahan adhiniyam, dharayein aur sanshodhan (amendments) official PDF mein milenge.</p>
+    <p class="hint" id="kstatus"></p>
   </section>
   <div id="kresults" style="padding:0 12px"></div>
   <section class="panel" id="kchanges" hidden></section>
@@ -181,7 +180,7 @@
     <details><summary>लिंक, OTP या CAPTCHA की समस्या</summary><p>वैकल्पिक सरकारी विकल्प इस्तेमाल करें। OTP, पासवर्ड व CAPTCHA केवल आधिकारिक सेवा में भरें। यह ऐप FIR या लॉगिन की जानकारी न मांगता है, न सेव करता है।</p></details>
     <details><summary>गोपनीय या उपलब्ध नहीं होने वाली FIR</summary><p>संवेदनशील या प्रतिबंधित FIR ऑनलाइन उपलब्ध नहीं हो सकती। संबंधित थाने या सक्षम अधिकारी से नियमानुसार कॉपी माँगें। BNSS धारा 173(2) के तहत सूचनाकर्ता या पीड़ित को दर्ज सूचना की कॉपी निःशुल्क दी जाती है।</p></details>
     <a class="btn wide fir-action" href="https://digitalpolice.gov.in/">अन्य राज्य — Digital Police ↗</a>
-    <a class="btn wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/issues">टूटा लिंक रिपोर्ट करें ↗</a><p class="hint">रिपोर्ट में केवल राज्य और खराब लिंक दें, FIR नंबर या निजी जानकारी नहीं। GitHub लॉगिन जरूरी हो सकता है।</p><a class="btn wide fir-action" href="#home">← होम पर जाएँ</a>
+    <a class="btn wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/issues">टूटा लिंक रिपोर्ट करें ↗</a><p class="hint">केवल राज्य और लिंक लिखें, निजी जानकारी नहीं।</p><a class="btn wide fir-action" href="#home">← होम पर जाएँ</a>
   </section>
 </template>
 
@@ -191,7 +190,7 @@
 </template>
 
 <footer class="foot">
-  <p class="practice">⚖️ यह ऐप केवल प्रैक्टिस व जानकारी के लिए है — किसी फ़ैसले की कॉपी, FIR या ड्राफ्ट की गारंटी नहीं; इस्तेमाल से पहले आधिकारिक स्रोत से ख़ुद जाँच लें।</p>
+  <p class="practice">⚖️ सरकारी ऐप नहीं · मूल स्रोत से जाँचें</p>
   <details class="src"><summary>ℹ️ Data source</summary>📚 Data ka source: Supreme Court ki official website (sci.gov.in) aur eCourts ka official
   judgment portal (judgments.ecourts.gov.in, Bharat Sarkar) se li gayi copy — Amazon Open Data
   Registry pe "Indian Supreme Court / High Court Judgments" (CC-BY-4.0, Pradeep Vanga / Dattam Labs).
