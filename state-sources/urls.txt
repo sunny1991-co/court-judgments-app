@@ -1,3 +1,4 @@
-# round 6: CrPC state amendments (official schedule notes) and transition commentary
-crpc_sched1_notes|https://upload.indiacode.nic.in/schedulefile?aid=AC_CEN_5_23_000010_197402_1517807320555&rid=6
+# round 7: retry via other hosts
 bb_transition|https://www.barandbench.com/columns/clarifying-the-ipc-bns-bnss-transition-and-interplay
+crpc_ic_main|https://www.indiacode.nic.in/handle/123456789/16225?view_type=browse
+veritect_294|https://veritect.ai/old-law-new-law/section-294-obscene-acts

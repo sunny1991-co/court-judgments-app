@@ -16,7 +16,7 @@ jobs:
           cd state-sources
           grep -v '^#' urls.txt | while IFS='|' read -r name url; do
             [ -z "$name" ] && continue
-            curl -sSL --max-time 180 -A "Mozilla/5.0 (X11; Linux x86_64)" -o "raw_$name" "$url" || echo "FAIL $name" >> log.txt
+            curl -sSL --max-time 180 -A "Mozilla/5.0 (X11; Linux x86_64)" -o "raw_$name" "$url" || { echo "FAIL $name" >> log.txt; rm -f "raw_$name"; continue; }
             python - "$name" <<'PY'
           import sys, fitz, re, html
           n = sys.argv[1]; b = open("raw_" + n, "rb").read()
