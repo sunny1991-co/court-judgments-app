@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Court Judgments</title>
+<title>Kanoon Khoj</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="logo" aria-hidden="true">⚖️</span><div><b>Court Judgments</b><small>Supreme Court · 25 High Courts</small></div></div>
+  <div class="brand"><span class="logo" aria-hidden="true">⚖️</span><div><b>Kanoon Khoj</b><small>Faisle · Kanoon · FIR link</small></div></div>
 </header>
 <nav class="tabs" role="tablist">
   <a href="#sc" data-tab="sc">🏛️ Supreme Court</a>
   <a href="#hc" data-tab="hc">⚖️ High Court</a>
+  <a href="#kanoon" data-tab="kanoon">📜 Kanoon</a>
+  <a href="#fir" data-tab="fir">🚓 FIR</a>
   <a href="#saved" data-tab="saved">⭐ Saved</a>
 </nav>
 
@@ -45,6 +47,31 @@
     <p class="hint" id="status">Court aur saal chuno. Us saal ki list download hogi, phir uske andar search.</p>
   </section>
   <div id="results"></div>
+</template>
+
+<template id="tpl-kanoon">
+  <section class="panel">
+    <b>📜 Adhiniyam (Acts) — official India Code</b>
+    <input id="kq" class="search" type="search" placeholder="Adhiniyam ka naam / vishay (jaise: Bhartiya Nyaya Sanhita, rent, stamp)" autocomplete="off">
+    <select id="kstate" aria-label="Rajya">
+      <option value="">Kendra + sabhi rajya</option>
+      <option>Uttar Pradesh</option><option>Madhya Pradesh</option><option>Rajasthan</option><option>Delhi</option>
+    </select>
+    <button id="kgo" class="btn primary wide">🔍 India Code par dhoondho</button>
+    <p class="hint">Sarkari site (indiacode.nic.in) khulegi — wahan adhiniyam, dharayein aur sanshodhan (amendments) official PDF mein milenge.</p>
+    <p class="hint">🔄 Jald: naye kanoon/sanshodhan ki list seedhe isi app mein (roz apne-aap, jaanch ke baad).</p>
+  </section>
+  <section class="panel" id="klinks"></section>
+</template>
+
+<template id="tpl-fir">
+  <section class="panel">
+    <b>🚓 FIR dekho — sirf sarkari portal</b>
+    <p class="hint">Rajya chuno → us rajya ka official police portal khulega. Wahan FIR number, thana, saal (aur captcha) bharkar FIR dekho / PDF lo.
+    Ye app FIR ki koi jaankari jama nahi karta.</p>
+  </section>
+  <section class="panel" id="firlinks"></section>
+  <section class="panel"><p class="hint">⚠️ Kuch FIR (jaise sensitive mamle) online nahi daali jaati. FIR na mile to thane ya SP office se copy maango — shikayatkarta ko FIR ki copy muft milti hai (BNSS dhara 173(2)).</p></section>
 </template>
 
 <template id="tpl-saved">
