@@ -86,7 +86,7 @@ def main():
             n = re.search(r"Pages:\s+(\d+)", pages)
             report[key] = {"url": url, "final": final, "bytes": len(data), "pages": int(n.group(1)) if n else None,
                            "sha256": hashlib.sha256(data).hexdigest(), "text_chars": txt.stat().st_size if txt.exists() else 0}
-            pdf.unlink()
+            # keep the PDF too: tables (BNSS First Schedule) are parsed from word positions (pdftotext -bbox)
             print("ok", key, report[key])
             break
     (OUT / "sources.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
