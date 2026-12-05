@@ -23,12 +23,12 @@ DIRECT = {
     "cmp_bns_ipc": ["https://www.keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNS_to_IPC.pdf"],
     "cmp_bnss_crpc": ["https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf"],
     # BPR&D (bprd.mha.gov.in, MHA) official English and Hindi texts of the three new laws
-    "bns_en": ["https://bprd.mha.gov.in/page/uploads/pdf/1706692028_eeccb6a2701f4c13ac9b.pdf"],
-    "bns_hi": ["https://bprd.mha.gov.in/page/uploads/pdf/H2023-45.pdf"],
-    "bnss_en": ["https://bprd.mha.gov.in/page/uploads/pdf/1706692115_3dc6c3da9f188c3dd856.pdf"],
-    "bnss_hi": ["https://bprd.mha.gov.in/page/uploads/pdf/H2023-46.pdf"],
-    "bsa_en": ["https://bprd.mha.gov.in/page/uploads/pdf/1706692128_8f492ecc039016415853.pdf"],
-    "bsa_hi": ["https://bprd.mha.gov.in/page/uploads/pdf/H2023-47.pdf"],
+    "bns_en": ["https://bprd.mha.gov.in/uploads/pdf/1706692028_eeccb6a2701f4c13ac9b.pdf"],
+    "bns_hi": ["https://bprd.mha.gov.in/uploads/pdf/H2023-45.pdf"],
+    "bnss_en": ["https://bprd.mha.gov.in/uploads/pdf/1706692115_3dc6c3da9f188c3dd856.pdf"],
+    "bnss_hi": ["https://bprd.mha.gov.in/uploads/pdf/H2023-46.pdf"],
+    "bsa_en": ["https://bprd.mha.gov.in/uploads/pdf/1706692128_8f492ecc039016415853.pdf"],
+    "bsa_hi": ["https://bprd.mha.gov.in/uploads/pdf/H2023-47.pdf"],
     "cmp_bns_ipc_up": ["https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf"],
 }
 WANT = [("bns", r"nyaya"), ("bnss", r"nagarik|suraksha"), ("bsa", r"sakshya")]
