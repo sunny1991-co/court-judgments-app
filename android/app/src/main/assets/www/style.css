@@ -64,3 +64,6 @@ body{padding-bottom:80px}
 .tile span{font-size:28px}.tile b{font-size:17px}.tile small{color:var(--muted);font-size:12.5px}.tile.soon{opacity:.72}
 .center{text-align:center;margin:12px 16px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 12px 0}.seg a{text-align:center;padding:9px 4px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--muted);text-decoration:none;font-weight:700;font-size:13px}.seg a.on{background:var(--gold);color:#1b1405;border-color:var(--gold)}
+.sch{border-top:1px solid var(--line);padding:8px 0;margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.lawtext{white-space:normal;font-size:14px;line-height:1.55;margin-top:6px;color:var(--ink)}

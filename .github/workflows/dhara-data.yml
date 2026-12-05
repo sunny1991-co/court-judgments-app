@@ -1,0 +1,47 @@
+name: Dhara data build
+# Rebuild the Dhara search data (BNS text + BNSS First Schedule + IPC mapping) from the official texts
+# on branch law-texts. If anything changed, open a PR for the owner (merge = approval).
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Dhara source texts"]
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: law-texts, path: lt }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils > /dev/null
+      - name: Build
+        run: python pipeline/build_sections.py lt/texts out | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Sanity checks (must hold, or nothing is proposed)
+        run: |
+          python - <<'PY'
+          import json
+          d = json.load(open("out/bns.json")); S = {s["no"]: s for s in d["sections"]}
+          assert len(S) >= 350, len(S)
+          assert S["103"]["ipc"] == ["302"] and any(e["bail"] == "non" for e in S["103"]["schedule"])
+          assert "498A" in S["85"]["ipc"] and S["318"]["schedule"]
+          print("sanity ok")
+          PY
+      - name: Propose update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out/bns.json android/app/src/main/assets/www/bns.json
+          if git diff --quiet; then echo "No change." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          git config user.name "dhara-data"; git config user.email "dhara-data@users.noreply.github.com"
+          git checkout -B dhara-data-update
+          git commit -qam "Dhara data: rebuilt from the official texts"
+          git push -qf origin dhara-data-update
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:dhara-data-update" --jq '.[0].number // empty' | grep -q . || \
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Dhara data update (official texts)" -f head=dhara-data-update -f base=main \
+              -f body="Dhara search data rebuilt from the official BNS / BNSS texts on branch law-texts. Merge = approval." >/dev/null || \
+            echo "Open: https://github.com/$GITHUB_REPOSITORY/compare/main...dhara-data-update?expand=1" >> "$GITHUB_STEP_SUMMARY"
