@@ -740,7 +740,7 @@ function route() {
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
   window.scrollTo(0, 0);
-  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else showHome();
+  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "anuvad") Tr.render(); else showHome();
 }
 
 $("#refresh").onclick = () => {

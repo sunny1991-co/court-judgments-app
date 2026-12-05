@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private WebView printView;
     private android.print.PrintJob activePrint;
+    private final Map<String, com.google.mlkit.nl.translate.Translator> translators = new HashMap<>();
 
     static boolean allowed(String url) {
         if (url == null) return false;
@@ -157,6 +158,12 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Is link ko kholne wala app nahi mila", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        for (com.google.mlkit.nl.translate.Translator t : translators.values()) t.close();
+        super.onDestroy();
     }
 
     @Override
@@ -376,6 +383,57 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
                 startActivity(Intent.createChooser(i, "Share"));
+            });
+        }
+
+        // ---- On-device translation (Google ML Kit): free, no key, works offline once the model is downloaded ----
+        private com.google.mlkit.nl.translate.Translator translator(String src, String tgt) {
+            String a = "hi".equals(src) ? com.google.mlkit.nl.translate.TranslateLanguage.HINDI : com.google.mlkit.nl.translate.TranslateLanguage.ENGLISH;
+            String b = "hi".equals(tgt) ? com.google.mlkit.nl.translate.TranslateLanguage.HINDI : com.google.mlkit.nl.translate.TranslateLanguage.ENGLISH;
+            String k = a + ">" + b;
+            com.google.mlkit.nl.translate.Translator t = translators.get(k);
+            if (t == null) {
+                t = com.google.mlkit.nl.translate.Translation.getClient(new com.google.mlkit.nl.translate.TranslatorOptions.Builder()
+                        .setSourceLanguage(a).setTargetLanguage(b).build());
+                translators.put(k, t);
+            }
+            return t;
+        }
+
+        /** Is the Hindi model already on the phone? */
+        @JavascriptInterface
+        public void trStatus(String id) {
+            com.google.mlkit.common.model.RemoteModelManager.getInstance()
+                    .isModelDownloaded(new com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(com.google.mlkit.nl.translate.TranslateLanguage.HINDI).build())
+                    .addOnCompleteListener(task -> {
+                        JSONObject o = new JSONObject();
+                        try { o.put("ready", task.isSuccessful() && Boolean.TRUE.equals(task.getResult())); } catch (Exception ignored) { }
+                        cb(id, o);
+                    });
+        }
+
+        /** One-time model download (about 30 MB). */
+        @JavascriptInterface
+        public void trDownload(String id, String src, String tgt) {
+            translator(src, tgt).downloadModelIfNeeded().addOnCompleteListener(task -> {
+                JSONObject o = new JSONObject();
+                try { o.put("ok", task.isSuccessful()); if (!task.isSuccessful()) o.put("error", String.valueOf(task.getException())); } catch (Exception ignored) { }
+                cb(id, o);
+            });
+        }
+
+        /** Translate one piece of text (the page sends it paragraph by paragraph). */
+        @JavascriptInterface
+        public void translate(String id, String src, String tgt, String text) {
+            if (text == null || text.length() > 20000) { JSONObject o = new JSONObject(); try { o.put("error", "too long"); } catch (Exception ignored) { } cb(id, o); return; }
+            com.google.mlkit.nl.translate.Translator t = translator(src, tgt);
+            t.downloadModelIfNeeded().onSuccessTask(v -> t.translate(text)).addOnCompleteListener(task -> {
+                JSONObject o = new JSONObject();
+                try {
+                    if (task.isSuccessful()) o.put("text", task.getResult());
+                    else o.put("error", String.valueOf(task.getException() == null ? "failed" : task.getException().getMessage()));
+                } catch (Exception ignored) { }
+                cb(id, o);
             });
         }
 
