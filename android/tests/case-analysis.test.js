@@ -10,3 +10,9 @@ assert.ok(C.split("BNS ३१८(४)","BNSS")[0].no==="318(4)");
 assert.ok(C.split("unknown 123","BNS")[0].error);
 for(const a of Object.values(d.acts)){assert.ok(a.source.startsWith("https://www.indiacode.nic.in/"));assert.ok(a.rule);for(const [k,v] of Object.entries(a.rows)){assert.ok(/^\d/.test(k));assert.equal(v.length,2);assert.ok(v.every(Boolean));}}
 console.log("Case analysis regression PASS",Object.values(d.acts).reduce((n,a)=>n+Object.keys(a.rows).length,0));
+
+assert.deepEqual(C.split("BNS 318(4), 352 + IT 66D; पॉक्सो 8","BNSS").map(r=>[r.law,r.no]),[["BNS","318(4)"],["BNS","352"],["IT","66D"],["POCSO","8"]]);
+assert.deepEqual(C.split("103 BNS, 66D IT","BNS").map(r=>r.law),["BNS","IT"]);
+assert.deepEqual(C.split("बीएनएस १०३ और आईटी एक्ट ६६D","BNSS").map(r=>[r.law,r.no]),[["BNS","103"],["IT","66D"]]);
+assert.equal(C.unique(C.split("103, 103, IT 66D","BNS")).length,2);
+assert.deepEqual(C.split("BNS 103 352","BNSS").map(r=>r.no),["103","352"]);
