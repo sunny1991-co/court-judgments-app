@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String[] ALLOWED = {
             "https://github.com/sunny1991-co/court-judgments-app/releases/download/",
+            "https://kaagazkit-faisla.pages.dev/",
             "https://indian-supreme-court-judgments.s3.amazonaws.com/",
             "https://indian-supreme-court-judgments.s3.ap-south-1.amazonaws.com/",
             "https://indian-high-court-judgments.s3.amazonaws.com/",

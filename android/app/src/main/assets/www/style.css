@@ -6,8 +6,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 .logo{font-size:28px}
 .brand b{display:block;font-size:18px}
 .brand small{color:var(--muted);font-size:12px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 12px;position:sticky;top:0;background:var(--bg);z-index:5}
-.tabs a{text-align:center;padding:10px 4px;border-radius:12px;background:var(--panel);color:var(--muted);text-decoration:none;font-weight:700;font-size:13px;border:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs a{text-align:center;padding:10px 2px;border-radius:12px;background:var(--panel);color:var(--muted);text-decoration:none;font-weight:700;font-size:13px;border:1px solid var(--line)}
 .tabs a.on{background:var(--gold);color:#1b1405;border-color:var(--gold)}
 .panel{margin:10px 12px;padding:12px;border-radius:16px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .search,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0b1524;color:var(--ink);font-size:15px}

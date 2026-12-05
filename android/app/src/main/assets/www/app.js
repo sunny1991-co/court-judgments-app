@@ -1,5 +1,7 @@
 // Court Judgments — search UI. All data comes through the native cache proxy (/data?u=...).
 "use strict";
+// Data: Cloudflare Pages mirror first (free CDN that copes with many users at once), GitHub release as fallback.
+const MIRROR = "https://kaagazkit-faisla.pages.dev/";
 const DATA = "https://github.com/sunny1991-co/court-judgments-app/releases/download/data-latest/";
 const SC_PDF = "https://indian-supreme-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/";
 const HC_PDF = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/";
@@ -13,10 +15,16 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 
 async function getJSON(name) {
   if (cache[name] && !fresh) return cache[name];
-  const r = await fetch("/data?u=" + encodeURIComponent(DATA + name) + (fresh ? "&fresh=1" : ""));
-  if (!r.ok) throw new Error("download fail " + r.status);
-  const j = await r.json();
-  if (j.error) throw new Error(j.error);
+  let j = null, last = null;
+  for (const base of [MIRROR, DATA]) {
+    try {
+      const r = await fetch("/data?u=" + encodeURIComponent(base + name) + (fresh ? "&fresh=1" : ""));
+      const x = await r.json();
+      if (!r.ok || x.error) throw new Error(x.error || "download fail " + r.status);
+      j = x; break;
+    } catch (e) { last = e; }
+  }
+  if (!j) throw last || new Error("download fail");
   cache[name] = j;
   return j;
 }
@@ -363,6 +371,42 @@ async function showHC() {
   $("#q").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
 }
 
+// --- Kanoon (acts) and FIR: official links only ---
+const IC = "https://www.indiacode.nic.in/";
+const ACT_LINKS = [
+  ["🇮🇳 Kendriya adhiniyam (Central Acts)", IC + "handle/123456789/1362/browse?type=shorttitle"],
+  ["Uttar Pradesh ke adhiniyam", IC + "simple-search?query=" + encodeURIComponent("Uttar Pradesh")],
+  ["Madhya Pradesh ke adhiniyam", IC + "simple-search?query=" + encodeURIComponent("Madhya Pradesh")],
+  ["Rajasthan ke adhiniyam", IC + "simple-search?query=" + encodeURIComponent("Rajasthan")],
+  ["Delhi ke adhiniyam", IC + "simple-search?query=" + encodeURIComponent("Delhi")],
+  ["📰 Gazette (Bharat ka Rajpatra) — naye notification", "https://egazette.gov.in/"],
+];
+const FIR_LINKS = [
+  ["Uttar Pradesh", "https://uppolice.gov.in/", "Citizen Services → View FIR (ya UPCOP app)"],
+  ["Madhya Pradesh", "https://citizen.mppolice.gov.in/", "Citizen Portal → login → View FIR"],
+  ["Rajasthan", "https://police.rajasthan.gov.in/", "CCTNS Citizen Portal → View FIR (ya RajCop Citizen app)"],
+  ["Delhi", "https://delhipolice.gov.in/viewfir", "Saal chuno → zila, thana, FIR no. bharo"],
+  ["Sabhi rajya (National portal)", "https://digitalpolicecitizenservices.gov.in/", "Rajya chuno → FIR search"],
+];
+function linkList(list) {
+  return list.map(([t, u, n]) => `<a class="btn wide" style="text-align:left;text-decoration:none" href="${esc(u)}">${esc(t)} ↗${n ? `<br><small class="hint">${esc(n)}</small>` : ""}</a>`).join("");
+}
+function showKanoon() {
+  $("#view").innerHTML = $("#tpl-kanoon").innerHTML;
+  $("#klinks").innerHTML = "<b>Seedhe kholo</b>" + linkList(ACT_LINKS);
+  const go = () => {
+    const q = [$("#kq").value.trim(), $("#kstate").value].filter(Boolean).join(" ");
+    if (!q) { $("#kq").focus(); return; }
+    location.href = IC + "simple-search?query=" + encodeURIComponent(q);
+  };
+  $("#kgo").onclick = go;
+  $("#kq").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
+function showFIR() {
+  $("#view").innerHTML = $("#tpl-fir").innerHTML;
+  $("#firlinks").innerHTML = linkList(FIR_LINKS);
+}
+
 // --- Saved ---
 function showSaved() {
   $("#view").innerHTML = $("#tpl-saved").innerHTML;
@@ -376,7 +420,7 @@ function route() {
   document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
-  if (tab === "hc") showHC(); else if (tab === "saved") showSaved(); else showSC();
+  if (tab === "hc") showHC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else showSC();
 }
 
 $("#refresh").onclick = () => {
