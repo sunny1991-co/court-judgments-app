@@ -1,6 +1,9 @@
 name: Build judgment data
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/data.yml', 'pipeline/source_inventory.py']
   schedule:
     - cron: "17 21 * * *"   # daily 02:47 IST
 permissions:
