@@ -185,5 +185,5 @@ const AI = (() => {
 
   // Android back button closes this popup first
   window.aiBack = () => { const o = $("#aio"); if (o && !o.hidden) { close(); return true; } return false; };
-  return { open };
+  return { open, generate, keyScreen, close, hasKey: () => !!key(), ncall };
 })();

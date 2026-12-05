@@ -262,6 +262,33 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** Save a text-based file (e.g. a Word .doc draft) to Downloads/Advocate with the given type. */
+        @JavascriptInterface
+        public void saveFile(String id, String name, String mime, String text) {
+            new Thread(() -> {
+                boolean ok = false;
+                try {
+                    String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+                    String type = (mime == null || mime.isEmpty()) ? "text/plain" : mime;
+                    byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        android.content.ContentValues cv = new android.content.ContentValues();
+                        cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                        cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, type);
+                        cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Advocate");
+                        Uri u = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                        if (u != null) try (OutputStream os = getContentResolver().openOutputStream(u)) { os.write(bytes); ok = true; }
+                    } else {
+                        File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Advocate");
+                        if (dir.exists() || dir.mkdirs()) try (OutputStream os = new FileOutputStream(new File(dir, safe))) { os.write(bytes); ok = true; }
+                    }
+                } catch (Exception ignored) { }
+                JSONObject o = new JSONObject();
+                try { o.put("ok", ok); } catch (Exception ignored) { }
+                cb(id, o);
+            }).start();
+        }
+
         @JavascriptInterface
         public void openPdf(String url) {
             if (!allowed(url)) return;

@@ -68,3 +68,6 @@ body{padding-bottom:80px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .lawtext{white-space:normal;font-size:14px;line-height:1.55;margin-top:6px;color:var(--ink)}
 .seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg3 a{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--muted);text-decoration:none;font-weight:800}.seg3 a small{font-weight:600;font-size:11px}.seg3 a.on{background:var(--gold);color:#1b1405;border-color:var(--gold)}
+.warnbox{background:#3a2412;border:1px solid #8a5a22;border-radius:12px;padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.toastmsg{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 14px;border-radius:12px;z-index:20;font-size:14px}
+textarea.search{font:14px/1.5 system-ui,sans-serif;resize:vertical}
