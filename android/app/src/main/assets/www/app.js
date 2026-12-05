@@ -237,10 +237,11 @@ async function showSC() {
     scMode = bt.dataset.mode;
     document.querySelectorAll(".modes button").forEach(x => x.classList.toggle("on", x === bt));
     document.querySelectorAll("[data-show]").forEach(e => { e.hidden = e.dataset.show !== scMode; });
-    $("#q").placeholder = scMode === "cnr" ? "CNR number (jaise SCIN010012342020)" : scMode === "date" ? "Naam / vishay (khaali chhodo to us tareekh ke sab)" : "Party / case no. / vishay — Hindi ya English (जैसे: राम लाल, जमानत)";
+    $("#q").placeholder = scMode === "cnr" ? "CNR number (jaise SCIN010012342020)" : scMode === "date" ? "Naam / vishay (khaali chhodo to us tareekh ke sab)" : "पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)";
   });
   const run = async () => {
     const q = $("#q").value.trim();
+    if(scMode==="name" && judgmentSectionInput(q)){openJudgmentSection(q,"sc");return;}
     busy("Supreme Court data khul raha hai… (pehli baar thoda time)");
     let data;
     try { data = await getJSON(m ? m.sc.file : "sc.json.gz"); } catch (e) { status("❌ Data download nahi hua. Internet check karo."); return; }
@@ -302,7 +303,7 @@ async function showHC() {
     mode = md;
     document.querySelectorAll(".modes button").forEach(b => b.classList.toggle("on", b.dataset.mode === md));
     document.querySelectorAll("[data-show]").forEach(e => { e.hidden = e.dataset.show !== md; });
-    $("#q").placeholder = md === "cnr" ? "CNR number (jaise UPHC010012342024)" : md === "date" ? "Naam / vishay (khaali chhodo to us tareekh ke sab)" : "Party / case no. / vishay — Hindi ya English (जैसे: राम लाल, जमानत)";
+    $("#q").placeholder = md === "cnr" ? "CNR number (jaise UPHC010012342024)" : md === "date" ? "Naam / vishay (khaali chhodo to us tareekh ke sab)" : "पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)";
   };
   document.querySelectorAll(".modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
   const shardYears = s => /^\d{4}$/.test(s.label) ? [+s.label, +s.label] : /^(\d{3})0s$/.test(s.label) ? [+s.label.slice(0, 4), +s.label.slice(0, 4) + 9] : [0, 9999];
@@ -329,6 +330,7 @@ async function showHC() {
 
   const run = async () => {
     const c = m.hc[+court.value], q = $("#q").value.trim();
+    if(mode==="name" && judgmentSectionInput(q)){openJudgmentSection(q,"hc");return;}
     if (mode === "date") {
       const d1 = $("#d1").value, d2 = $("#d2").value || d1;
       if (!d1) { status("📅 Pehle 'Se' tareekh chuno"); return; }
@@ -533,7 +535,7 @@ function showDhara() {
   $("#dm-bns").onclick = e => { e.preventDefault(); setMode("new"); };
   $("#dm-ipc").onclick = e => { e.preventDefault(); setMode("old"); };
   const out = $("#dres");
-  out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,title,sectionAction}=b.dataset;rememberSection(lawId,no);if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else handoff("sc",{scQuery:title || lawId+" "+no});};
+  out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,title,sectionAction}=b.dataset;rememberSection(lawId,no);if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
   setMode(mode === "ipc" ? "old" : mode);
   const run = async () => {
     const q = $("#dq").value.trim();
@@ -588,6 +590,7 @@ function searchRoute(q, kind) {
   const m = clean.match(/^(BNS|BNSS|BSA|IPC|CRPC|IEA|आईपीसी)\s*(?:धारा|section)?\s*(\d{1,3}[a-z]{0,2})$/i);
   const old = {IPC:"BNS", CRPC:"BNSS", IEA:"BSA", "आईपीसी":"BNS"};
   if (kind === "auto") kind = m || /^(?:धारा\s*|section\s*)?\d{1,3}[a-z]{0,2}$/i.test(clean) ? "dhara" : /\b(act|adhiniyam)\b|अधिनियम|कानून/i.test(q) ? "kanoon" : "sc";
+  if(kind==="judgment-section"){openJudgmentSection(q,"");return;}
   if (kind === "dhara") { const l = m ? m[1].toUpperCase() : "BNS"; handoff("dhara", {dLaw:old[l] || l,dMode:old[l] ? "old":"new",dQuery:m ? m[2] : clean}); }
   else if (kind === "kanoon") handoff("kanoon",{kQuery:q});
   else if (kind === "hc") handoff("hc",{hcQuery:q});
@@ -598,6 +601,40 @@ function showRecent(id) {
   el.hidden = !rows.length || pref("history","off") !== "on";
   el.innerHTML = "<b>हाल में देखी धाराएँ</b><div class='chips'>" + rows.map((x,i) => `<button class="btn" data-recent="${i}">${esc(x.law)} ${esc(x.no)}</button>`).join("") + "</div>";
   el.querySelectorAll("[data-recent]").forEach(b => b.onclick = () => {const x=rows[+b.dataset.recent]; searchRoute(x.law+" "+x.no,"dhara");});
+}
+const JUDGMENT_LAWS = {IPC:"Indian Penal Code",BNS:"Bharatiya Nyaya Sanhita",CRPC:"Code of Criminal Procedure",BNSS:"Bharatiya Nagarik Suraksha Sanhita",IEA:"Indian Evidence Act",BSA:"Bharatiya Sakshya Adhiniyam",NI:"Negotiable Instruments Act",NDPS:"Narcotic Drugs and Psychotropic Substances Act"};
+function judgmentSectionInput(raw) {
+  const q=String(raw||"").trim().replace(/[०-९]/g,d=>String("०१२३४५६७८९".indexOf(d)));
+  const law="(IPC|BNS|CRPC|CR\\.P\\.C\\.?|BNSS|IEA|BSA|NDPS|NI(?: ACT)?|आईपीसी)";
+  const no="(\\d{1,3}[A-Z]{0,2}(?:\\s*\\([A-Z0-9]+\\))*)";
+  const mark="(?:section|sec\\.?|धारा|dhara|u/s)";
+  const m=q.match(new RegExp("^"+law+"\\s*(?:"+mark+"\\s*)?"+no+"$","i"));
+  const rev=q.match(new RegExp("^(?:"+mark+"\\s*)?"+no+"\\s*(?:of\\s+)?"+law+"$","i"));
+  const only=q.match(new RegExp("^"+mark+"\\s*"+no+"$","i")) || q.match(new RegExp("^"+no+"$","i"));
+  const key=(m?m[1]:rev?rev[2]:"").toUpperCase().replace(/\\./g,"").replace(/ ACT$/,"").replace("आईपीसी","IPC");
+  return m||rev||only?{law:key||"",no:(m?m[2]:rev?rev[1]:only[1]).replace(/\\s/g,"").toUpperCase()}:null;
+}
+function openJudgmentSection(raw, court) {
+  const p=judgmentSectionInput(raw)||{law:"",no:""};
+  handoff("judgment-section",{judgmentLaw:p.law,judgmentNo:p.no,judgmentCourt:court||""});
+}
+function showJudgmentSection() {
+  $("#view").innerHTML=$("#tpl-judgment-section").innerHTML;
+  const law=$("#js-law"),no=$("#js-no"),other=$("#js-other"),query=$("#js-query"),stat=$("#js-status");
+  const l=sessionStorage.getItem("judgmentLaw"),n=sessionStorage.getItem("judgmentNo"),court=sessionStorage.getItem("judgmentCourt");
+  ["judgmentLaw","judgmentNo","judgmentCourt"].forEach(k=>sessionStorage.removeItem(k));
+  if(JUDGMENT_LAWS[l])law.value=l;else {law.insertAdjacentHTML("afterbegin",'<option value="">कानून चुनें</option>');law.value="";}
+  if(n)no.value=n;
+  if(court==="hc") {const anchors=[...document.querySelectorAll('#view a.primary')];if(anchors.length===2)anchors[0].before(anchors[1]);}
+  const update=()=>{
+    other.hidden=$("#js-other-label").hidden=law.value!=="OTHER";
+    const v=no.value.trim().replace(/[०-९]/g,d=>String("०१२३४५६७८९".indexOf(d))).replace(/\\s/g,"");
+    const name=law.value==="OTHER"?other.value.trim():JUDGMENT_LAWS[law.value];
+    query.value=name&&/^\\d{1,3}[A-Z]{0,2}(?:\\([A-Z0-9]+\\))*$/i.test(v)?"Section "+v.toUpperCase()+" "+name:"";
+    $("#js-copy").disabled=!query.value;stat.textContent="";
+  };
+  law.onchange=no.oninput=other.oninput=update;update();
+  $("#js-copy").onclick=async()=>{if(!query.value)return;try{await navigator.clipboard.writeText(query.value);stat.textContent="कॉपी हो गया। सरकारी पोर्टल खोलें।";}catch(_){query.focus();query.select();stat.textContent="खोज शब्द चुनकर Copy दबाएँ।";}};
 }
 function showSearch() {
   $("#view").innerHTML = $("#tpl-search").innerHTML;
@@ -631,13 +668,13 @@ function openSoon(what) {
 
 function route() {
   const tab = (location.hash || "#home").slice(1);
-  const navTab = ["hc","sc","dhara","kanoon"].includes(tab) ? "search" : tab;
+  const navTab = ["hc","sc","dhara","kanoon","judgment-section"].includes(tab) ? "search" : tab;
   applyPrefs();
   document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === navTab));
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
   window.scrollTo(0, 0);
-  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "settings") showSettings(); else showHome();
+  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else showHome();
 }
 
 $("#refresh").onclick = () => {

@@ -24,7 +24,7 @@
 <template id="tpl-home">
   <a class="home-fir tile" href="#fir"><span aria-hidden="true">📄</span><div><b>FIR डाउनलोड</b><small>दिल्ली · मध्य प्रदेश · उत्तर प्रदेश · राजस्थान</small></div><span class="home-fir-arrow" aria-hidden="true">›</span></a>
   <div class="tiles">
-    <a class="tile" href="#sc"><span>🏛️</span><b>न्यायालय के फैसले</b><small>Supreme Court · High Court</small></a>
+    <a class="tile" href="#sc"><span>🏛️</span><b>न्यायालय के फैसले</b><small>धारा · Supreme Court · High Court</small></a>
     <a class="tile" href="#dhara"><span>⚖️</span><b>धारा सर्च</b><small>BNS · BNSS · BSA</small></a>
     <a class="tile" href="#dhara" data-ipc="1"><span>⇄</span><b>IPC ↔ BNS</b><small>CrPC ↔ BNSS · IEA ↔ BSA</small></a>
     <a class="tile" href="#kanoon"><span>📚</span><b>कानून की लाइब्रेरी</b><small>सभी कानून (India Code)</small></a>
@@ -37,10 +37,26 @@
   <p class="hint center">For Legal Information &amp; Practice Only · Ye sarkari app nahi hai · Zaroori kaam se pehle official source se milaan karein.</p>
 </template>
 
+<template id="tpl-judgment-section">
+  <section class="panel"><h1>धारा से न्यायालय के फैसले खोजें</h1>
+    <p class="hint">ऐप की स्थानीय सूची में पूरी PDF का टेक्स्ट नहीं है। धारा के लिए नीचे आधिकारिक Full-text search इस्तेमाल करें।</p>
+    <label for="js-law">कानून</label><select id="js-law"><option value="IPC">IPC — भारतीय दंड संहिता</option><option value="BNS">BNS — भारतीय न्याय संहिता</option><option value="CRPC">CrPC — दंड प्रक्रिया संहिता</option><option value="BNSS">BNSS — भारतीय नागरिक सुरक्षा संहिता</option><option value="IEA">IEA — Indian Evidence Act</option><option value="BSA">BSA — भारतीय साक्ष्य अधिनियम</option><option value="NI">Negotiable Instruments Act</option><option value="NDPS">NDPS Act</option><option value="OTHER">अन्य कानून</option></select>
+    <label for="js-other" id="js-other-label" hidden>कानून का अंग्रेजी नाम</label><input id="js-other" class="search" hidden placeholder="जैसे Code of Civil Procedure">
+    <label for="js-no">धारा / उपधारा</label><input id="js-no" class="search" placeholder="जैसे 302, 498A, 318(4)" autocomplete="off">
+    <label for="js-query">सरकारी पोर्टल में डालने के लिए खोज शब्द</label><input id="js-query" class="search" readonly>
+    <button id="js-copy" class="btn wide">📋 खोज शब्द कॉपी करें</button><p id="js-status" class="hint" role="status"></p>
+    <p class="hint">कॉपी करें → नीचे कोर्ट चुनें → Keyword में Paste करें → All Words चुनें → CAPTCHA भरें → Search। कम परिणाम हों तो छोटे कानून नाम या उपधारा हटाकर खोजें।</p>
+    <a class="btn primary wide fir-action" href="https://scr.sci.gov.in/scrsearch/">Supreme Court — e-SCR ↗</a>
+    <a class="btn primary wide fir-action" href="https://judgments.ecourts.gov.in/pdfsearch/index.php">High Court — Judgment Search ↗</a>
+    <p class="hint">High Court के लिए सरकारी पेज में संबंधित कोर्ट चुनें। ये खोज शब्द हैं, निश्चित रूप से लागू धारा या सभी संबंधित फैसलों की गारंटी नहीं। मूल PDF में मिलान करें।</p>
+  </section>
+  <section class="panel"><b>नाम, केस नंबर या तारीख से ऐप की सूची खोजें</b><a class="btn wide fir-action" href="#sc">Supreme Court सूची</a><a class="btn wide fir-action" href="#hc">High Court सूची</a></section>
+</template>
+
 <template id="tpl-search">
   <section class="panel"><h1>कानूनी सर्च</h1><form id="legal-search">
   <label for="legal-q">क्या खोजना है?</label><input class="search" type="search" id="legal-q" placeholder="धारा, कानून, फैसला" required>
-  <label for="legal-kind">कहाँ खोजें?</label><select id="legal-kind"><option value="auto">अपने आप पहचानें</option><option value="dhara">धारा / पुरानी-नई धारा</option><option value="kanoon">कानून / अधिनियम</option><option value="sc">Supreme Court फैसले</option><option value="hc">High Court फैसले</option></select>
+  <label for="legal-kind">कहाँ खोजें?</label><select id="legal-kind"><option value="auto">अपने आप पहचानें</option><option value="dhara">धारा / पुरानी-नई धारा</option><option value="kanoon">कानून / अधिनियम</option><option value="judgment-section">धारा से न्यायालय के फैसले</option><option value="sc">Supreme Court फैसले</option><option value="hc">High Court फैसले</option></select>
   <button class="btn primary wide">खोजें</button></form><p class="hint">धारा की पहचान स्वतः होगी; अन्य शब्दों के लिए श्रेणी चुनें। High Court के लिए कोर्ट और वर्ष चुनकर सर्च करें। यह सभी डेटासेट का एक साथ सर्च नहीं है।</p></section>
   <section id="search-recent" class="panel" hidden></section>
 </template>
@@ -72,8 +88,8 @@
 <template id="tpl-sc">
   <div class="seg"><a href="#sc" class="on">🏛️ Supreme Court</a><a href="#hc" class="">⚖️ High Court</a></div>
   <section class="panel">
-    <div class="modes"><button data-mode="name" class="on">🔍 Naam / vishay</button><button data-mode="date">📅 Tareekh</button><button data-mode="cnr">🆔 CNR</button></div>
-    <input id="q" class="search" type="search" placeholder="Party / case no. / vishay — Hindi ya English (जैसे: राम लाल, जमानत)" autocomplete="off">
+    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से फैसले खोजें (आधिकारिक)</a><div class="modes"><button data-mode="name" class="on">🔍 Naam / vishay</button><button data-mode="date">📅 Tareekh</button><button data-mode="cnr">🆔 CNR</button></div>
+    <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)" autocomplete="off">
     <div class="row" data-show="name">
       <select id="from" aria-label="Se saal"></select>
       <select id="to" aria-label="Tak saal"></select>
@@ -89,11 +105,11 @@
 <template id="tpl-hc">
   <div class="seg"><a href="#sc" class="">🏛️ Supreme Court</a><a href="#hc" class="on">⚖️ High Court</a></div>
   <section class="panel">
-    <div class="modes"><button data-mode="name" class="on">🔍 Naam / vishay</button><button data-mode="date">📅 Tareekh</button><button data-mode="cnr">🆔 CNR</button></div>
+    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से फैसले खोजें (आधिकारिक)</a><div class="modes"><button data-mode="name" class="on">🔍 Naam / vishay</button><button data-mode="date">📅 Tareekh</button><button data-mode="cnr">🆔 CNR</button></div>
     <select id="court" aria-label="High Court"></select>
     <select id="year" aria-label="Saal" data-show="name"></select>
     <div class="row dates" data-show="date" hidden><label>Se<input id="d1" type="date"></label><label>Tak<input id="d2" type="date"></label></div>
-    <input id="q" class="search" type="search" placeholder="Party / case no. / vishay — Hindi ya English (जैसे: राम लाल, जमानत)" autocomplete="off">
+    <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)" autocomplete="off">
     <button id="go" class="btn primary wide">🔍 Dhoondho</button>
     <p class="hint" id="status">Court aur saal chuno. Us saal ki list download hogi, phir uske andar search.</p>
   </section>
