@@ -25,6 +25,8 @@ jobs:
               t = "\n".join(p.get_text() for p in fitz.open(n + ".pdf"))
           else:
               s = b.decode("utf-8", "replace")
+              links = re.findall(r'href="(/doc/\d+/)"[^>]*>(.*?)</a>', s)
+              open(n + ".links", "w").write("\n".join("https://indiankanoon.org" + u + " | " + re.sub("<[^>]+>", "", t) for u, t in links))
               s = re.sub(r"(?is)<(script|style).*?</\1>", " ", s)
               t = html.unescape(re.sub(r"<[^>]+>", " ", s))
           open(n + ".txt", "w").write(t)
