@@ -1,0 +1,8 @@
+# name|url  (fetched by .github/workflows/state-sources.yml on a GitHub runner; text extracted alongside)
+ahc_94144|https://elegalix.allahabadhighcourt.in/elegalix/WebDownloadOriginalHCJudgmentDocument.do?translatedJudgmentID=94144
+ahc_89788|https://elegalix.allahabadhighcourt.in/elegalix/WebDownloadOriginalHCJudgmentDocument.do?translatedJudgmentID=89788
+ahc_ilr_2024_10_03|https://www2.allahabadhighcourt.in/files_ilr/english/splitted/30138272024_03-10-2024_english.pdf
+ahc_ilr_2025_05|https://allahabadhighcourt.in/ILR/ilr-2025/May2025.pdf
+cla_1932|https://www.indiacode.nic.in/bitstream/123456789/12814/1/the_criminal_law_amendment_act,_1932.pdf
+uk_506_note|https://cdnbbsr.s3waas.gov.in/s37a68443f5c80d181c42967cd71612af1/uploads/2025/03/202503191419889902.pdf
+livelaw_sc_cla|https://www.livelaw.in/notification-issued-old-criminal-law-amendment-act-still-valid-sc-read-order

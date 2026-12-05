@@ -1,0 +1,40 @@
+name: State sources
+on:
+  push:
+    branches: [state-sources]
+    paths: [state-sources/urls.txt]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pymupdf
+      - name: Fetch official documents and extract text
+        run: |
+          cd state-sources
+          grep -v '^#' urls.txt | while IFS='|' read -r name url; do
+            [ -z "$name" ] && continue
+            curl -sSL --max-time 180 -A "Mozilla/5.0 (X11; Linux x86_64)" -o "raw_$name" "$url" || echo "FAIL $name" >> log.txt
+            python - "$name" <<'PY'
+          import sys, fitz, re, html
+          n = sys.argv[1]; b = open("raw_" + n, "rb").read()
+          if b[:4] == b"%PDF":
+              open(n + ".pdf", "wb").write(b)
+              t = "\n".join(p.get_text() for p in fitz.open(n + ".pdf"))
+          else:
+              s = b.decode("utf-8", "replace")
+              s = re.sub(r"(?is)<(script|style).*?</\1>", " ", s)
+              t = html.unescape(re.sub(r"<[^>]+>", " ", s))
+          open(n + ".txt", "w").write(t)
+          print(n, len(b), "bytes", len(t), "chars", file=open("log.txt", "a"))
+          PY
+            rm -f "raw_$name"
+          done
+          cat log.txt
+      - name: Commit
+        run: |
+          git config user.name "state-sources-bot"; git config user.email "actions@users.noreply.github.com"
+          git add state-sources; git commit -m "Fetched state sources" || exit 0
+          git push
