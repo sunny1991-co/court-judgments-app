@@ -59,6 +59,7 @@ def main():
         links = pdf_links(body.decode("utf-8", "replace"), final)
         print("index", page, len(links), "pdf links")
         for url, label in links:
+            print("   link:", label[:80], "|", url)
             hint = (url + " " + label).lower()
             if "hindi" in hint or "हिन्दी" in hint or "हिंदी" in hint:
                 continue
