@@ -21,6 +21,7 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chr
 INDEX_PAGES = []  # direct official links below (BPR&D page lists them)
 DIRECT = {
     "cmp_bns_ipc": ["https://www.keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNS_to_IPC.pdf"],
+    "cmp_bsa_iea": ["https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf"],
     "cmp_bnss_crpc": ["https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf"],
     # BPR&D (bprd.mha.gov.in, MHA) official English and Hindi texts of the three new laws
     "bns_en": ["https://bprd.mha.gov.in/uploads/pdf/1706692028_eeccb6a2701f4c13ac9b.pdf"],
