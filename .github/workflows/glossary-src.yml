@@ -1,0 +1,39 @@
+name: Legal glossary source
+# Download the official Legal Glossary PDFs (Legislative Department, Ministry of Law & Justice)
+# and keep them plus extracted text on branch glossary-src.
+on:
+  workflow_dispatch:
+  push:
+    branches: [glossary-probe]
+    paths: [".github/workflows/glossary-src.yml"]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils > /dev/null
+      - name: Download
+        run: |
+          mkdir -p g && cd g
+          B=https://lddashboard.legislative.gov.in
+          curl -sSL -m 60 -A "Mozilla/5.0" "$B/legal-glossary" -o page.html || true
+          grep -oE 'href="[^"]+\.pdf"' page.html | sed 's/href="//;s/"$//' | sort -u > links.txt || true
+          cat links.txt
+          i=0
+          while read -r u; do
+            case "$u" in http*) ;; *) u="$B$u";; esac
+            i=$((i+1)); n=$(basename "$u" | sed 's/%20/_/g;s/ /_/g')
+            curl -sSL -m 180 -A "Mozilla/5.0" -g "$(echo "$u" | sed 's/ /%20/g')" -o "$n" && echo "ok $n $(stat -c%s "$n")" || echo "fail $u"
+            pdftotext -layout "$n" "${n%.pdf}.txt" 2>/dev/null || true
+          done < links.txt
+          ls -la
+      - name: Save on branch glossary-src
+        run: |
+          git config user.name "glossary"; git config user.email "glossary@users.noreply.github.com"
+          git checkout --orphan glossary-src
+          git rm -rqf --cached . ; git add -f g
+          git commit -qm "Official legal glossary $(date -u +%F)"
+          git push -qf origin glossary-src
