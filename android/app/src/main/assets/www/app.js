@@ -583,7 +583,8 @@ function attachHindi(out){
   if(!out.dataset.saar){out.dataset.saar="1";out.addEventListener("change",e=>{if(!e.target.matches(".state-pick"))return;putPref("firState",e.target.value);refreshStateBoxes(out);});}
   loadStateData().then(()=>{if(out.isConnected)refreshStateBoxes(out);});
   out.querySelectorAll("[data-ai-explain]").forEach(b=>b.onclick=()=>aiExplain(b));
-  out.querySelectorAll("[data-ai-facts]").forEach(b=>b.onclick=()=>aiFactsForm(b));
+  // facts-with-AI is a premium feature (owner's decision); aiFactsForm() stays ready for when premium is built
+  out.querySelectorAll("[data-premium]").forEach(b=>b.onclick=()=>{b.nextElementSibling.innerHTML="⭐ <b>यह सुविधा प्रीमियम सदस्यता के लिए है।</b> ऊपर की संयुक्त रिपोर्ट और हर धारा की AI व्याख्या मुफ्त हैं।";});
   out.querySelectorAll("[data-full-hi]").forEach(b=>b.onclick=async()=>{
     const box=b.nextElementSibling;
     if(typeof Tr==="undefined"||!Tr.available()){box.textContent="यह सुविधा Android ऐप में है (फोन पर ऑफ़लाइन अनुवाद)।";return;}
@@ -670,7 +671,7 @@ async function showCaseAnalysis() {
       ${rep.out.map(o=>`<div class="sch"><div>${o.icon} <b>${esc(o.title)}</b></div><div>${esc(o.text)}</div><div class="hint">आधार: ${esc(o.basis)}</div></div>`).join("")}
       ${rep.notes.map(n=>`<p class="hint">• ${esc(n)}</p>`).join("")}
       <p class="hint">नियम-आधारित रिपोर्ट (AI नहीं) — BNSS प्रथम अनुसूची, धारा 2(1)(h), 35, 174, 283, 359, 478, 480, 483 और सत्यापित राज्य संशोधन से। राज्य बदलने के लिए किसी धारा कार्ड में राज्य चुनकर फिर "विश्लेषण" दबाएँ।</p>
-      ${sources.length?`<button class="btn wide" data-ai-facts="${aiCtxPut({sources,report:rep.out.map(o=>o.title+": "+o.text+" ("+o.basis+")").join("\n")})}">🤖 तथ्यों सहित AI विश्लेषण (अपनी मुफ्त key)</button><div class="hint" aria-live="polite"></div>`:""}</article>`+parts.join("");attachHindi(out);stat.textContent=found+" / "+rows.length+" प्रविष्टियों का स्थानीय रिकॉर्ड या मिलान मिला।";
+      ${sources.length?`<button class="btn wide" data-premium>🤖 तथ्यों सहित AI विश्लेषण ⭐ प्रीमियम</button><div class="hint" aria-live="polite"></div>`:""}</article>`+parts.join("");attachHindi(out);stat.textContent=found+" / "+rows.length+" प्रविष्टियों का स्थानीय रिकॉर्ड या मिलान मिला।";
     }finally{if(out.isConnected&&id===token)go.disabled=false;}
   };
   if(handed)go.click();
