@@ -1,0 +1,1684 @@
+CORRESPONDENCE TABLE and COMPARISON SUMMARY OF THE BHARTATIYA
+    NYAYA SANHITA, 2023 (BNS) to THE INDIAN PENAL CODE, 1860 (IPC)
+ BNS         Subject                               IPC      Summary of comparison
+ Sections/                                         Sections
+ Subsecti
+ ons
+ 1(1)        Short title, commencement and         1       This subject is covered by six subsections of
+             application.                                  Section 1 of BNS, corresponding to five
+                                                           separate sections of IPC, sans separate
+                                                           headings thereof. In IPC, the extent of code
+                                                           operation is also given, which is absent in
+                                                           BNS.
+ 1(2)        Commencement.                         New     By subsection 1(2) of the BNS, the power to
+                                                           appoint the date of commencement is
+                                                           delegated to the Central Government, which
+                                                           was absent in the IPC.
+ 1(3)        Punishment of offences committed      2       No change except "Code" is replaced with
+             within India.                                 "Sanhita". Wherever the word “Code” is used
+                                                           in IPC, the word “Sanhita” is used in BNS;
+                                                           therefore, this fact will not be specifically
+                                                           mentioned in this table hereinafter.
+ 1(4)         Punishment of offences committed     3       Section is included as a subsection in BNS
+             beyond, which by law may be tried             sans heading. “Indian laws” is replaced with
+             within, India.                                “law" and “for the time being in force in
+                                                           India" is inserted.
+ 1(5)        Short title, commencement and         4       Section is included as a subsection in BNS
+             application- Extension of Code to             sans heading.
+             extra-territorial offences.                   In the illustration, "Uganda" has been replaced
+                                                           with "any place outside India."
+ 1(6)        Short title, commencement and         5       IPC section is included as a subsection in
+             application-“Certain laws not to be           BNS sans heading.
+             affected by this Act”.
+ 2           Definitions.                                  In the IPC, definitions are not consolidated in
+                                                           a single section; instead, they are given in
+                                                           independent sections from Section 8 to
+                                                           Section 52A in Chapter II, “General
+                                                           Explanations”. These have been conveniently
+                                                           organised and consolidated in a single section,
+                                                           i.e., Section-2, in alphabetical order as sub
+                                                           sections with Arabic numerals to facilitate
+                                                           easier reference.
+ 2(1)        “act”.                                33      In the IPC, Section 33 addressed both "Act"
+                                                           and "Omission" collectively. However, in the
+
+                                                            © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+                                                    BNS, "act" and "omission" are separately
+                                                    defined in sub-sections 2(1) and 2(25)
+                                                    respectively.
+2(2)    "animal".                          47        No change.
+2(3)    "child".                           New      Definition of 'child' in section 2(3) of BNS
+                                                    (child- any person below the age of eighteen
+                                                    years.) This is a new addition.
+2(4)    "Counterfeit".                     28        No change.
+2(5)    "Court".                           20       Section 2(5) of BNS excludes the illustration
+                                                    and uses the word "Court" in place of the
+                                                    words "Court of Justice".
+2(6)    "Death".                           46        No change.
+2(7)    "Dishonestly".                     24       Words “whoever does” and “is said to do that
+                                                    thing dishonestly” are excluded.
+2(8)    "Document".                        29 and   Words “and includes electronic and digital
+                                           29A      record” are added.
+                                                    BNS Section 2(8) incorporates both the
+                                                    sections 29 and 29A of IPC and adds digital
+                                                    records.
+2(9)    Fraudulently.                      25       Phraseology changed but essence is same.
+2(10)   Gender.                            8        Word "transgender” is added apart from
+                                                    genders of "male" and "female".
+2(11)   Good faith.                        52        No change.
+2(12)   Government.                        17       Words “Government of a State” are replaced
+                                                    by “State Government”.
+2(13)   Harbour.                           52A      Words "Except in section 157 and in section
+                                                    130, in the case in which the harbour is given
+                                                    by the wife or husband of the person
+                                                    harboured, the word” have been excluded.
+2(14)   Injury.                            44       Word “denotes” is replaced with “means”.
+2(15)   Illegal and legally bound to do.   43        No change.
+2(16)   Judge.                             19       Simplified the definition of Judge, paragraphs
+                                                    are given numbers (i) and (ii). Out of four
+                                                    illustrations, only (b) is kept, while (a), (c),
+                                                    and (d) are excluded.
+2(17)   Life.                              45       Word “denotes” is replaced with “means”.
+2(18)   Local law.                         42        No change.
+2(19)   Man.                               10       The word “denotes” is replaced with “means”
+                                                    Unlike in IPC Section 10, “man” and
+                                                    "woman" are bifurcated into two subsections,
+                                                    2(19) and 2(35) in BNS.
+2(20)   Month and year.                    49       “British calendar” is replaced by “Gregorian
+                                                    calendar”.
+2(21)   Movable property.                  22       By removing word “corporeal” the scope is
+                                                    expanded.
+                                                     © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+2(22)   Number.                                 9        No change.
+2(23)   Oath.                                   51       'Court of Justice' is changed to 'Court'.
+2(24)   Offence.                                40       Word “denotes” is replaced by “means”.
+
+2(25)   Omission.                               33       Words “Act” and “Omission” are bifurcated
+                                                         into two subsections 2(1) and 2(25)
+                                                         respectively.
+2(26)   Person.                                 11        No change.
+2(27)   Public.                                 12        No change.
+2(28)   Public servant.                         21       “Military, Naval” are replaced by “Army, and
+                                                         Navy” respectively. “Juryman” is excluded.
+2(29)   Reason to believe.                      26        No change.
+2(30)   Special law.                            41       The word ‘is' is replaced by 'means'.
+2(31)   Valuable security.                      30       Word “denotes” replaced by “means”.
+2(32)   Vessel.                                 48       Word “denotes” replaced by “means”.
+2(33)   Voluntarily.                            39        No change.
+2(34)   Will.                                   31       "A will" is replaced by "Will".
+2(35)   Woman.                                  10       The corresponding section of the IPC contains
+                                                         definitions of man and woman both whereas
+                                                         the BNS deals with them in separate
+                                                         provisions 2(19) and 2(35), respectively.
+2(36)   Wrongful gain.                          23       Word "is" is replaced by "means".
+                                                Clause-1
+2(37)   Wrongful loss.                          23       Ditto.
+                                                Clause-2
+2(38)   Gaining wrongfully, losing              23       No change.
+        wrongfully.                             Clause-3
+2(39)   Words and expressions used but not      29A      The scope of Section 29A IPC is
+        defined.                                         broadened. For words and expressions used
+                                                         in BNS but not defined in BNS but defined in
+                                                         IT Act, 2000 and Bharatiya Nagarik Suraksha
+                                                         Sanhita, 2023 (BNSS), they shall have the
+                                                         meanings respectively assigned to them in that
+                                                         Act and Sanhita.
+3(1)    General explanations.                   6        Section is included as sub-section in BNS sans
+                                                         heading.
+3(2)    General explanations- Sense of          7        Ditto.
+        expression once explained.
+3(3)    General explanations- Property in       27       Section is included as a sub-section in BNS
+        possession of wife, clerk or servant.            sans heading. “Wife” is replaced by “Spouse”.
+3(4)    General explanations-"Words             32       Section is included as sub-section in BNS sans
+        referring to acts include illegal                heading.
+        omissions".
+
+
+
+                                                           © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+3(5)         General explanations- Acts done by        34        Section is included as sub-section in BNS sans
+             several persons in furtherance of                   heading. No other change.
+             common intention.
+3(6)         General explanations- When such an        35        Ditto.
+             act is criminal by reason of its being
+             done with a criminal knowledge or
+             intention.
+3(7)         General explanations- Effect caused       36        Ditto.
+             partly by act and partly by omission.
+3(8)         General explanations- Co-operation        37        Ditto.
+             by doing one of several acts
+             constituting an offence.
+3(9)         General explanations- Persons             38        Ditto.
+             concerned in Criminal act may be
+             guilty of different offences.
+4            Punishments.                              53        ‘Community service' is added to punishments.
+                                                                 The definition of community service is not
+                                                                 given in BNS, but the explanation in Section
+                                                                 23 of the BNSS defines it as the "work which
+                                                                 the court may order a convert to perform as a
+                                                                 form of punishment that benefits the
+                                                                 community, for which he shall not be entitled
+                                                                 to any remuneration".
+5            Commutation of sentence.                  54 & 55   In this section, a cross reference to BNSS has
+                                                                 been made, whereas IPC does not refer to
+                                                                 CrPC in this context.
+Explanati    Commutation of sentence.                  55A       The heading is dropped as the IPC section is
+on                                                               given as an explanation in BNS.
+to section                                                        The expression “for the purposes of this” is
+5                                                                added.
+6            Fractions of terms of punishment.         57        Words “unless otherwise provided” are added
+
+7            Sentence may be (in certain cases of      60        No change.
+             imprisonment) wholly or partly
+             rigorous or simple.
+8(1)         Amount of fine, liability in default of   63        IPC section is included as subsection in BNS
+             payment of fine, etc.                               with addition of words ‘liability in default of
+                                                                 payment of fine, etc.’ in heading.
+8(2)         Sentence of imprisonment for non-    64             IPC section is included as sub-section in BNS
+             payment of fine.                                    sans heading.
+8(3)         Limit to imprisonment for non-       65             Ditto.
+             payment of fine, when imprisonment
+             and fine awardable.
+8(4)         Description of imprisonment for non- 66             The IPC section is included as a sub-section in
+             payment of fine.                                    BNS, sans heading. “or in default of
+                                                                 community service” is added..
+                                                                  © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+8(5)   Imprisonment for non-payment of          67        IPC section is included as sub-section in BNS,
+       fine, when offence punishable with                 sans heading. Words “or in default of
+       fine only.                                         community service” are added. Imprisonment
+                                                          and fine are increased.
+8(6)   Imprisonment to terminate on             68 & 69   Heading is dropped as two sections of IPC are
+       payment of fine. Termination of                    merged in this one sub-section of BNS.
+       imprisonment on payment of
+       proportional part of fine.
+8(7)   Fine leviable within six years, or       70        Section is included as sub-section in BNS,
+       during imprisonment. Death not to                  sans heading.
+       discharge property from liability.
+9      Limit of punishment of offence made      71        No change.
+       up of several offences.
+10     Punishment of person guilty of one of    72        No change.
+       several offences, the judgment stating
+       that it is doubtful of which.
+11     Solitary confinement.                    73        Word “that is to say” is replaced with
+                                                          “namely”.
+
+12     Limit of solitary confinement.           74        No Change
+13     Enhanced punishment for certain          75        No changes were made except for the
+       offences after previous conviction.                corresponding chapter numbers mentioned in
+                                                          heading are dropped in BNS.
+14     Act done by a person bound, or by        76         No change.
+       mistake of fact believing himself
+       bound, by law.
+15     Act of Judge when acting judicially.     77        No change.
+
+16     Act done pursuant to the judgment        78        Words 'Court of Justice' is replaced by
+       or order of Court.                                 “Court”.
+17     Act done by a person justified, or by    79        No change.
+       mistake of fact believing himself
+       justified, by law.
+18     Accident in doing a lawful act.          80        No change.
+
+19     Act likely to cause harm, but done      81         Word “steam” is excluded in illustration.
+       without criminal intent, and to prevent
+       other harm.
+20     Act of a child under seven years of     82         No change.
+       age.
+21     Act of a child above seven and under 83            No change.
+       twelve of immature understanding.
+22     Act of a person of unsound mind.        84         No change.
+
+                                                           © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+23   Act of a person incapable of judgment 85       No change.
+     by reason of intoxication caused
+     against his will.
+24   Offence requiring a particular intent or 86    No change.
+     knowledge committed by one who is
+     intoxicated.
+25   Act not intended and not known to be 87        No change.
+     likely to cause death or grievous hurt,
+     done by consent.
+26   Act not intended to cause death, done 88       No change.
+     by consent in good faith for person's
+     benefit.
+27   Act done in good faith for benefit of    89    Words “insane person” are replaced with
+     child or person, by or by consent of           “person of unsound mind”.
+     guardian.
+28   Consent known to be given under fear 90        No change.
+     or misconception.
+29   Exclusion of acts which are offences 91        No change.
+     independently of harm caused.
+30   Act done in good faith for benefit of a 92     No change.
+     person without consent.
+31   Communication made in good faith.       93     No change.
+
+32   Act to which a person is compelled by 94       No change.
+     threats.
+33   Act causing slight harm.              95       No change.
+34   Things done in private defence.       96       No change.
+35   Right of private defence of body and     97    Paragraphs are rephrased as clauses (a), (b),
+     of property.                                   (c).
+36   Right of private defence against the     98    In Illustrations, words “under the influence of
+     act of a person of unsound mind, etc.          madness” are replaced by “a person of
+                                                    unsound mind”.
+37   Act against which there is no right to   99    The IPC section is reframed into two
+     private defence                                subsections, and the first paragraph is
+     Extent to which the right may be               reframed as sub-section 1 with clauses (a), (b),
+     exercised.                                     and (c). The second paragraph is reproduced
+                                                    as subsection (2) sans heading.
+38   When the right of private defence of     100   First, secondly, thirdly, fourthly, fifthly,
+     property extends to causing death.             sixthly, seventhly are replaced with
+                                                    (a),(b),(c),(d),(e),(f),(g).
+39   When such right extends to causing       101    No change.
+     any harm other than death.
+
+                                                     © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+40   Commencement and continuance of        102   No change.
+     the right of private defence of the
+     body.
+41   When the right of private defence of   103    Words “by night” are replaced by “after
+     property extends to causing death.           sunset and before sunrise” and “Mischief by
+                                                  fire”, replaced by “Mischief by fire or any
+                                                  explosive substance”.
+42   When such right extends to causing     104    No change.
+     any harm other than death.
+43   Commencement and continuance of        105   Words “by night” are replaced by “after
+     the right of private defence of              sunset and before sunrise”.
+     property.
+44   Right of private defence against       106   No change.
+     deadly assault when there is risk of
+     harm to innocent person.
+45   Abetment of a thing.                   107   Words “Court of justice” are replaced with
+                                                  “Court”.
+46   Abettor.                               108   Word “lunatic” is replaced by words “a person
+                                                  of unsound mind”.
+47   Abetment in India of offences outside 108A    Word “Goa” is replaced by “country X” in
+     India.                                       illustration.
+48   Abetment outside India for offence in -      “A person abets an offence within the meaning
+     India.                                       of this Sanhita who, without and beyond India,
+                                                  abets the commission of any act in India which
+                                                  would constitute an offence if committed in
+                                                  India”.
+
+49   Punishment of abetment if act abetted 109    No change.
+     is committed in consequence and
+     where no express provision is made
+     for its punishment.
+50   Punishment of abetment if person      110    No change.
+     abetted does act with different
+     intention from that of abettor.
+
+51   Liability of abettor when one act      111   No change.
+     abetted and different act done.
+52   Abettor when liable to cumulative      112   Words “the last preceding section” is replaced
+     punishment for act abetted and for act       by “section 51”.
+     done.
+53   Liability of abettor for an effect     113   No change.
+     caused by the act abetted different
+     from that intended by the abettor.
+
+
+                                                   © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+54      Abettor present when offence          114       No change.
+        committed.
+55      Abetment of offence punishable with   115       No change.
+        death or imprisonment for life.
+56      Abetment of offence punishable with   116       The words “if offence be not committed” are
+        imprisonment.                                   excluded from the heading.
+                                                        The heading of paragraph 2, “If abettor or
+                                                        person abetted be a public servant whose duty
+                                                        it is to prevent offence” is excluded.
+                                                        The word “by” is replaced by “under”
+57      Abetting commission of offence by     117       Imprisonment is increased from three years to
+        the public or by more than ten                  seven years.
+        persons.
+58      Concealing design to commit offence   118       Words “in either case” are excluded from
+        punishable with death or                        clause (b).
+        imprisonment for life.
+59      Public servant concealing design to    119      No change.
+        commit offence which it is his duty to
+        prevent.
+60      Concealing design to commit offence   120       No change.
+        punishable with imprisonment.
+61(1)   Criminal conspiracy definition.       120A      IPC section is included as sub-section in BNS.
+
+61(2)   Criminal conspiracy punishment.       120B      IPC section is included as sub-section in BNS,
+                                                        sans heading.
+62      Punishment for attempting to commit 511          No change.
+        offences punishable with
+        imprisonment for life or other
+        imprisonment.
+63      Rape definition.                    375        Age of Consent: 15 years is replaced by 18
+                                                       years in BNS. Exception 2 of Section 63 states
+                                                       that “sexual intercourse or acts by a man with
+                                                       his wife, the wife not being under 18 years of
+                                                       age, is not rape”.
+64      Punishment for rape.                  376(1) & Word “military” is replaced with “army”.
+                                              376(2)
+
+65(1)   Punishment for rape in certain cases- 376(3)    No change.
+        rape on a woman under sixteen years.
+65(2)   Punishment for rape in certain cases- 376AB     Section is included as sub-section in BNS sans
+        rape on a woman under twelve years.             heading.
+66      Punishment for causing death or          376A    No change.
+        resulting in persistent vegetative state
+        of victim.
+
+                                                         © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+67      Sexual intercourse by husband upon      376B      No change.
+        his wife during separation.
+68      Sexual intercourse by a person in       376C      No change.
+        authority.
+69      Sexual intercourse by employing         -         “Whoever, by deceitful means or by making
+        deceitful means etc.                              promise to marry to a woman without any
+                                                          intention of fulfilling the same, has sexual
+                                                          intercourse with her, such sexual intercourse
+                                                          not amounting to the offence of rape, shall be
+                                                          punished with imprisonment of either
+                                                          description for a term which may extend to ten
+                                                          years and shall also be liable to fine.
+                                                          Explanation. — “deceitful means” shall
+                                                          include inducement for, or false promise of
+                                                          employment or promotion, or marrying by
+                                                          suppressing identity.”
+70(1)   Gang rape.                              376D      No Change except IPC section is included as
+                                                          subsection in BNS.
+70(2)   Gang rape on women under the age of 376DB          In 376DB IPC, the age of the victim is 12
+        eighteen.                                         years, and punishment is the death penalty. In
+                                                          70(2) BNS, the age of the victim is under 18
+                                                          years, and punishment is the death penalty.
+                                                          Section is included as a sub-section in BNS,
+                                                          sans heading.
+71      Punishment for repeat offenders.        376E       No change.
+
+72      Disclosure of identity of victim of     228A      Word "minor' is replaced by 'child'.
+        certain offences etc.                   (1)/(2)
+73      Printing or publishing any matter       228A (3) Sub-section of IPC is treated as individual
+        relating to court proceedings without             section in BNS with heading.
+        permission.
+74      Assault or use of criminal force to     354       No change.
+        woman with intent to outrage her
+        modesty.
+75      Sexual harassment.                      354A       No change.
+76      Assault or use of criminal force to     354B      Words “Any man who” is replaced by
+        woman with intent disrobe.                        “Whoever”.
+77      Voyeurism.                              354C      Ditto.
+78      Stalking.                               354D       No change.
+79      Word, gesture or act intended to insult 509        No change.
+        the modesty of a woman.
+80      Dowry death.                            304B      No change.
+
+
+
+                                                           © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+81      Cohabitation caused by man               493       No change.
+        deceitfully inducing belief of lawful
+        marriage.
+82(1)   Marrying again during lifetime of        494      IPC section is included as a sub-section.
+        husband or wife.
+82(2)   Marrying again during lifetime of   495           IPC section is included as sub-section in BNS
+        husband or wife with concealment of               sans heading.
+        former marriage from person with                  Words “defined in last preceding section” are
+        whom subsequent marriage is                       excluded.
+        contracted.
+83      Marriage ceremony fraudulently gone 496            No change.
+        through without lawful marriage.
+84      Enticing or taking away or detaining     498      The words “from that man or from any person
+        with criminal intent a married                    having the care of her on behalf of that man”
+        Woman.                                            are excluded.
+85      Husband or relative of husband of a      498A      No change.
+        woman subjecting her to cruelty.
+86      Cruelty defined.                         498A     IPC Section 498A has been bifurcated into
+                                                 Explanat Sections 85 and 86. The IPC explanation part
+                                                 ion      has been provided in Section 86 BNS under
+                                                          the heading Cruelty defined.
+87      Kidnapping or abducting in order to 366            No change.
+        murder or for ransom, etc.
+88      Causing miscarriage.                312            No change.
+89      Causing miscarriage without woman’s 313           In place of words “defined in last preceding
+        consent.                                          section” previous section number is
+                                                          mentioned in BNS.
+90      Death caused by act done with intent     314      Heading of para-2 “if act done without
+        to cause miscarriage.                             woman’s consent” is excluded. The words
+                                                          "Where the act referred to in sub-section (1)”
+                                                          are added.
+
+91      Act done with intent to prevent child    315       No change.
+        being born alive or to cause it to die
+        after birth.
+92      Causing death of quick unborn child      316       No change.
+        by act amounting to culpable
+        homicide.
+93      Exposure and abandonment of child        317       No change.
+        under twelve years, by parent or
+        person having care of it.
+
+
+
+                                                            © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+94    Concealment of birth by secret            318    No change.
+      disposal of dead body.
+95    Hiring, employing or engaging a child -          “Whoever hires, employs or engages any child
+      to commit an offence.                            to commit an offence shall be punished with
+                                                       imprisonment of either description which shall
+                                                       not be less than three years but which may
+                                                       extend to ten years, and with fine; and if the
+                                                       offence be committed shall also be punished
+                                                       with the punishment provided for that offence
+                                                       as if the offence has been committed by such
+                                                       person himself.
+                                                             Explanation.    —Hiring,     employing,
+                                                       engaging or using a child for sexual
+                                                       exploitation or pornography is covered within
+                                                       the meaning of this section”.
+96    Procuration of child.                     366A   Words “minor girl under the age of eighteen
+                                                       years” are replaced by word “child” and made
+                                                       gender neutral.
+97    Kidnapping or abducting child under       369     No change.
+      ten years with intent to steal from its
+      person.
+98    Selling minor for purposes of             372    “minor” is replaced by “child” in heading and
+      prostitution, etc.                               words “any person under the age of eighteen
+                                                       years” are replaced by the word "child'.
+99    Buying minor for purposes of              373    Minimum mandatory punishment is
+      prostitution, etc.                               introduced as seven years, and the upper limit
+                                                       of imprisonment is extended up to fourteen
+                                                       years in BNS, in place of ten years in IPC.
+                                                       Words “any person under the age of eighteen
+                                                       years” are replaced by the word "child'.
+100   Culpable homicide.                        299     No change.
+101   Murder.                                   300    Formal changes, but essence is the same,
+                                                       Secondly, thirdly, and fourthly, are replaced
+                                                       by clauses (a), (b), (c), and (d).
+                                                       The word “it” is replaced by the words "the
+                                                       act by which death is caused".
+102   Culpable homicide by causing death        301     No change.
+      of person other than person whose
+      death was intended.
+
+103   Punishment for murder.                    302    No Change, except IPC section is included as
+(1)                                                    subsection in BNS.
+103   Punishment for murder.                    -      “When a group of five or more persons acting
+(2)                                                    in concert commits murder on the ground of
+                                                        © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+                                                   race, caste or community, sex, place of birth,
+                                                   language, personal belief or any other similar
+                                                   ground each member of such group shall be
+                                                   punished with death or with imprisonment for
+                                                   life, and shall also be liable to fine”.
+
+104   Punishment for murder by life-        303    BNS gives an alternate punishment for the
+      convict.                                     life-convict murderer as death 'or with
+                                                   imprisonment for life, which shall mean the
+                                                   remainder of that person’s natural life',
+                                                   whereas in IPC, only punishment is a death
+                                                   sentence for murder by a life convict.
+105   Punishment for culpable homicide not 304     Minimum imprisonment for five years is
+      amounting to murder.                         added and fine is made mandatory.
+106   Causing death by negligence.          304A   IPC section is included as subsection in BNS.
+(1)                                                Imprisonment is increased and offence by
+                                                   registered medical practitioner and its
+                                                   explanation are added.
+106   Causing death by negligence.          -      This is a new addition, but it will not come
+(2)                                                into force from 1st July 2024 with other new
+                                                   laws, it is kept on hold.
+107   Abetment of suicide of child or person 305   Formal changes but essence is same-
+      of unsound mind.                              'insane person' is replaced by 'person of
+                                                   unsound mind'.
+108   Abetment of suicide.                  306     No change.
+109   Attempt to murder.                    307    Under IPC, Section 307 Clause 2 prescribes
+                                                   the death penalty only for an attempt to
+                                                   murder by a life-convict, but alternate
+                                                   punishment is given in Section 109(2) of the
+                                                   BNS, which states that "be punished with
+                                                   death or with imprisonment for life, which
+                                                   shall mean the remainder of that person’s
+                                                   natural life".
+110   Attempt to commit culpable homicide. 308      No change.
+
+111   Organized crime.                      -      Newly added section. “Any continuing
+                                                   unlawful activity including kidnapping,
+                                                   robbery, vehicle theft, extortion, land grabbing,
+                                                   contract killing, economic offence, cyber-
+                                                   crimes, trafficking of persons, drugs, weapons
+                                                   or illicit goods or services, human trafficking
+                                                   for prostitution or ransom, by any person or a
+                                                   group of persons acting in concert, singly or
+                                                   jointly, either as a member of an organised
+                                                   crime syndicate or on behalf of such syndicate,
+                                                   by use of violence, threat of violence,
+                                                    © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+                                                 intimidation, coercion, or by any other
+                                                 unlawful means to obtain direct or indirect
+                                                 material benefit including a financial benefit,
+                                                 shall constitute organised crime”.
+
+112   Petty organized crime.               -     Newly added section. “Whoever, being a
+                                                 member of a group or gang, either singly or
+                                                 jointly, commits any act of theft, snatching,
+                                                 cheating, unauthorised selling of tickets,
+                                                 unauthorised betting or gambling, selling of
+                                                 public examination question papers or any
+                                                 other similar criminal act, is said to commit
+                                                 petty organised crime”.
+113   Terrorist act.                       -     Newly added section.
+114   Hurt.                                319    No change.
+115   Voluntarily causing hurt.            321   No Change except IPC section is included as
+(1)                                              subsection in BNS.
+115   Punishment for voluntarily causing   323   Section is included as sub-section in BNS sans
+(2)   hurt.                                      heading. Fine is increased (which may extend
+                                                 to ten thousand rupees).
+116   Grievous hurt definition.            320   Suffering threshold period for grievous hurt is
+                                                 reduced from twenty days to fifteen days.
+117   Voluntarily causing grievous hurt    322    No change.
+(1)   punishment.
+117   Punishment for voluntarily causing   325   Formal changes but essence is same.
+(2)   grievous hurt.
+117   Voluntarily causing grievous hurt.   -     New addition. “Whoever commits an offence
+(3)                                              under sub-section (1) and in the course of such
+                                                 commission causes any hurt to a person which
+                                                 causes that person to be in permanent disability
+                                                 or in persistent vegetative state, shall be
+                                                 punished with rigorous imprisonment for a
+                                                 term which shall not be less than ten years but
+                                                 which may extend to imprisonment for life,
+                                                 which shall mean imprisonment for the
+                                                 remainder of that person’s natural life”.
+
+117   Voluntarily causing grievous hurt.   -     New addition. “When a group of five or more
+(4)                                              persons acting in concert, causes grievous hurt
+                                                 to a person on the ground of his race, caste or
+                                                 community, sex, place of birth, language,
+                                                 personal belief or any other similar ground,
+                                                 each member of such group shall be guilty of
+                                                 the offence of causing grievous hurt, and shall
+                                                 be punished with imprisonment of either
+
+                                                  © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+                                                       description for a term which may extend to
+                                                       seven years, and shall also be liable to fine”.
+118 (1)   Voluntarily causing hurt or grievous 324     IPC section is included as a sub-section in
+          hurt by dangerous weapons or means.          BNS.
+                                                       Fine is increased which may extend to twenty
+                                                       thousand rupees and words “'grievous hurt”
+                                                       are added in heading.
+118 (2)   Voluntarily causing hurt or grievous 326     IPC section is included as a sub-section in
+          hurt by dangerous weapons or means.          BNS sans heading. Mandatory minimum
+                                                       imprisonment for one year is added.
+119 (1)   Voluntarily causing hurt or grievous 327     No change except that the IPC section is
+          hurt to extort property, or to constrain     included as a sub-section in BNS.
+          to an illegal act.
+119 (2)   Voluntarily causing hurt or grievous 329     IPC section is included as a sub-section in
+          hurt to extort property, or to constrain     BNS sans heading. The words “any purpose
+          to an illegal act.                           referred to in sub-section (1)” is added.
+
+120 (1)   Voluntarily causing hurt or grievous 330     IPC section is included as a sub-section in
+          hurt to extort confession or to compel       BNS.
+          restoration of property.
+120 (2)   Voluntarily causing grievous hurt to   331   IPC section is included as a sub-section in
+          extort confession, or to compel              BNS sans heading. Words “any purpose
+          restoration of property.                     referred to in sub-section (1)” are added.
+121 (1)   Voluntarily causing hurt to deter      332   IPC section is included as a subsection in
+          public servant from his duty.                BNS. Imprisonment is increased from three to
+                                                       five years.
+121 (2)   Voluntarily causing grievous hurt to   333   IPC section is included as a sub-section in
+          deter public servant from his duty.          BNS sans heading. Mandatory minimum
+                                                       imprisonment of one year is added.
+122 (1)   Voluntarily causing provocation hurt   334   IPC section is included as a subsection in
+          on.                                          BNS. Fine is increased from five hundred to
+                                                       five thousand rupees
+122 (2)   Voluntarily causing grievous hurt on   335   IPC section is included as a sub-section in
+          provocation.                                 BNS sans heading. Imprisonment is increased
+                                                       from four to five years and fine is increased
+                                                       from two thousand to ten thousand rupees.
+123       Causing harm by means of poison etc 328       No change.
+          with intent to commit an offence.
+124 (1)   Voluntarily causing grievous        326A     The IPC section is included as a subsection in
+          hurt by use of acid etc.                     BNS. Words “causes a person to be in a
+                                                       permanent vegetative state" are added in
+                                                       Section 124(1) of the BNS.
+
+
+                                                        © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+124 (2)   Voluntarily causing grievous             326B   IPC section is included as a sub-section in
+          hurt by throwing or attempting to               BNS, sans heading.
+          throw acid.                                     Words “permanent vegetative state” are added
+125       Act endangering life or personal         336    Fine is increased from rupees two hundred
+          safety of others.                               and fifty to two thousand five hundred.
+125 (a)   Where hurt is caused.                    337    Fine is increased from five hundred to five
+                                                          thousand rupees.
+125 (b)   Where grievous hurt is caused.           338    Imprisonment is increased from two years to
+                                                          three years and fine is increased from one
+                                                          thousand to ten thousand rupees.
+126 (1)   Wrongful restraint.                      339    IPC section is included as a subsection in
+                                                          BNS.
+126 (2)   Punishment for Wrongful restraint.       341    IPC section is included as a sub-section in
+                                                          BNS, sans heading. Fine is increased from
+                                                          five hundred rupees to five thousand rupees.
+127 (1)   Wrongful confinement.                    340    IPC section is included as a subsection in
+                                                          BNS.
+127 (2)   Punishment for Wrongful                  342    IPC section is included as a sub-section in
+          confinement.                                    BNS sans heading. Fine is increased from one
+                                                          thousand to five thousand rupees.
+127 (3)   Wrongful confinement for three or        343    The IPC section is included as a sub-section in
+          more days.                                      the BNS sans heading. Imprisonment is
+                                                          increased from two years to three years, and
+                                                          the fine is extended up to ten thousand
+                                                          rupees.
+127 (4)   Wrongful confinement for ten or more 344        The IPC section is included as a sub-section in
+          days.                                           the BNS sans heading. Imprisonment is
+                                                          increased from three to five years, and a
+                                                          minimum fine of ten thousand rupees is
+                                                          stipulated.
+127 (5)   Wrongful confinement of person for 345          IPC section is included as a sub-section in
+          whose liberation writ has been issued.          BNS sans heading. Fine is added.
+127 (6)   Wrongful confinement in secret.        346      IPC section is included as a sub-section in
+                                                          BNS sans heading. Imprisonment is increased
+                                                          from two to three years and fine is added
+127 (7)   Wrongful confinement to extort           347    No Change except that IPC section is included
+          property, or constrain to illegal act.          as a sub-section in BNS.
+127 (8)   Wrongful confinement to extort           348    IPC section is included as a sub-section in
+          confession, or compel restoration of            BNS sans heading. No other change.
+          property.
+128       Force.                                   349    There is a change in phraseology; also, first,
+                                                          secondly, and thirdly have been replaced with
+                                                          (a), (b), and (c ).
+129       Criminal force.                          350     No change.
+130       Assault.                                 351     No change.
+
+                                                           © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+131       Punishment for assault or criminal        352     Fine is increased from five hundred to one
+          force otherwise than on grave                     thousand rupees.
+          provocation.
+132       Assault or criminal force to deter        353     No change.
+          public servant from discharge of his
+          duty.
+133       Assault or criminal force with intent     355     No change.
+          to dishonour person, otherwise than
+          on grave provocation.
+134       Assault or criminal force in attempt to   356     No change.
+          commit theft of property carried by a
+          person.
+135       Assault or criminal force in attempt to   357     Fine is increased from one thousand to five
+          wrongfully confine a person.                      thousand rupees.
+136       Assault or criminal force on grave        358     Fine is increased from two hundred to one
+          provocation.                                      thousand rupees.
+137 (1)   Kidnapping.                               359     IPC section is included as a sub-section in
+                                                            BNS.
+137 (1)   Kidnapping from India.                    360     Ditto.
+(a)
+137 (1)   Kidnapping from lawful guardianship. 361          The IPC section is included as a clause in the
+(b)                                                         BNS. Words “minor under the age of sixteen
+                                                            years of male or under eighteen years of age if
+                                                            a female” are replaced by “child” thus making
+                                                            it gender neutral.
+137 (2)   Punishment for kidnapping.                363     IPC section is included as a sub-section in
+                                                            BNS sans heading.
+138       Abduction.                                362      No change.
+139       Kidnapping or maiming a child for         363A,    The word “minor” is replaced by "child”. The
+          purposes of begging.                              word "rigorous" is added. Imprisonment is
+                                                            extended up to life, i.e., imprisonment for the
+                                                            remainder of that person’s natural life. The
+                                                            clause (b) of sub-section (4) definition is
+                                                            excluded.
+140 (1)   Kidnapping or abducting in order to       364     No Change except that IPC section is included
+          murder, etc.                                      as a sub-section in BNS.
+140 (2)   Kidnapping for ransom, etc.               364A    Section is included as a sub-section in BNS
+                                                            sans heading.
+140 (3)   Kidnapping or abducting with intent       365     Ditto.
+          secretly and wrongfully to confine
+          person.
+
+
+
+
+                                                             © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+140 (4)   Kidnapping or abducting in order to     367    Ditto.
+          subject person to grievous hurt,
+          slavery, etc.
+141       Importation of girl or boy from         366B    Words “any boy under the age of eighteen
+          foreign country.                               years” added and “she” is replaced by “girl or
+                                                         boy”.
+142       Wrongfully concealing or keeping in     368     No change.
+          confinement, kidnapped or abducted
+          person.
+143       Trafficking of person.                  370     Word “minor” is replaced by “child”.
+144       Exploitation of a trafficked person.    370A   The upper limit of imprisonment is increased
+                                                         from seven years to ten years, and for sub-
+                                                         section (2), from five years to seven years.
+                                                         “minor” is replaced by “child”.
+145       Habitual dealing in slaves.             371     No change.
+
+146       Unlawful compulsory labour.             374    No change.
+
+147       Waging, or attempting to wage war. or 121      No change.
+          abetting waging of war, against the
+          Government of India.
+148       Conspiracy to commit offences         121A     “and beyond” is added.
+          punishable by Section 147.
+149       Collecting arms, etc., with intention of 122   No change.
+          waging war against the Government
+          of India.
+150       Concealing with intent to facilitate    123    No change.
+          design to wage war.
+151       Assaulting President, Governor, etc.,   124    No change.
+          with intent to compel or restrain the
+          exercise of any lawful power.
+
+152       Act endangering sovereignty, unity      -      Newly added section. “Whoever, purposely or
+          and integrity of India.                        knowingly, by words, either spoken or written,
+                                                         or by signs, or by visible representation, or by
+                                                         electronic communication or by use of
+                                                         financial mean, or otherwise, excites or
+                                                         attempts to excite, secession or armed rebellion
+                                                         or subversive activities, or encourages feelings
+                                                         of separatist activities or endangers sovereignty
+                                                         or unity and integrity of India; or indulges in or
+                                                         commits any such act shall be punished with
+                                                         imprisonment for life or With imprisonment
+
+
+                                                          © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+                                                     which may extend to seven years, and shall also
+                                                     be liable to fine.”
+
+153   Waging war against Government of      125       Words “any Asiatic power in alliance” are
+      any Foreign State at peace with                replaced by “Government of any foreign State
+      Government of India.                           at peace”.
+154   Committing depredation on territories 126       Words “any power in alliance” are replaced
+      of Foreign State at peace with                 by “any foreign State”.
+      Government of India.
+155   Receiving property taken by war or    127      No change.
+      depredation mentioned in Sections
+      153 and 154.
+156   Public servant voluntarily allowing      128   No change.
+      prisoner of State or war to escape.
+
+157   Public servant negligently suffering     129   No change.
+      such prisoner to escape.
+158   Aiding escape of, rescuing or            130   No change.
+      harbouring such prisoner.
+159   Abetting mutiny, attempting to seduce 131      No change.
+      a soldier, sailor or airman from his
+      duty.
+160   Abetment of mutiny, if mutiny is         132   Upper limit of imprisonment is increased from
+      committed in consequence thereof.              three years to ten years.
+161   Abetment of assault by soldier, sailor   133   No change.
+      or airman on his superior officer,
+      when in execution of his office.
+162   Abetment of such assault, if the         134   No change.
+      assault is committed.
+163   Abetment of desertion of soldier,        135   No change.
+      sailor or airman.
+164   Harbouring deserter.                     136   Word “wife” is replaced by “spouse” in the
+                                                     exception of this section thereby made gender
+                                                     nuetral.
+165   Deserter concealed on board, of          137   Upper limit of fine is increased from five
+      master merchant vessel through                 hundred to three thousand rupees.
+      negligence.
+166   Abetment of act of insubordination by 138      Upper limit of imprisonment is increased from
+      soldier, sailor or airman.                     six months to two years.
+
+
+                                                      © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+167   Persons subject to certain Acts.          139        No change.
+
+168   Wearing garb or carrying token used       140       “Military” is replaced by "Army." The upper
+      by soldier, sailor or airman.                       limit of the fine has been increased from five
+                                                          hundred to two thousand rupees.
+169   Candidate, electoral right defined.       171A      No change.
+
+170   Bribery.                                  171B      No change.
+171   Undue influence at elections.             171C      No change.
+172   Personation at elections.                 171D      No change.
+
+173   Punishment for bribery.                   171E      No change.
+
+174   Punishment for undue influence or     171F          No change.
+      personation at an election.
+175   False statement in connection with an 171G          No change.
+      election.
+176   Illegal payment in connection with an 171H          Upper limit of fine is increased from five
+      election.                                           hundred to ten thousand rupees.
+177   Failure to keep election accounts.        171-I     Upper limit of fine is increased from five
+                                                          hundred to five thousand rupees.
+178   Counterfeiting coin, Government           230 to    Nine sections of IPC have been covered in
+      stamps, currency- notes or bank-          232,      this single section of BNS. Thus, in a single
+      notes.                                    246 to    stroke, the number of sections and offences
+                                                249, 255, has been reduced by eight. Illustrations given
+                                                489A      u/s 230 IPC are excluded.
+179   Using as genuine, forged or               237 to    Eleven sections of IPC have been covered in
+      counterfeit coin, Government stamp,       241, 250, this single section of BNS. Thus, in a single
+      currency-notes or bank-notes.             251, 254, stroke, the number of section and offences has
+                                                258, 260, been reduced by ten.
+                                                489B
+180   Possession of forged or counterfeit       242,      Six sections of IPC have been covered in this
+      coin, Government stamp, currency-         243, 252, single section of BNS. Thus, in a single
+      notes or bank-notes.                      253, 259, stroke, the number of sections and offences
+                                                489C      has been reduced by five. and 'not constitute
+                                                          an offence' is added.
+181   Making or possessing instruments or       233 /     Six sections of IPC have been covered in this
+      materials for forging or counterfeiting   234 /     single section of BNS. Thus, in a single
+      coin, govt stamps, currency notes or      235 /     stroke, the number of sections and offences
+      bank notes.                               256 /     has been reduced by five, and 'any coin, stamp
+                                                257 /
+                                                          issued by Government for the purpose of
+                                                489D
+                                                          revenue' is added.
+
+
+
+                                                           © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+182       Making or using documents              489E   Upper limit of fine is increased from one
+          resembling currency-notes or bank-            hundred to three hundred rupees and two
+          notes.                                        hundred to six hundred rupees.
+183       Effacing, writing from substance   261        No change.
+          bearing Government stamp, removing
+          from document a stamp used for it,
+          with intent to cause loss to
+          Government.
+184       Using Government stamp known to    262        No change.
+          have been before used.
+185       Erasure of mark denoting that stamp    263    No change.
+          has been used.
+186       Prohibition of fictitious stamps.      263A   Words “'and also in any part of Her Majesty’s
+                                                        dominions” are excluded.
+187       Person employed in mint causing coin 244       No change.
+          to be of different weight or
+          composition from that fixed by law.
+
+188       Unlawfully taking coining instrument 245      No change.
+          from mint.
+189 (1)   Unlawful assembly.                     141    First, second, third, fourth, fifth, have been
+                                                        replaced by (a),(b),( c), (d) and( e).
+189 (2)   Unlawful assembly- Being member of 142        Section is included as a sub-section in BNS
+          unlawful assembly.                            sans heading. No other Changes.
+189 (3)   Unlawful assembly- Joining or           145   Ditto.
+          continuing in unlawful assembly,
+          knowing it has been commanded to
+          disperse.
+189 (4)   Unlawful assembly- Joining unlawful 144       Ditto.
+          assembly armed with deadly
+          weapon.—
+189 (5)   Unlawful assembly- Knowingly            151   Ditto.
+          joining or continuing in assembly of
+          five or more persons after it has been
+          commanded to disperse.—
+189 (6)   Unlawful assembly- Hiring, or           150   Ditto.
+          conniving at hiring, of persons to join
+          unlawful assembly.
+189 (7)   Unlawful assembly- Harbouring           157   Ditto.
+          persons hired for an unlawful
+          assembly.
+
+
+                                                         © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+189 (8)/   Unlawful assembly- Being hired to        158   IPC Section 158 both paragraphs, are
+(9)        take part in an unlawful assembly or           reproduced in two different sub-sections (8)
+           riot. Or to go armed.                          and (9) of 189 BNS sans heading.
+190        Every member of unlawful assembly        149   No change.
+           guilty of offence committed in
+           prosecution of common object.
+
+191 (1)    Rioting-Offence defined.                 146   This IPC section defines the offence which is
+                                                          included in BNS as a sub-section.
+191 (2)    Rioting- Punishment for rioting.         147   IPC section is included as a sub-section in
+                                                          BNS, sans heading.
+191 (3)    Rioting- Being armed with deadly         148   IPC section is included as a sub-section in
+           weapon.—                                       BNS, sans heading. Upper limit of
+                                                          imprisonment is increased from three years to
+                                                          five years.
+192        Wantonly giving provocation with         153    No change.
+           intent to cause riot if rioting be
+           committed if not committed.
+
+193 (1)    Liability of owner, occupier, etc., of   154   Section is included as a sub-section in BNS.
+           land on which an unlawful assembly             Words “Liability of” and “or riot” are added
+           or riot takes place.                           in the heading.
+
+193 (2)    Liability of person for whose benefit    155   Section is included as a sub-section in BNS
+           riot is committed.                             sans heading.
+193 (3)    Liability of agent of owner or           156   Ditto.
+           occupier for whose benefit riot is
+           committed.
+194 (1)    Affray- defined.                         159   IPC section is included as a subsection in
+                                                          BNS.
+194 (2)    Punishment for Affray.                   160   Section is included as a sub-section in BNS
+                                                          sans heading. Upper limit of fine is increased
+                                                          from one hundred to one thousand rupees.
+195 (1)    Assaulting or obstructing public         152   The Section 152 in the IPC regarding
+           servant when suppressing riot, etc.            'assaulting or obstructing public servants when
+                                                          suppressing riots, etc.' has been divided into
+                                                          two parts and included in Section 195 of the
+                                                          new law (BNS): one for the offence of
+                                                          assaulted in the section of public servants and
+                                                          the other for threatening to assault or attempt
+                                                          to obstruct, having different punishments and
+                                                          fines. The minimum threshold for a fine is
+                                                          twenty-five thousand rupees, and ‘or uses
+                                                          criminal force on any public servant' is added.
+                                                           © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+195 (2)    Assaulting or obstructing public         152    In cases where the offender threatens to
+           servant when suppressing riot, etc.             assault or attempts to obstruct a public servant
+                                                           or threatens or attempts to use criminal force
+                                                           on a public servant in the described situations,
+                                                           the punishment includes imprisonment of a
+                                                           term that may extend to one year. A fine may
+                                                           also be imposed under this sub-section. This is
+                                                           a rare case of a reduction in punishment.
+196        Promoting enmity between different       153A   The word “or through electronic
+           groups on grounds of religion, race,            communication” is added as one of the modes
+           place of birth, residence, language,            of spreading disharmony, etc.
+           etc.,
+           and doing acts prejudicial to
+           maintenance of harmony.
+197        Imputations, assertions prejudicial to   153B    Words “or through electronic
+           national integration.                           communication” as the mode of spreading
+                                                           specified activities are added.
+197 (1)d   Makes or publishes false or             New     New Clause 197(1)(d) “makes or publishes
+           misleading information, jeopardising            false or misleading information, jeopardising
+           the sovereignty, unity and integrity or         the sovereignty, unity and integrity or security
+           security of India.                              of India”.
+
+198        Public servant disobeying law, with      166    No change.
+           intent to cause injury to any person.
+199        Public servant disobeying direction      166A   No change.
+           under law.
+200        Punishment for non-treatment of          166B   No change.
+           victim.
+201        Public servant framing an incorrect      167    No change.
+           document with intent to cause injury.
+
+202        Public servant unlawfully engaging in 168       New punishment of "community service" is
+           trade.                                          added.
+203        Public servant unlawfully buying or      169    No change.
+           bidding for property.
+204        Personating a public servant.            170    Mandatory minimum imprisonment is
+                                                           introduced as six months and upper limit is
+                                                           increased from two years to three years.
+205        Wearing garb or carrying token used      171    Upper limit of fine is increased from rupees
+           by public servant with fraudulent               two hundred to five thousand.
+           intent.
+206        Absconding to avoid service of           172    The upper limit of the fine is increased from
+           summons or other proceeding.                    five hundred to five thousand rupees and one
+
+                                                            © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+                                                      thousand to ten thousand rupees; 'Court of
+                                                      justice' is replaced by 'Court' etc.
+207   Preventing service of summons or         173    Ditto.
+      other proceeding, or preventing
+      publication thereof.
+208   Non-attendance in obedience to an        174    Ditto.
+      order from public servant.
+209   Non-appearance in response to a          174A    New punishment of "as with community
+      proclamation under section 84 of                service” is added in regard to proclamation
+      Bharatiya Nagarik Suraksha                      under section 84(1)BNSS [82(1) CrPC].
+      Sanhita,2023.
+210   Omission to produce document or          175    The upper limit of the fine has been increased
+      electronic record to public servant by          from five hundred to five thousand rupees and
+      person, legally bound to produce it.            from one thousand to ten thousand rupees. “or
+                                                      if” is replaced by “where”
+                                                      'Court of Justice' is replaced by 'Court'.
+211   Omission to give notice or               176    Upper limit of fine are increased from five
+      information to public servant by                hundred to five thousand rupees and one
+      person legally bound to give it.                thousand to ten thousand rupees.
+212   Furnishing false information.            177    The upper limit of the fine has been increased
+                                                      from one thousand to five thousand rupees.
+                                                      “Bound under clause 5, section VII,
+                                                      Regulation III, 1821,of the Bengal Code” is
+                                                      replaced by “legally bound” in the illustration
+                                                      (b).
+213   Refusing oath or affirmation when        178    Upper limit of fine is increased from one
+      duly required by public servant to              thousand to five thousand rupees.
+      make it.
+214   Refusing to answer public servant        179    Ditto.
+      authorised to question.
+215   Refusing to sign statement.              180    Upper limit of fine is increased from five
+                                                      hundred to three thousand rupees.
+216   False statement on oath or affirmation 181       No change.
+      to public servant or person authorised
+      to administer an oath or affirmation.
+
+217   False information, with intent to cause 182     The upper limit of imprisonment increased
+      public servant to use his lawful power          from six months to one year, and the fine
+      to the injury of another person.                increased from one thousand to ten thousand
+                                                      rupees.
+
+
+
+                                                       © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+218   Resistance to the taking of property by 183    Upper limit of fine has been increased from
+      the lawful authority of a public               one thousand to ten thousand rupees.
+      servant.
+219   Obstructing sale of property offered     184   Upper limit of fine has been increased from
+      by authority of public servant for sale.       five hundred to five thousand rupees.
+
+220   Illegal purchase or bid for property    185    No change.
+      offered for sale by authority of public
+      servant.
+221   Obstructing public servant in           186    Upper limit of fine is increased from five
+      discharge of public functions.                 hundred to two thousand and five hundred
+                                                     rupees.
+222   Omission to assist public servant     187      Section is reorganised in the form of clauses
+      when bound by law to give assistance.          (a) and (b) without changing the essence, and
+                                                     the upper limit of the fine is increased from
+                                                     two hundred to two thousand and five hundred
+                                                     rupees and five hundred to five thousand
+                                                     rupees.
+223   Disobedience to order duly              188    The section is reorganised in the form of
+      promulgated by public servant.                 clauses (a) and (b). In clause (a), the upper
+                                                     limit of imprisonment is increased from one
+                                                     month to six months, and the fine is increased
+                                                     from two hundred to two thousand and five
+                                                     hundred rupees. In clause (b), the limit of
+                                                     imprisonment is increased from six months to
+                                                     one year, and the fine from one thousand
+                                                     rupees to five thousand rupees.
+224   Threat of injury to public servant.     189     No change.
+
+225   Threat of injury to induce person to    190    No change.
+      refrain from applying for protection.
+
+226   Attempt to commit suicide to compel new        “Whoever attempts to commit suicide with the
+      or restrain from applying or restrain of       intent to compel or restrain any public servant
+      lawful power.                                  from discharging his official duty shall be
+                                                     punished with simple imprisonment for a term
+                                                     which may extend to one year, or with fine, or
+                                                     with both, or with community service”.
+227   Giving false evidence.                  191     No change.
+228   Fabricating false evidence.             192     No change.
+229   Punishment for false evidence.          193    Fine is defined in sub-section (1) as up to ten
+                                                     thousand rupees and in sub-section (2) as up
+                                                     to five thousand rupees.
+
+
+                                                      © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+230   Giving or fabricating false evidence 194       Fine defined in this section as up to fifty
+      with intent to procure conviction of           thousand rupees.
+      capital offence.
+231   Giving or fabricating false evidence 195       No change.
+      with intent to procure conviction of
+      offence punishable with imprisonment
+      for life or imprisonment.
+
+232   Threatening any person to give false    195A   Reorganized in form of sub-section (1) and (2)
+      evidence.                                      without changing a word.
+233   Using evidence known to be false.       196    No change.
+
+234   Issuing or signing false certificate.   197    No change.
+
+235   Using as true a certificate known to be 198    No change.
+      false.
+236   False statement made in declaration     199    Words “Court of Justice” is replaced by
+      which is by law receivable as                  “Court”.
+      evidence.
+237   Using as true such declaration          200     “this section” is used instead of "200"
+      knowing it to be false.                        (section) in the explanation of IPC u/s 200
+                                                     IPC.
+238   Causing disappearance of evidence ,or 201      Clauses named as (a), (b), (c) sans heading.
+      giving false information to screen
+      offender.
+239   Intentional omission to give            202    Fine defined in this section is five thousand
+      information of offence by person               rupees, whereas in IPC fine is not defined.
+      bound to inform.
+240   Giving false information respecting an 203     No change.
+      offence committed.
+241   Destruction of document or electronic 204      The upper limit is imprisonment from two
+      record to prevent its production as            years to three years, and the fine is defined as
+      evidence.                                      up to five thousand rupees.
+242   False personation for purpose of act or 205    No change.
+      proceeding in suit or prosecution.
+
+243   Fraudulent removal or concealment of 206       The upper limit of imprisonment increased
+      property to prevent its seizure as             from two years to three years, and the fine is
+      forfeited or in execution.                     defined as up to five thousand rupees. “Court
+                                                     of Justice” is replaced by “Court”.
+
+
+
+                                                      © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+244   Fraudulent claim to property to          207    “Court of Justice” is replaced by “Court”.
+      prevent its seizure as forfeited or in
+      execution.
+245   Fraudulently suffering decree for sum 208       No change.
+      not due.
+246   Dishonestly making false claim in     209       “'Court of Justice” is replaced by 'Court'.
+      Court.
+247   Fraudulently obtaining decree for sum 210       IPC section is reorganized in form of clauses
+      not due.                                        (a), (b) in BNS.
+248   False charge of offence made with     211       The upper limit of imprisonment is increased
+      intent to injure.                               from two years to five years and from seven
+                                                      years to ten years, and the fine is defined as up
+                                                      to two lakh rupees.
+249   Harbouring offender.                     212    Section is reorganized in form of clauses (a),
+                                                      (b) and (c) and sub-headings are dropped.
+                                                      'husband or wife' is replaced by 'spouse'.
+250   Taking gift, etc., to screen an offender 213    Formal change but essence is same. Section is
+      from punishment.                                reorganized in form of clauses (a), (b) and (c)
+                                                      and sub-headings are dropped.
+251   Offering gift or restoration of property 214    Ditto.
+      in consideration of screening offender.
+
+252   Taking gift to help to recover stolen    215    No change.
+      property, etc.
+253   Harbouring offender who has escaped      216    Section is reorganized in form of clauses (a),
+      from custody or whose apprehension              (b) and (c) and sub-headings are dropped.
+      has been ordered.                               “husband or wife” is replaced by “spouse”.
+254   Penalty for harbouring robbers or        216A   Formal changes but essence is same-
+      dacoits.                                        “husband or wife” is replaced by “spouse”.
+255   Public servant disobeying direction of   217     No change.
+      law with intent to save person from
+      punishment or property from
+      forfeiture.
+256   Public servant framing incorrect         218    No change.
+      record or writing with intent to save
+      person from punishment or property
+      from forfeiture.
+257   Public servant in judicial proceeding    219    No change.
+      corruptly making report, etc. contrary
+      to law.
+
+
+
+
+                                                       © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+258   Commitment for trial or confinement     220    No change.
+      by person having authority who
+      knows that he is acting contrary to
+      law.
+259   Intentional omission to apprehend on    221    Section is reorganized in form of clauses (a),
+      part of public servant bound to                (b) and (c).
+      apprehend.
+260   Intentional omission to apprehend on    222    Ditto.
+      part of public servant bound to
+      apprehend person under sentence or
+      lawfully committed.
+261   Escape from confinement or custody 223         No change.
+      negligently suffered by public servant.
+
+262   Resistance or obstruction by a person   224    No change.
+      to his lawful apprehension.
+
+263   Resistance or obstruction to lawful     225    Section is reorganized in form of clauses (a),
+      apprehension of another person.                (b) and (c).
+
+264   Omission to apprehend, or sufferance 225A      No change.
+      of escape, on part of public servant, in
+      cases not otherwise provided for.
+
+265   Resistance or obstruction to lawful     225B   No change.
+      apprehension or escape or rescue in
+      cases not otherwise provided for.
+
+266   Violation of condition of remission of 227     No change.
+      punishment.
+267   Intentional insult or interruption to   228    Upper limit of fine is increased from one
+      public servant sitting in judicial             thousand to five thousand rupees.
+      proceeding.
+268   Personation of assessor.                229    In heading “Personation of assessor” is used
+                                                     in place of “juror or assessor” and word
+                                                     "juryman" is excluded.
+269   Failure by person released on bail or   229A    No change.
+      bond to appear in Court.
+270   Public nuisance.                        268    Two paragraphs were merged together with
+                                                     the help of the coordinating conjunction “but”.
+
+
+
+                                                      © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+271   Negligent act likely to spread            269   No change.
+      infection of disease dangerous to life.
+
+272   Malignant act likely to spread            270   No change.
+      infection of disease dangerous to life.
+
+273   Disobedience to quarantine rule.          271   Word "vessel" is replaced by the phrase
+                                                      “mode of transport etc.”
+274   Adulteration of food or drink intended 272      Upper limit of fine is increased from one
+      for sale.                                       thousand to five thousand rupees.
+275   Sale of noxious food or drink.            273   Upper limit of fine is increased from one
+                                                      thousand to five thousand rupees.
+276   Adulteration of drugs.                    274   Upper limit of imprisonment is increased from
+                                                      six months to one years and fine is increased
+                                                      from one thousand to five thousand rupees.
+277   Sale of adulterated drugs.                275   Upper limit of fine is increased from one
+                                                      thousand to five thousand rupees.
+278   Sale of drug as a different drug or       276   The upper limit of fine is increased from one
+      preparation.                                    thousand to five thousand rupees.
+279   Fouling water of public spring or         277   The upper limit of the imprisonment is
+      reservoir.                                      increased from three months to six months
+                                                      and fine is increased from five hundred to five
+                                                      thousand rupees.
+280   Making atmosphere noxious to health. 278        The upper limit of the fine is increased from
+                                                      five hundred to one thousand rupees.
+281   Rash driving or riding on a public        279    No change.
+      way.
+282   Rash navigation of vessel.                280   The upper limit of the fine has been increased
+                                                      from one thousand to ten thousand rupees.
+                                                      .
+283   Exhibition of false light, mark or        281   Fine is added as punishment in addition to
+      buoy.                                           imprisonment rupees ten thousand is fixed as
+                                                      lower limit of fine. Word “and” has replaced
+                                                      “or”.
+284   Conveying person by water for hire in 282       The upper limit of the fine is increased from
+      unsafe or overloaded vessel.                    one thousand to five thousand rupees.
+
+285   Danger or obstruction in public way       283   The upper limit of the fine is increased from
+      or line of navigation.                          two hundred to five thousand rupees.
+286   Negligent conduct with respect to         284   The upper limit of the fine is increased from
+      poisonous substance.                            one thousand to five thousand rupees.
+
+
+
+                                                       © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+287   Negligent conduct with respect to fire 285    The upper limit of the fine is increased from
+      or combustible matter.                        one thousand to two thousand rupees.
+288   Negligent conduct with respect to      286    The upper limit of the fine is increased from
+      explosive substance.                          one thousand to five thousand rupees.
+289   Negligent conduct with respect to      287    Upper limit of the fine is increased from one
+      machinery.                                    thousand to five thousand rupees.
+290   Negligent conduct with respect to      288    BNS added "or constructing”.
+      pulling down, repairing or                    The upper limit of the fine is increased from
+      constructing buildings, etc.                  one thousand to five thousand rupees.
+                                                    “measures” replaces “order”.
+291   Negligent conduct with respect to      289    Word “measure” replaces “order” The upper
+      animal.                                       limit of the fine is increased from one
+                                                    thousand to five thousand rupees.
+292   Punishment for public nuisance in      290    The upper limit of the fine is increased from
+      cases not otherwise provided for.             two hundred to one thousand rupees.
+293   Continuance of nuisance after          291    Fine is defined as up to five thousand rupees.
+      injunction to discontinue.
+294   Sale, etc., of obscene books, etc.     292    The fine is increased from two thousand to
+                                                    five thousand rupees and from five thousand
+                                                    to ten thousand rupees on subsequent
+                                                    conviction.
+                                                    “including display of any content in electronic
+                                                    form'” is added. “in whatever manner” is also
+                                                    added.
+295   Sale, etc., of obscene objects to young 293   “person under the age of twenty years” is
+      person.                                       replaced by “child”, thereby curtailing the
+                                                    scope of this provision.
+296   Obscene acts and songs.                294    Fine is defined as up to one thousand rupees.
+
+297   Keeping lottery office.                294A   The upper limit of the fine is increased from
+                                                    one thousand to five thousand rupees.
+298   Injuring or defiling place of worship 295      No change.
+      with intent to insult the religion of any
+      class.
+299   Deliberate and malicious acts intended 295A   Words “or through electronic means” are
+      to outrage religious feelings of any          added.
+      class, by insulting its religion or
+      religious beliefs.
+300   Disturbing religious assembly.         296    No change.
+
+301   Trespassing on burial places, etc.     297    No change.
+
+
+                                                     © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+302        Uttering words, etc., with deliberate    298    No change.
+           intent to wound the religious feelings
+           of any person.
+303 (1)    Theft.                                   378   IPC section is included as sub section.
+                                                          “Definition” is replaced by “Section” in
+                                                          explanation 5.
+303 (2)    Punishment for theft.                    379   Punishment for subsequent convictions is
+                                                          added.
+304        Snatching.                               -     New addition.
+305        Theft in a dwelling house, or means of 380     The definition enlarged "means of
+           transportation or place of worship, etc.       transportation or place of worship,' is added in
+                                                          the heading is reframed containing various
+                                                          sub-sections wherein sub-sections (b), (c), (d),
+                                                          (e) are new additions.
+306        Theft by clerk or servant of property    381    No change.
+           in possession of master.
+307        Theft after preparation made for         382   No change.
+           causing death, hurt or restraint in
+           order to committing of theft.
+308 (1)    Extortion.                               383   Clause (e) is newly added in the illustrations.
+308 (2)    Extortion punishment.                    384   IPC section is included as a sub-section in
+                                                          BNS sans heading. The upper limit of the
+                                                          imprisonment is increased from three years to
+                                                          seven years.
+308 (3)    Putting person in fear of injury in      385   IPC section is included as a sub-section in
+           order to commit extortion.                     BNS sans heading. No other change.
+308 (4)    Putting person in fear of death or of    387   Ditto.
+           grievous hurt, in order to commit
+           extortion.
+308 (5)    Extortion by putting a person in fear    386   Ditto.
+           of death or grievous hurt.
+308 (6)    Extortion by threat of accusation of an 388    IPC section is included as a sub-section in
+           offence punishable with death or               BNS sans heading. Words “and, if the offence
+           imprisonment for life, etc.                    by punishable under section 377 of this Code,
+                                                          may be punished with imprisonment for life”
+                                                          are removed as the section 377 IPC has been
+                                                          excluded altogether.
+308 (7)    Putting person in fear or accusation of 389    Ditto.
+           offence, in order to commit extortion.
+309 (1),   Robbery- When theft is robbery When 390        Formal changes reorganized in form of
+(2), (3)   extortion is robbery.                          clauses (1), (2), and (3) and sub-heading is
+                                                          dropped.
+
+                                                           © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+309 (4)   Robbery- Punishment for robbery.       392   IPC Section is included as sub-section in BNS
+                                                       sans heading. No other change.
+309 (5)   Robbery- Attempt to commit robbery. 393      Ditto.
+
+309 (6)   Robbery- Voluntarily causing hurt in   394   Ditto.
+          committing robbery.
+310 (1)   Dacoity definition.                    391   Ditto.
+310 (2)   Dacoity punishment .                   395   Ditto.
+310 (3)   Dacoity with murder.                   396   IPC section is included as sub-section in BNS
+                                                       sans heading. Minimum mandatory
+                                                       punishment of imprisonment is "shall not be
+                                                       less than ten years".
+310 (4)   Making preparation to commit           399   IPC section is included as sub-section in BNS
+          dacoity.                                     sans heading. No other change.
+310 (5)   Assembling for purpose of              402   The IPC section is included as sub-section in
+          committing dacoity.                          BNS, sans heading. Words “at any time after
+                                                       the passing of this Act, shall” is removed.
+310 (6)   Punishment for belonging to gang of    400   Ditto.
+          dacoits.
+311       Robbery or dacoity, with attempt to    397   No change.
+          cause death or grievous hurt.
+312       Attempt to commit robbery or dacoity   398   No change.
+          when armed with deadly weapon.
+313       Punishment for belonging to gang of    401   The word 'thieves' is replaced by “robbers” in
+          robbers, etc.                                the heading. The words “at any time after the
+                                                       passing of this Act, shall” “at wandering or
+                                                       other”and “for the purpose of” are excluded.
+314       Dishonest misappropriation of          403   Minimum mandatory imprisonment of six
+          property.                                    months and with fine added.
+315       Dishonest misappropriation of          404   No change.
+          property possessed by deceased
+          person at the time of his death.
+316 (1)   Criminal breach of trust.              405   Definition presented in BNS as a sub-section.
+
+316 (2)   Punishment for criminal breach of      406   IPC Section is included as sub-section in BNS
+          trust.                                       sans heading. The upper limit of the
+                                                       imprisonment is increased from three years to
+                                                       five years.
+316 (3)   Criminal breach of trust by carrier,   407   Section is included as sub-section in BNS sans
+          etc.                                         heading.
+316 (4)   Criminal breach of trust by clerk or   408   Ditto.
+          servant.
+
+
+
+
+                                                        © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+316 (5)   Criminal breach of trust by public       409   Ditto.
+          servant, or by banker, merchant or
+          agent.
+317 (1)   Stolen property.                       410      Word “cheating” is added.
+317 (2)   Dishonestly receiving stolen property. 411     IPC Section is included as sub-section in BNS
+                                                         sans heading.
+317 (3)   Dishonestly receiving property stolen 412      Ditto.
+          in the commission of a dacoity.
+
+317 (4)   Habitually dealing in stolen property.   413   Ditto.
+
+317 (5)   Assisting in concealment of stolen       414   Ditto.
+          property.
+318 (1)   Cheating.                                415   IPC section defining cheating is presented in
+                                                         BNS as a sub-section.
+318 (2)   Cheating punishment.                     417   The IPC section is included as a sub-section in
+                                                         the BNS sans heading. The upper limit of
+                                                         imprisonment is increased from one year to
+                                                         three years.
+318 (3)   Cheating with knowledge that             418   IPC section is included as a sub-section in
+          wrongful loss may ensue to person              BNS sans heading. The upper limit of
+          whose interest offender is bound to            imprisonment is increased from three years to
+          protect.                                       five years.
+318 (4)   Cheating and dishonestly inducing        420   IPC section is included as a sub-section in
+          delivery of property.                          BNS sans heading.
+319 (1)   Cheating by personation.                 416   Formal change. This is a definition section
+                                                         which is presented as a sub-section in BNS
+                                                         without any change.
+319 (2)   Cheating by personation punishment.      419   IPC section is included as a sub-section in
+                                                         BNS sans heading. Upper limit of
+                                                         imprisonment is increased from three years to
+                                                         five years.
+320       Dishonest or fraudulent removal or       421   Minimum mandatory punishment for
+          concealment of property to prevent             imprisonment of six months has been
+          distribution among creditors.                  introduced.
+321       Dishonestly or fraudulently preventing 422     No change.
+          debt being available for creditors.
+322       Dishonest or fraudulent execution of     423   Upper limit of imprisonment is increased from
+          deed of transfer containing false              two years to three years.
+          statement of consideration.
+323       Dishonest or fraudulent removal or       424   Ditto.
+          concealment of property.
+324 (1)   Mischief.                                425   No change.
+
+                                                          © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+324 (2)   Mischief punishment.                   426      The upper limit of imprisonment is increased
+                                                          from three months to six months.
+324 (3)   Mischief - causes loss or damage to    New      This is a new addition.
+          any property including the property of
+          Government or Local Authority.
+324 (4)   Mischief causing damage to the         427      Newly added
+          amount of twenty thousand rupees and
+          more but less than one lakh rupees.
+324 (5)   Mischief- cause loss or damage to       New     Value of damaged property amount threshold
+          amount of one lakh rupees onwards.              increased from fifty rupees to one lakh rupees.
+                                                          Punishment increased from two years to five
+                                                          years.
+324 (6)   Mischief committed after preparation   440       No change.
+          made for causing death or hurt.
+325       Mischief by killing or maiming         428/ 429 The upper limit of imprisonment is increased
+          animal.                                         from two years to five years. Scope is
+                                                          expanded greatly by amending it to “any
+                                                          animal”.
+326 (a)   Mischief by injury, inundation, fire or 430     IPC section is included as a sub-section sans
+          explosive substance, etc.                       heading.
+326 (b)   Mischief by injury to public road,     431       Words “whoever commits mischief” is
+          bridge, river or channel.                       excluded. Section is included as a sub-section
+                                                          sans heading.
+326 (c)   Mischief by causing inundation or       432     IPC section is included as a sub-section sans
+          obstruction to public drainage                  heading.
+          attended with damage.
+326 (d)   Mischief by injury, inundation, fire or 433      words “light house or other light used as sea
+          explosive substance, etc.                       marks or any sea mark or buoy” are replaced
+                                                          by “any sign or signal used for navigation of
+                                                          rail, aircraft, or ship,” thus the scope is
+                                                          widened immensely.
+326 (e)   Mischief by destroying or moving,       434     IPC section is included as a sub-section sans
+          etc., a land-mark fixed by public               heading.
+          authority.
+326 (f)   Mischief by injury, inundation, fire or 435     Words "including agricultural produce"
+          explosive substance, etc.                       added.
+326 (g)   Mischief by fire or explosive           436     IPC section is included as a sub-section sans
+          substance with intent to destroy house,         heading.
+          etc.
+327 (1)   Mischief with intent to destroy or      437     Formal changes, but essence is same-“rail,
+          make unsafe a rail, aircraft, decked            aircraft" are added in the heading.
+          vessel or one of twenty tons burden.
+327 (2)   Punishment for above offence.           438     IPC section is included as a sub-section sans
+                                                          heading.
+                                                            © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+328       Punishment for intentionally running 439      No change.
+          vessel aground or ashore with intent to
+          commit theft, etc.
+329 (1)   Criminal trespass and house- trespass. 441    IPC section is included as a sub-section.
+
+329 (2)   Criminal trespass and house- trespass. 442    Ditto.
+
+329 (3)   Criminal trespass punishment.          447    The IPC section is included as a sub-section in
+                                                        the BNS sans heading. The fine increased
+                                                        from five hundred rupees to five thousand
+                                                        rupees.
+329 (4)   Punishment for house- trespass.        448    The IPC section is included as a sub-section in
+                                                        the BNS sans heading. The upper limit of the
+                                                        fine has been increased from one thousand to
+                                                        five thousand rupees.
+330 (1)   Lurking house trespass.                443    IPC section is included as a sub-section.
+330 (2)   House breaking.                        445    The IPC section is included as a sub-section in
+                                                        the BNS sans heading. Words “any of such six
+                                                        ways” are replaced with “in any of the
+                                                        following ways”.
+331 (1)   Punishment for house- trespass or     453     IPC section is included as a sub-section.
+          house-breaking.                               “Lurking” is dropped from heading.
+331 (2)   Punishment for lurking house-trespass 456     IPC section is included as a sub-section in
+          or house-breaking by night.                   BNS sans heading. “by night' is replaced by
+                                                        after “sunset and before sunrise”.
+331 (3)   Lurking house-trespass or house-        454   IPC section is included as a sub-section in
+          breaking in order to commit offence           BNS sans heading.
+          punishable with imprisonment.
+331 (4)   Lurking house-trespass or house-        457   The words “by night” are replaced by “after
+          breaking by night in order to commit          sunset and before sunrise”.
+          offence punishable with
+          imprisonment.
+331 (5)   Lurking house-trespass or house-        455   Section is included as a sub-section in BNS
+          breaking after preparation for hurt,          sans heading.
+          assault or wrongful restraint.
+331 (6)   Lurking house-trespass or house-        458   IPC section is included as a sub-section in
+          breaking by night after preparation for       BNS sans heading. “by night” is replaced by
+          hurt, assault, or wrongful restraint.         “after sunset and before sunrise”.
+331 (7)   Grievous hurt caused whilst            459    IPC section is included as a sub-section in
+          committing lurking house-trespass or          BNS sans heading.
+          house-breaking.
+
+
+
+
+                                                         © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+331 (8)   All persons jointly concerned in        460    IPC section is included as a sub-section in
+          lurking house-trespass or house-               BNS sans heading. “by night” is replaced by
+          breaking by night punishable where             “after sunset and before sunrise”.
+          death or grievous hurt caused by one
+          of them.
+332 (a)   House-trespass in order to commit       449    IPC section is included as a sub-section in
+          offence punishable with death.                 BNS.
+332 (b)   House-trespass in order to commit    450       IPC section is included as a sub-section sans
+          offence punishable with imprisonment           heading.
+          for life.
+332 (c)   House-trespass in order to commit    451       IPC section is included as a sub-section sans
+          offence punishable with                        heading.
+          imprisonment.
+333       House-trespass after preparation for 452       No change.
+          hurt, assault or wrongful restraint.
+334 (1)   Dishonestly breaking open receptacle 461       IPC section is included as a sub-section in
+          containing property.                           BNS.
+334 (2)   Punishment for same offence when     462       IPC section is included as a sub-section in
+          committed by person entrusted with             BNS sans heading.
+          custody.
+335       Making a false document.             464       Heading changed and first, secondly, thirdly
+                                                         replaced with (A), (B), (C).
+336 (1)   Forgery.                                463    Section is included as a sub-section in BNS.
+                                                         No other change.
+336 (2)   Forgery punishment.                     465    Section is included as a sub-section in BNS
+                                                         sans heading. No other Change.
+336 (3)   Forgery for purpose of cheating.        468    Ditto.
+336 (4)   Forgery for purpose of harming          469    Ditto.
+          reputation.
+337       Forgery of record of Court or of        466    “Court or an identity document issued by the
+          public register, etc.                          government, including a voter identity card or
+                                                         Aadhaar card,” is added, and “baptism” is
+                                                         excluded.
+338       Forgery of valuable security, will, etc. 467    No change.
+
+339       Having possession of document         474      No change.
+          described in Section 337 or
+          Section 338, knowing it to be forged
+          and intending to use it as genuine.
+340 (1)   Forged document or electronic record. 470      IPC section is included as a sub-section in
+          and using it as genuine.                       BNS. “using it as genuine” is added in the
+                                                         heading.
+340 (2)   Using as genuine a forged document      471    IPC section is included as a sub-section in
+          or electronic record.                          BNS sans heading.
+
+                                                          © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+341 (1)   Making or possessing counterfeit seal, 472         IPC section is included as a sub-section in
+          etc., with intent to commit forgery,               BNS.
+          punishable under section 338.
+341 (2)   Making or possessing counterfeit seal, 473         IPC section is included as a sub-section in
+          etc., with intent to commit forgery                BNS sans heading.
+          punishable otherwise.
+341 (3)   Possesses any seal, plate or other     New         “Whoever possesses any seal, plate or other
+          instrument knowing the same to be      sub-        instrument knowing the same to be
+                                                 section     counterfeit, shall be punished with
+          counterfeit.
+                                                             imprisonment of either description for a term
+                                                             which may extend to three years, and shall
+                                                             also be liable to fine”.
+341 (4)   Fraudulently or dishonestly uses as       New      “Whoever fraudulently or dishonestly uses as
+          genuine any seal, plate or other         sub-      genuine any seal, plate or other instrument
+          instrument knowing or having reason      section   knowing or having reason to believe the same
+          to believe the same to be counterfeit.             to be counterfeit, shall be punished in the
+                                                             same manner as if he had made or
+                                                             counterfeited such seal, plate or other
+                                                             instrument”.
+342 (1)   Counterfeiting device or mark used       475       IPC section is included as a sub-section in
+          for authenticating documents                       BNS.
+          described in section 338, or
+          possessing counterfeit marked
+          material.
+342 (2)   Counterfeiting device or mark used       476       IPC section is included as a sub-section in
+          for authenticating documents                       BNS sans heading.
+          described in section 338, or
+          possessing counterfeit marked
+          material.
+343       Fraudulent cancellation, destruction,    477       No change.
+          etc. of will, authority to adopt, or
+          valuable security.
+344       Falsification of accounts.               477A      No change.
+
+345 (1)   Property mark.                           479       IPC section is included as a sub-section in
+                                                             BNS.
+345 (2)   Using a false property mark.             481       IPC section is included as a sub-section in
+                                                             BNS sans heading.
+345 (3)   Punishment for using a false property 482          Ditto.
+          mark.
+346       Tampering with property mark with     489          No change.
+          intent to cause injury.
+347 (1)   Counterfeiting a property mark.       483          IPC section is included as a sub-section in
+                                                             BNS.
+347 (2)   Counterfeiting a mark used by a          484       IPC Section is included as a sub-section in
+          public servant.                                    BNS sans heading.
+                                                              © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+348        Making or possession of any           485   No change.
+           instrument for counterfeiting a
+           property mark.
+349        Selling goods marked with counterfeit 486   No change.
+           property mark.
+350 (1)    Making a false mark upon any          487   IPC section is included as a sub-section in
+           receptacle containing goods.                BNS.
+350 (2)    Punishment for making use of any      488   IPC section is included as a sub-section in
+           such false mark.                            BNS sans heading.
+351 (1)    Criminal intimidation.                503   IPC section is included as a sub-section in
+                                                       BNS. “by any means” is added.
+351 (2)/   Criminal intimidation punishment.     506   IPC Section is included as a sub-section in
+(3)                                                    BNS sans heading.
+351 (4)    Criminal intimidation by an           507   Ditto.
+           anonymous communication.
+352        Intentional insult with intent to     504   Words “in any manner” are added.
+           provoke breach of the peace.
+353        Statements conducing to public        505   " false information” and “including through
+           mischief.                                   electronic means” are added.
+354        Act caused by inducing person to      508    No change.
+           believe that he will be rendered an
+           object of the Divine displeasure.
+355        Misconduct in public by a drunken     510   Fine is increased from ten rupees to one
+           person.                                     thousand, or with community service is added.
+356 (1)    Defamation.                           499   IPC Section is included as a sub section.
+356 (2)    Defamation punishment.                500   IPC section is included as a sub-section in
+                                                       BNS sans heading. “or with community
+                                                       service” is added as an alternate punishment.
+356 (3)    Printing or engraving matter known to 501   IPC Section is included as a sub-section in
+           be defamatory.                              BNS sans heading.
+356 (4)    Sale of printed or engraved substance 502   Ditto.
+           containing defamatory matter.
+357        Breach of contract to attend on and   491   Fine increased from two hundred rupees to
+           supply wants of helpless person.            five thousand rupees.
+358        Repeal and Savings.                   -     This section is a new addition. The Indian
+                                                       Penal Code, 1860, was enacted by the British
+                                                       Colonisers de novo; therefore, the Repeal and
+                                                       Savings Section was not required at all. Vide
+                                                       sub-section(1) and subsequent Government of
+                                                       India notifications, the IPC will be repealed
+                                                       on 1st July 2024. However, sub-sections (2) to
+                                                       (4) stipulate savings related to the repealed
+                                                       code.
+
+                                                        © Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+© Anil Kishore Yadav, IPS, Director, CAPT Bhopal
+

@@ -1,0 +1,82 @@
+{
+ "cmp_bns_ipc": {
+  "url": "https://www.keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNS_to_IPC.pdf",
+  "final": "https://www.keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNS_to_IPC.pdf",
+  "bytes": 716640,
+  "pages": 38,
+  "sha256": "3ad875b6162deb9d6a722244c537b1ffa72ee20e025f08a32d272f2612cf9a25",
+  "text_chars": 121819
+ },
+ "cmp_bsa_iea": {
+  "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+  "final": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+  "bytes": 403032,
+  "pages": 14,
+  "sha256": "7693f293acb11ae55d8787a27093c2daa23a08e1a1f5673770ac6486b7c58c87",
+  "text_chars": 42997
+ },
+ "cmp_bnss_crpc": {
+  "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
+  "final": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
+  "bytes": 674648,
+  "pages": 38,
+  "sha256": "aa3e49147cf88141a8471a614246270ab4730cd3a4099e06de7a69792d80d33b",
+  "text_chars": 105422
+ },
+ "bns_en": {
+  "url": "https://bprd.mha.gov.in/uploads/pdf/1706692028_eeccb6a2701f4c13ac9b.pdf",
+  "final": "https://bprd.mha.gov.in/uploads/pdf/1706692028_eeccb6a2701f4c13ac9b.pdf",
+  "bytes": 1382923,
+  "pages": 102,
+  "sha256": "67c92f7869420685e6cdc29b1bdde19fff91312b10241b3ed3e1163c5399600b",
+  "text_chars": 509606
+ },
+ "bns_hi": {
+  "url": "https://bprd.mha.gov.in/uploads/pdf/H2023-45.pdf",
+  "final": "https://bprd.mha.gov.in/uploads/pdf/H2023-45.pdf",
+  "bytes": 40000000,
+  "pages": null,
+  "sha256": "50f3f5014cd9d9d08a84cee0fabbdaac5045b8c98a68b6162006e48ac1c828a6",
+  "text_chars": 0
+ },
+ "bnss_en": {
+  "url": "https://bprd.mha.gov.in/uploads/pdf/1706692115_3dc6c3da9f188c3dd856.pdf",
+  "final": "https://bprd.mha.gov.in/uploads/pdf/1706692115_3dc6c3da9f188c3dd856.pdf",
+  "bytes": 2033181,
+  "pages": 249,
+  "sha256": "5e60e2afe30d0fe7eca4f8126301146b76c86a444e690581f81eb564843517fe",
+  "text_chars": 1134833
+ },
+ "bnss_hi": {
+  "url": "https://bprd.mha.gov.in/uploads/pdf/H2023-46.pdf",
+  "final": "https://bprd.mha.gov.in/uploads/pdf/H2023-46.pdf",
+  "bytes": 40000000,
+  "pages": null,
+  "sha256": "4bbd122d2c513e958038cc3a342d35b0b9fde52adc679bc7e4688659489da949",
+  "text_chars": 0
+ },
+ "bsa_en": {
+  "url": "https://bprd.mha.gov.in/uploads/pdf/1706692128_8f492ecc039016415853.pdf",
+  "final": "https://bprd.mha.gov.in/uploads/pdf/1706692128_8f492ecc039016415853.pdf",
+  "bytes": 1218408,
+  "pages": 47,
+  "sha256": "31ee68ea57b5303bf6697b5d8cb2004b9eb9180d7e9cbcbbdbf5bccab7cda5c1",
+  "text_chars": 226238
+ },
+ "bsa_hi": {
+  "url": "https://bprd.mha.gov.in/uploads/pdf/H2023-47.pdf",
+  "final": "https://bprd.mha.gov.in/uploads/pdf/H2023-47.pdf",
+  "bytes": 17230362,
+  "pages": 61,
+  "sha256": "4c89c8d4147a26e7c3fc561023601a02e33682efc469520ff404fd2747bd23ef",
+  "text_chars": 87397
+ },
+ "cmp_bns_ipc_up": {
+  "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
+  "final": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
+  "bytes": 1093015,
+  "pages": 23,
+  "sha256": "ba55600b1835ccd6f1e3b5fe6cfae0936b4f2042ca8f0ff92549a4f5846ec43f",
+  "text_chars": 95326
+ }
+}
