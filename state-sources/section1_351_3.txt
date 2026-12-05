@@ -1,0 +1,178 @@
+         
+ 
+ Bail Ability of S.351(3) BNSS - section1.in                             
+              
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+  
+ 
+ 
+    
+ 
+          
+  
+ 
+     
+ 
+   
+ 
+     
+   
+ 
+			  
+		 
+ 
+                
+ Friday, 4 Dec 2026      
+Exclusive insights, data, and analysis for financial market experts.          
+ 
+ 
+ 
+           Home      Latest      Supreme Court      Madras High Court      Madurai Bench        Quick Recall      Arms Act      BNSS      BNS      BSA      Evidence      Drugs Act      Cr.P.C      IPC      N.I.Act      PMLA      NDPS      Corruption Laws      General      Passports Act      Pocso      MCOP      Writ        3 judge bench      Acquittal      S.C      Madras High Court        Resource      Practice & Procedure      Notes      Cr.P.C 1973      Crimes      Evidence        Articles      P.G.Rajagopal (Judge Rtd)      Ad. Ramprakash Rajagopal      Ad. Karunanithi      Ad. James Raja      Ad. M.S.Parthiban      Ad. Rajavel      Ad. Azhar Basha      Mr. Lokkeshvaran      Ad. Jegan      Ad. Sunil Nishi Kumar      Ad. Lavanya Thirumalai        Digest      Yearly        Author’s Note      Must Have      Legal Drafting        E-Booklet      Legal words        About      Master the AI Search in 4 Simple Steps — Section1      App Download      Terms      Privacy policy      Cancellation & Refund Policy      Team      Editorial Guidelines        Civil      s. 91 cpc            
+ 
+ 
+ Add Your Post 
+ 
+   
+ 
+ 
+ App 
+ 
+     
+ 
+  							                                
+ 
+      
+             
+                      must have    acquittal    further study    bail    quash    murder    author's note    circumstantial evidence    article    author' s note          
+                     
+ 
+  			    
+     
+  Font Resizer  Aa     
+ 
+      
+             
+    
+ 		        
+         Add Your Post      Latest      Read History      Acquittal      Digest      Resource           
+ Search                        Home      Latest      Supreme Court      Madras High Court      Madurai Bench        Quick Recall      Arms Act      BNSS      BNS      BSA      Evidence      Drugs Act      Cr.P.C      IPC      N.I.Act      PMLA      NDPS      Corruption Laws      General      Passports Act      Pocso      MCOP      Writ        3 judge bench      Acquittal      S.C      Madras High Court        Resource      Practice & Procedure      Notes      Articles      Digest      Author’s Note      Must Have      Legal Drafting        E-Booklet      Legal words        About      Master the AI Search in 4 Simple Steps — Section1      App Download      Terms      Privacy policy      Cancellation & Refund Policy      Team      Editorial Guidelines        Civil      s. 91 cpc         
+ Follow US 
+            section1.in is powered by Paperpage. A product of © Paperpage Internet Services. All Rights Reserved.                       Home   »  Bail Ability Of Section 351(3) Of The Bharatiya Nyaya Sanhita, 2023 (Do Colonial-Era Notifications Survive the New Criminal Procedure Code)     Bail Ability Of Section 351(3) Of The Bharatiya Nyaya Sanhita, 2023 (Do Colonial-Era Notifications Survive the New Criminal Procedure Code)  The article undertakes a doctrinal and constitutional analysis of a significant transitional issue arising out of India’s new criminal law regime, particularly the continued treatment of Section 351(3) of the Bharatiya Nyaya Sanhita, 2023 as a non-bailable offence in certain jurisdictions based on pre-constitutional executive notifications. The paper critically examines the scope of saving clauses under the Bharatiya Nagarik Suraksha Sanhita, 2023, the doctrine of repeal, and the implications for personal liberty under Article 21 of the Constitution of India.
+Author Details: Mr. S. Lokkeswaran; Assistant Public Prosecutor (CBCID), Puducherry.       
+ By  
+ Reshma Azath    
+ January 4, 2026             
+   Share   			   
+ 
+ 
+   
+   
+ 
+   
+ 
+   
+ 
+ 
+  
+ 
+   
+ 
+   
+ 
+            
+             Contents         Abstract    I. Introduction    II. Legislative Background of Section 351(3) BNS    III. Saving Clauses and the Doctrine of Statutory Continuity     A. Position under the CrPC, 1973    B. Shift under the BNSS, 2023     IV. Legal Effect of the 1970 Puducherry Notification Post-BNSS    V. Constitutional Dimensions: Article 21 and Bail Jurisprudence    VI. Need for Institutional Clarification    VII. Conclusion      Abstract   The enforcement of the Bharatiya Nyaya Sanhita, 2023 (BNS) and the Bharatiya Nagarik Suraksha Sanhita, 2023 (BNSS) marks a structural transformation of India’s criminal justice framework. While the legislative intent is reformative, transitional ambiguities have arisen regarding the continued applicability of executive notifications issued under repealed procedural regimes. This article critically examines whether Section 351(3) of the BNS—corresponding to Section 506(ii) of the Indian Penal Code—can continue to be treated as a non-bailable offence in the Union Territory of Puducherry based on a 1970 notification issued under the Code of Criminal Procedure, 1898. By analysing saving clauses, statutory repeal doctrine, and constitutional guarantees of personal liberty, the article argues that such continuation lacks  legal authority under the BNSS and requires  immediate judicial or legislative clarification.   I. Introduction   India’s  criminal law  reform, effective from 1 July 2024, replaced three foundational colonial-era statutes with new enactments aimed at improving efficiency, victim-centric justice, and constitutional compliance. However, legislative transitions of this magnitude inevitably produce interpretative gaps, particularly where  executive practices rooted in repealed  statutes continue without express statutory sanction.  One such gap concerns the classification of  offences as bailable or non-bailable  under the BNS. In Puducherry, Section 351(3) of the BNS is presently treated as a non-bailable offence, following a Home Department notification dated 11 August 1970. This article examines whether such practice is legally sustainable after the repeal of the Code of Criminal Procedure, 1973 by the BNSS.   II. Legislative Background of Section 351(3) BNS   Section 351(3) of the BNS is  pari materia  to Section 506(ii) of the Indian Penal Code, 1860, dealing with aggravated criminal intimidation. Under the First Schedule to the  Code of Criminal Procedure , 1973, Section 506(ii) IPC was categorised as a  bailable offence .  Notwithstanding this statutory classification, Puducherry historically treated the offence as non-bailable pursuant to G.O.Ms.No.68/Home(1), dated 11.08.1970. This notification was issued under Section 10 of the Criminal Law Amendment Act, 1932, read with the procedural framework of the Code of Criminal Procedure, 1898.   III. Saving Clauses and the Doctrine of Statutory Continuity    A. Position under the CrPC, 1973   Section 484(2)(b) of the Code of Criminal Procedure, 1973 expressly saved notifications issued under the Code of Criminal Procedure, 1898. By virtue of this saving clause, the 1970 notification continued to operate legally even after the repeal of the 1898 Code.   B. Shift under the BNSS, 2023   The BNSS adopts a significantly narrower saving clause. Section 531(2)(b) saves only those notifications that were issued under the  Code of Criminal Procedure, 1973 , and were in force immediately before the commencement of the BNSS.  Crucially, the BNSS makes  no reference  to notifications issued under the Code of Criminal Procedure, 1898. The legislative omission is deliberate and doctrinally significant. Once the CrPC, 1973 is repealed, notifications whose survival depended on its saving clause lose their statutory anchor.   IV. Legal Effect of the 1970 Puducherry Notification Post-BNSS   The 1970 notification owes its continued existence solely to Section 484(2)(b) of the CrPC, 1973. With the repeal of that provision, the notification stands unsupported by any saving mechanism under the BNSS.  In the absence of:   a fresh notification issued under the BNSS, or  an express saving clause extending protection to 1898-based notifications,   the continued classification of Section 351(3) BNS as non-bailable lacks legal authority. Executive practice cannot override statutory repeal, nor can historical convenience substitute legislative mandate.   V. Constitutional Dimensions: Article 21 and Bail Jurisprudence   The classification of an offence as non-bailable directly impacts personal liberty. The  Supreme Court  has consistently held that deprivation of liberty must be strictly “according to procedure established by law” under Article 21 of the Constitution.  Treating an offence as non-bailable without a valid statutory basis:   exposes arrests and remand orders to constitutional challenge, and  undermines the  principle that bail  is the rule and jail is the exception.   In transitional regimes, ambiguity must operate  in favour of liberty , not executive restraint.   VI. Need for Institutional Clarification   The present uncertainty has serious systemic consequences:   inconsistent police practice,  conflicting magisterial orders, and  erosion of procedural uniformity.   There is an urgent need for:    Judicial interpretation  by constitutional courts on the survival of pre-1898 notifications under the BNSS; or   Executive action  through issuance of a fresh, BNSS-compliant notification, if policy considerations so warrant.   Until such clarification, continuing to rely on the 1970 notification risks rendering  criminal proceedings  vulnerable to legal invalidation.   VII. Conclusion   The transition to the Bharatiya  Nagarik Suraksha Sanhita  marks a conscious legislative break from colonial procedural frameworks. Saving clauses must therefore be interpreted strictly and not expansively. The Puducherry notification dated 11.08.1970, having originated under a repealed code and lacking preservation under the BNSS, cannot govern the bailability of Section 351(3) of the BNS.  Rectifying this anomaly is essential to uphold statutory coherence, constitutional liberty, and the  rule of law in the post-reform criminal  justice system.                                                                                                     
+   TAGGED:  article 21  Bail ability  Bharatiya Nagarik Suraksha Sanhita  Bharatiya Nyaya Sanhita  criminal intimidation  lokkeshvaran  Saving Clause  section 351(3) BNSS         
+ 
+    Previous Article  
+ 
+ 					  Acquittal: Though circumstantial evidence casts doubt on the homicide committed by the accused but the same is inconclusive without any corroborative evidence and based on mere last seen together  
+ 
+   
+ 
+  Next Article    
+ 
+ 				  Section 142 N.I Act mandates the delay must first be condoned before taking cognizance till then the it does not figure as a regular matter on the court’s file till the delay is condoned  
+ 
+      
+   Leave a Comment      Leave a Reply   Cancel reply      Your email address will not be published.   Required fields are marked  *     Comment  *        Name  *       Email  *       Website        
+             Search    Search        Recent Posts    Standalone Order XXVI Rule 9 Application Not Maintainable at Appellate Stage Without Order XLI Rule 27 Plea: Madras High Court    Reinvestigation by Sessions Court directed    The court shall not prefer the police version over his testimony on oath to convict the accused (Bhagwan Dass case distinguished) further signing the information u/s 154 Cr.P.C only proves that the witness had made a statement to the police and not to the contents thereof    Supreme Court Upholds Acquittal Due to Incomplete Circumstantial Evidence    Forged Land Records: Sanction Under Section 197 CrPC Does Not Shield Official Misconduct          Recent Comments      Acquittal Upheld Due to Incomplete Circumstantial Evidence - Section1.in  on  Entire Evidence Act explained in single judgment        Acquittal Upheld Due to Incomplete Circumstantial Evidence - Section1.in  on  Acquittal: Who Pulled the Trigger? Prosecution version remains acceptable till the point of bullet entering the skull but suspicious when it travels upward while exiting the skull        Acquittal Upheld Due to Incomplete Circumstantial Evidence - Section1.in  on  Quash: Though settlement between the parties taken place after the commission of offence and since no continuing public interest Apex court quashed the case        Acquittal Upheld Due to Incomplete Circumstantial Evidence - Section1.in  on  Acquittal: Section 306/114 IPC: Unless the accused admitted the handwriting report the expert should be examined to prove the handwriting opinion report        Acquittal Upheld Due to Incomplete Circumstantial Evidence - Section1.in  on  Recording reason is necessary while issuing direction to pay the interim compensation under section 143A(1) of N.I Act                 
+            
+ 
+ 
+ 
+      Section1.in is all about the legal updates in Criminal and Corporate Laws. This website also gives opportunity to publish your (readers/users) articles subject to the condition of being edited (only if necessary) by the team of Advocates. Kindly send your articles to paperpageindia@gmail.com or WhatsApp to +919361570190.    
+ 
+ 
+ Facebook 
+    					 
+           Quick Links               Team      Terms      Cancellation & Refund Policy      Privacy policy      My Bookmarks      Founder      App Download      Master the AI Search in 4 Simple Steps — Section1      Social        Subscribe Now for Real-time Updates on the Latest Stories!        
+ 
+ 
+ 
+ 
+ 
+  Please leave this field empty        Subscribe to our newsletter to get our newest articles instantly     We don’t spam! Read our  privacy policy  for more info.                         Check your inbox or spam folder to confirm your subscription.                 ஓர்ந்துகண் ணோடாது இறைபுரிந்து யார்மாட்டும் தேர்ந்துசெய் வஃதே முறை   [  குறள்:செங்கோன்மை:541  ].      section1.in is powered by  Paperpage.  A product of © Paperpage Internet Services. All Rights Reserved.            
+ 
+       
+ 
+ 
+ 
+   
+ 
+ 
+      
+  
+ Welcome to Foxiz      Username or Email Address 
+    Password  
+ 
+           Remember me   Lost your password?   
+ 
+         
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+      
+ 
+
+ 
+ 
+ 
