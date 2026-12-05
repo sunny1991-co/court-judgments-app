@@ -51,5 +51,6 @@ assert.equal(S.amendments(real, "up", "BNS", "351").length, 2);
 const s2 = S.amendments(real, "up", "BNS", "351(2)"); assert.equal(s2.length, 1); assert.ok(!s2[0].disputed && s2[0].date === "1989-07-31");
 const s3 = S.amendments(real, "up", "BNS", "351(3)"); assert.equal(s3.length, 1); assert.equal(s3[0].disputed, true);
 assert.equal(S.amendments(real, "mp", "BNS", "351").length, 0);
+const dl = S.amendments(real, "dl", "BNS", "351(2)"); assert.equal(dl.length, 1); assert.equal(dl[0].info, true, "Delhi is a note, not an amendment");
 for (const a of real.amendments) assert.ok(a.url && a.notification && /^\d{4}-\d\d-\d\d$/.test(a.date) && a.verified === true, JSON.stringify(a));
 console.log("saar ok:", puns.length, "punishments,", fail.length, "fall back to English");
