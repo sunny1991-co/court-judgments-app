@@ -224,45 +224,6 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
-        /** Gemini API only (the user's own key, entered in this app). */
-        @JavascriptInterface
-        public void aiPost(String id, String url, String key, String body) {
-            new Thread(() -> {
-                JSONObject o = new JSONObject();
-                try {
-                    // only these AI hosts; the user's own key goes to the host it belongs to
-                    boolean gemini = url != null && url.startsWith("https://generativelanguage.googleapis.com/");
-                    boolean open = url != null && (url.startsWith("https://api.groq.com/openai/v1/") || url.startsWith("https://openrouter.ai/api/v1/"));
-                    if (!gemini && !open) throw new SecurityException("not allowed");
-                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                    c.setConnectTimeout(20000);
-                    c.setReadTimeout(240000);
-                    c.setRequestProperty("Content-Type", "application/json");
-                    if (gemini) c.setRequestProperty("x-goog-api-key", key == null ? "" : key);
-                    else c.setRequestProperty("Authorization", "Bearer " + (key == null ? "" : key));
-                    if (body != null && !body.isEmpty()) {
-                        c.setRequestMethod("POST");
-                        c.setDoOutput(true);
-                        try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes(StandardCharsets.UTF_8)); }
-                    }
-                    int code = c.getResponseCode();
-                    InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-                    if (in != null) {
-                        byte[] buf = new byte[16384];
-                        int n;
-                        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-                        in.close();
-                    }
-                    o.put("status", code);
-                    o.put("text", new String(bo.toByteArray(), StandardCharsets.UTF_8));
-                } catch (Exception e) {
-                    try { o.put("status", 0); o.put("text", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
-                }
-                cb(id, o);
-            }).start();
-        }
-
         /** A judgment PDF (allowed dataset hosts only) as base64, max 20 MB. */
         @JavascriptInterface
         public void fetchPdf(String id, String url) {

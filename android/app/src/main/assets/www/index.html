@@ -31,7 +31,7 @@
     <a class="tile" href="#kanoon"><span>📚</span><b>कानून की लाइब्रेरी</b></a>
     <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>राज्य के कानून</b></a>
     <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>कानूनी अपडेट</b></a>
-    <a class="tile" href="#draft"><span>✍️</span><b>AI ड्राफ्ट बनाएं</b></a>
+    <a class="tile" href="#draft"><span>✍️</span><b>ड्राफ्ट</b></a>
     <a class="tile" href="#anuvad"><span>⇄</span><b>अनुवाद</b></a>
     <a class="tile" href="#pdf"><span>📑</span><b>PDF टूल्स</b></a>
   </div>
@@ -63,16 +63,14 @@
   <section id="search-recent" class="panel" hidden></section>
 </template>
 <template id="tpl-settings">
-  <section class="panel"><h1>सेटिंग / Settings</h1>
-    <label for="pref-theme">स्क्रीन की थीम</label><select id="pref-theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">फोन के अनुसार</option></select>
+  <section class="panel"><h1>सेटिंग</h1>
+    <label for="pref-theme">स्क्रीन की थीम</label><select id="pref-theme"><option value="dark">गहरी</option><option value="light">हल्की</option><option value="system">फोन के अनुसार</option></select>
     <label for="pref-size">अक्षरों का आकार</label><select id="pref-size"><option value="normal">सामान्य</option><option value="large">बड़े अक्षर</option></select>
     <label for="pref-state">पसंदीदा FIR राज्य</label><select id="pref-state"><option value="">कोई नहीं</option><option value="dl">दिल्ली</option><option value="mp">मध्य प्रदेश</option><option value="up">उत्तर प्रदेश</option><option value="rj">राजस्थान</option></select>
     
     <label class="pref-check"><input type="checkbox" id="pref-history"> हाल में देखी धाराएँ केवल इस फोन पर रखें</label>
-    <button class="btn wide" id="clear-history">धारा हिस्ट्री हटाएँ</button><p id="pref-status" role="status" class="hint"></p>
-    <a href="#draft" class="btn wide fir-action">AI ड्राफ्ट व भाषा विकल्प →</a>
-    <button class="btn wide" id="ai-key">🔑 AI चुनें / key बदलें (Gemini · Groq · OpenRouter)</button><p class="hint" id="ai-prov"></p>
-    <p class="hint">AI को भेजी सामग्री उस AI कंपनी के पास जाती है।</p>
+    <button class="btn wide" id="clear-history">धारा खोज का इतिहास हटाएँ</button><p id="pref-status" role="status" class="hint"></p>
+    <p class="hint">🔒 पेड सदस्यता अभी उपलब्ध नहीं है।</p>
   </section>
 </template>
 
@@ -94,7 +92,7 @@
 <template id="tpl-sc">
   <div class="seg"><a href="#sc" class="on">🏛️ Supreme Court</a><a href="#hc" class="">⚖️ High Court</a></div>
   <section class="panel">
-    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से फैसले खोजें (आधिकारिक)</a><div class="modes"><button data-mode="name" class="on">🔍 Naam / vishay</button><button data-mode="date">📅 Tareekh</button><button data-mode="cnr">🆔 CNR</button></div>
+    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से फैसले खोजें (आधिकारिक)</a><div class="modes"><button data-mode="name" class="on">🔍 नाम / विषय</button><button data-mode="date">📅 तारीख</button><button data-mode="cnr">🆔 CNR</button></div>
     <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)" autocomplete="off">
     <div class="row" data-show="name">
       <select id="from" aria-label="Se saal"></select>
@@ -111,7 +109,7 @@
 <template id="tpl-hc">
   <div class="seg"><a href="#sc" class="">🏛️ Supreme Court</a><a href="#hc" class="on">⚖️ High Court</a></div>
   <section class="panel">
-    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से फैसले खोजें (आधिकारिक)</a><div class="modes"><button data-mode="name" class="on">🔍 Naam / vishay</button><button data-mode="date">📅 Tareekh</button><button data-mode="cnr">🆔 CNR</button></div>
+    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से फैसले खोजें (आधिकारिक)</a><div class="modes"><button data-mode="name" class="on">🔍 नाम / विषय</button><button data-mode="date">📅 तारीख</button><button data-mode="cnr">🆔 CNR</button></div>
     <select id="court" aria-label="High Court"></select>
     <select id="year" aria-label="Saal" data-show="name"></select>
     <div class="row dates" data-show="date" hidden><label>Se<input id="d1" type="date"></label><label>Tak<input id="d2" type="date"></label></div>

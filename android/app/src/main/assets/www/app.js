@@ -521,68 +521,9 @@ async function fillMachine(root){
   if(!els.length||typeof Tr==="undefined"||!Tr.available()||!(await Tr.ready()))return;
   for(const el of els){if(!el.isConnected||!el.dataset.mt)continue;try{const hi=await machineHindi(el.dataset.mt);if(el.isConnected){el.textContent=hi;el.title="मशीन अनुवाद";el.classList.add("mt");}}catch(_){return;}}
 }
-// --- AI with the advocate's own free key (Gemini / Groq / OpenRouter): grounded ONLY in the bundled official text ---
-const aiCtx=new Map();
-function aiCtxPut(o){if(aiCtx.size>400)aiCtx.clear();const id="c"+aiCtx.size+"_"+Date.now().toString(36);aiCtx.set(id,o);return id;}
-function aiShow(box,text,warn){
-  box.innerHTML=`<div class="aiout">${MD.render(text)}</div>${warn.map(w=>`<p class="hint">${esc(w)}</p>`).join("")}<p class="hint">🤖 AI जवाब (${esc(AI.label())}) — मूल से मिलान करें।</p>`;
-}
-const AI_RULES=`Strict rules:
-- Use ONLY the official text and the schedule given below. Do not use outside knowledge of other laws.
-- Never cite or name any court judgment or case.
-- Never mention any section number that does not appear in the text given.
-- Never state a punishment, cognizability, bail or court that is not in the given schedule / rule report.
-- If something is not in the given text, write "मूल पाठ में नहीं".
-- Write in simple Hindi (Devanagari). Keep legal terms with the English term in brackets.`;
-function aiNeedKey(then){if(typeof AI==="undefined")return true;if(!AI.hasKey()){AI.keyScreen(()=>{AI.close();then();});return true;}return false;}
-async function aiExplain(b){
-  const box=b.nextElementSibling,c=aiCtx.get(b.dataset.aiExplain);if(!c)return;
-  if(aiNeedKey(()=>aiExplain(b)))return;
-  const sch=c.sch.filter(e=>!e.heading).map(e=>`${e.section}: ${e.offence} | punishment: ${e.punishment} | ${e.cog==="yes"?"cognizable":e.cog==="non"?"non-cognizable":e.cog} | ${e.bail==="yes"?"bailable":e.bail==="non"?"non-bailable":e.bail} | court: ${e.court}`).join("\n");
-  const st=pref("firState",""),hits=st&&stateData?Saar.amendments(stateData,st,c.law,c.no):[];
-  const sent=`LAW: ${c.law} section ${c.no}\nTITLE: ${c.title||""}\nOFFICIAL TEXT (Gazette):\n${String(c.text||"").slice(0,6000)}\n\nBNSS FIRST SCHEDULE (official):\n${sch||"(not in schedule)"}${hits.length?"\n\nVERIFIED STATE NOTE ("+Saar.STATES[st]+"):\n"+hits.map(h=>h.section+": "+h.hi).join("\n"):""}`;
-  const ask=`${sent}\n\nइन शीर्षकों में, 250 शब्दों के अंदर लिखो:\n**सरल अर्थ**\n**अपराध के आवश्यक तत्व** (अभियोजन को क्या साबित करना होगा — बिंदुवार, केवल पाठ से)\n**सजा व वर्गीकरण** (केवल ऊपर की अनुसूची / राज्य नोट से)\n**ध्यान देने योग्य बातें** (पाठ के अपवाद / स्पष्टीकरण; न हों तो "मूल पाठ में नहीं")`;
-  const ck="aiex:"+AI.provName()+":"+mtKey(ask),cached=pref(ck,"");
-  if(cached){try{const o=JSON.parse(cached);aiShow(box,o.t,AI.checks(o.t,sent));return;}catch(_){}}
-  b.disabled=true;box.textContent="⏳ AI व्याख्या बन रही है… (10-40 सेकंड)";
-  try{const t=await AI.generate([{text:ask}],"You explain Indian criminal law provisions to advocates.\n"+AI_RULES);
-    putPref(ck,JSON.stringify({t:t.slice(0,8000)}));if(box.isConnected)aiShow(box,t,AI.checks(t,sent));}
-  catch(e){if(box.isConnected)box.textContent="⚠️ "+((e&&e.message)||"AI से जवाब नहीं आया");}
-  finally{if(b.isConnected)b.disabled=false;}
-}
-function aiFactsForm(b){
-  const box=b.nextElementSibling;if(box.querySelector("#ai-facts"))return;
-  box.innerHTML=`<label for="ai-facts">FIR / शिकायत के तथ्य (अपने शब्दों में)</label><textarea id="ai-facts" class="search" rows="6" maxlength="3000" placeholder="क्या हुआ, कब, कैसे — नाम, पता, मोबाइल नंबर हटाकर लिखें"></textarea>
-    <p class="hint">तथ्य और ऊपर की धाराओं का सरकारी पाठ ${esc(typeof AI!=="undefined"?AI.provName():"AI")} को भेजा जाएगा। तथ्य इस फोन में सेव नहीं होते।</p>
-    <label class="pref-check"><input type="checkbox" id="ai-facts-ok"> सामग्री AI को भेजने की अनुमति</label>
-    <button class="btn primary wide" id="ai-facts-go">🤖 तथ्यों का धाराओं से मिलान</button><div class="hint" aria-live="polite" id="ai-facts-out"></div>`;
-  box.querySelector("#ai-facts-go").onclick=()=>aiFacts(b);
-}
-async function aiFacts(b){
-  const box=b.nextElementSibling,c=aiCtx.get(b.dataset.aiFacts),out=box.querySelector("#ai-facts-out"),go=box.querySelector("#ai-facts-go");
-  const facts=box.querySelector("#ai-facts").value.trim();
-  if(facts.length<30){out.textContent="कम से कम 2-3 वाक्य में तथ्य लिखें।";return;}
-  if(!box.querySelector("#ai-facts-ok").checked){out.textContent="AI को भेजने से पहले अनुमति चुनें।";return;}
-  if(aiNeedKey(()=>aiFacts(b)))return;
-  let budget=8000;
-  const secs=c.sources.map(s=>{
-    if(s.summary){const t=`${s.law} ${s.no} (special law, summary only — full text not available): ${s.summary.join(" | ")}`;budget-=t.length;return t;}
-    const sch=(s.schedule||[]).filter(e=>!e.heading).map(e=>`${e.section}: ${e.offence} | punishment: ${e.punishment}`).join("\n");
-    const room=Math.max(600,Math.min(3000,budget));const t=`${s.mapped?s.law+" "+s.no+" → ":""}${s.newLaw} ${s.newNo}\nOFFICIAL TEXT:\n${String(s.text||"").slice(0,room)}${sch?"\nSCHEDULE:\n"+sch:""}`;budget-=t.length;return t;}).join("\n\n---\n\n");
-  const sent=`SECTIONS (official text):\n${secs}\n\nRULE REPORT (already decided by the app's rules — do not change):\n${c.report}`;
-  const ask=`${sent}\n\nFACTS WRITTEN BY THE ADVOCATE:\n"""${facts}"""\n\nहर धारा के लिए लिखो:\n### धारा (नंबर)\n- पाठ के हर आवश्यक तत्व पर: **तथ्यों में है** (तथ्यों के वही शब्द उद्धरण में दो) / **तथ्यों में नहीं** / **अस्पष्ट**\nफिर अंत में:\n### कमजोर कड़ियाँ\nकेवल वे तत्व जो तथ्यों में नहीं / अस्पष्ट हैं (बचाव पक्ष के लिए)।\n### और जानकारी जो चाहिए\nअंतिम पंक्ति: "यह AI सहायता है, वकील की कानूनी राय नहीं।"`;
-  go.disabled=true;out.textContent="⏳ AI मिलान कर रहा है… (20-60 सेकंड)";
-  try{const t=await AI.generate([{text:ask}],"You help an Indian advocate check whether written FIR facts contain the ingredients of each listed section.\n"+AI_RULES+"\n- Use ONLY the facts written by the advocate. Never add, assume or improve facts.\n- Do not decide cognizability, bail, court or punishment; they are in the rule report.");
-    if(out.isConnected)aiShow(out,t,AI.checks(t,sent));}
-  catch(e){if(out.isConnected)out.textContent="⚠️ "+((e&&e.message)||"AI से जवाब नहीं आया");}
-  finally{if(go.isConnected)go.disabled=false;}
-}
 function attachHindi(out){
   if(!out.dataset.saar){out.dataset.saar="1";out.addEventListener("change",e=>{if(!e.target.matches(".state-pick"))return;putPref("firState",e.target.value);refreshStateBoxes(out);});}
   loadStateData().then(()=>{if(out.isConnected)refreshStateBoxes(out);});
-  out.querySelectorAll("[data-ai-explain]").forEach(b=>b.onclick=()=>aiExplain(b));
-  // facts-with-AI is a premium feature (owner's decision); aiFactsForm() stays ready for when premium is built
-  out.querySelectorAll("[data-premium]").forEach(b=>b.onclick=()=>{b.nextElementSibling.innerHTML="⭐ <b>यह सुविधा प्रीमियम सदस्यता के लिए है।</b> ऊपर की संयुक्त रिपोर्ट और हर धारा की AI व्याख्या मुफ्त हैं।";});
   out.querySelectorAll("[data-full-hi]").forEach(b=>b.onclick=async()=>{
     const box=b.nextElementSibling;
     if(typeof Tr==="undefined"||!Tr.available()){box.textContent="यह सुविधा Android ऐप में है (फोन पर ऑफ़लाइन अनुवाद)।";return;}
@@ -618,8 +559,8 @@ function sectionCard(law, s, why, requested=s.no) {
     ${old}
     ${stateBoxHtml(law,requested)}
     <button class="btn wide" data-full-hi="${esc((s.title?s.title+"\n":"")+(s.text||""))}">📄 पूरी धारा हिंदी में (ऑफ़लाइन)</button><div class="hint" aria-live="polite"></div>
-    <button class="btn wide" data-ai-explain="${aiCtxPut({law,no:requested,title:s.title,text:s.text,sch})}">🤖 AI व्याख्या (अपनी मुफ्त key)</button><div class="hint" aria-live="polite"></div>
-    <div class="section-actions"><button class="btn" data-section-action="judgment" data-law-id="${esc(law)}" data-no="${esc(s.no)}" data-title="${esc(s.title || "")}">कोर्ट पोर्टल पर फैसले खोजें ↗</button><button class="btn" data-section-action="draft" data-law-id="${esc(law)}" data-no="${esc(s.no)}">ड्राफ्ट बनाएं</button><a class="btn fir-action" href="https://indiacode.gov.in/">आधिकारिक कानून ↗</a></div>
+    <p class="hint">🔒 AI व्याख्या · पेड सदस्यता अभी उपलब्ध नहीं है।</p>
+    <div class="section-actions"><button class="btn" data-section-action="judgment" data-law-id="${esc(law)}" data-no="${esc(s.no)}" data-title="${esc(s.title || "")}">कोर्ट पोर्टल पर फैसले खोजें ↗</button><button class="btn" data-section-action="draft" data-law-id="${esc(law)}" data-no="${esc(s.no)}">ड्राफ्ट 🔒</button><a class="btn fir-action" href="https://indiacode.gov.in/">आधिकारिक कानून ↗</a></div>
     <details><summary class="hint">📜 मूल धारा और अनुसूची (अंग्रेजी)</summary><div class="lawtext">${esc(s.title)}<br>${esc(s.text).replace(/\n/g, "<br>")}</div>${sch.map(e=>`<p>${esc(e.section)} — ${esc(e.offence)} · ${esc(e.punishment)} · ${esc(e.court)}</p>`).join("")}</details>
     </details>
   </article>`;
@@ -680,7 +621,7 @@ async function showCaseAnalysis() {
         ${rep.out.map(o => `<p><b>${esc(o.title)}</b><br>${esc(o.text)}<br><small>${esc(o.basis)}</small></p>`).join("")}
         ${rep.notes.map(n => `<p>${esc(n)}</p>`).join("")}</details>` : ""}
       ${sectionDetails}
-      ${sources.length ? '<button class="btn wide" data-premium>AI विश्लेषण ⭐</button><div class="hint" aria-live="polite"></div>' : ""}
+      ${sources.length ? '<p class="hint">🔒 AI विश्लेषण · पेड सदस्यता अभी उपलब्ध नहीं है।</p>' : ""}
     </article>`;
     attachHindi(out);stat.textContent="";
     }finally{if(out.isConnected&&id===token)go.disabled=false;}
@@ -817,7 +758,6 @@ function showSettings() {
   const history=$("#pref-history");history.checked=pref("history","off")==="on";
   history.onchange=()=>{putPref("history",history.checked?"on":"off");if(!history.checked)putPref("recent","[]");};
   $("#clear-history").onclick=()=>{putPref("recent","[]");$("#pref-status").textContent="हिस्ट्री हटाई गई";};
-  const aiBtn=$("#ai-key");if(aiBtn){const show=()=>{$("#ai-prov").textContent=typeof AI!=="undefined"&&AI.hasKey()?"अभी: "+AI.provName():"अभी कोई AI key नहीं";};show();aiBtn.onclick=()=>{if(typeof AI==="undefined")return;AI.keyScreen(()=>{AI.close();show();$("#pref-status").textContent="AI key सेव हुई";});};}
 }
 function showHome() {
   $("#view").innerHTML = $("#tpl-home").innerHTML;
