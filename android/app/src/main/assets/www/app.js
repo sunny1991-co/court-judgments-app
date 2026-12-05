@@ -264,6 +264,8 @@ async function showSC() {
   };
   $("#go").onclick = run;
   $("#q").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+  const handed = sessionStorage.getItem("scQuery");
+  if (handed) { sessionStorage.removeItem("scQuery"); $("#q").value = handed; run(); }
 }
 
 // --- High Courts ---
@@ -391,16 +393,65 @@ const FIR_LINKS = [
 function linkList(list) {
   return list.map(([t, u, n]) => `<a class="btn wide" style="text-align:left;text-decoration:none" href="${esc(u)}">${esc(t)} ↗${n ? `<br><small class="hint">${esc(n)}</small>` : ""}</a>`).join("");
 }
+const STATE_NAME = { central: "Kendra", up: "Uttar Pradesh", mp: "Madhya Pradesh", rj: "Rajasthan", dl: "Delhi" };
+let acts = null;  // in-app act list (approved data from the phone collector), null = not published yet
+async function loadActs() {
+  if (acts) return acts;
+  const d = await getJSON("acts.json");
+  const cols = d.cols;
+  acts = d.rows.map(r => { const a = {}; cols.forEach((c, i) => { a[c] = r[i]; }); a.text = norm([a.title, a.no, a.year, STATE_NAME[a.state]].join(" ")); return a; });
+  acts.updated = d.updated || "";
+  return acts;
+}
+// Judgment search words for an act: drop "The", "(...)", the year and a trailing "Act".
+function faisleQuery(t) {
+  return String(t).replace(/\([^)]*\)/g, " ").replace(/^\s*the\s+/i, "").replace(/,?\s*\d{4}\s*$/, "").replace(/\s+act\s*$/i, "").replace(/\s+/g, " ").trim();
+}
+function actCard(a) {
+  const btn = (u, t) => u ? `<a class="btn" style="text-decoration:none" href="${esc(u)}">${t}</a>` : "";
+  const amend = (a.amend || []).length ? `<details><summary class="hint">✏️ Sanshodhan / adhisuchna (${a.amend.length})</summary>${a.amend.map(([t, u]) => `<div><a href="${esc(u)}">${esc(t)} ↗</a></div>`).join("")}</details>` : "";
+  return `<article class="card"><b>${esc(a.title)}</b>
+    <div class="hint">${esc(STATE_NAME[a.state] || a.state)}${a.no ? " · Adhiniyam sankhya " + esc(a.no) : ""}${a.date ? " · " + esc(a.date) : ""}</div>
+    ${amend}
+    <div class="actions">${btn(a.pdf_en, "📄 PDF")}${btn(a.pdf_hi, "📄 हिन्दी")}${btn(a.url, "🔗 India Code")}
+    <button class="btn" data-faisle="${esc(faisleQuery(a.title))}">⚖️ Is kanoon par faisle</button></div></article>`;
+}
 function showKanoon() {
   $("#view").innerHTML = $("#tpl-kanoon").innerHTML;
   $("#klinks").innerHTML = "<b>Seedhe kholo</b>" + linkList(ACT_LINKS);
-  const go = () => {
-    const q = [$("#kq").value.trim(), $("#kstate").value].filter(Boolean).join(" ");
+  const icSearch = () => {
+    const st = $("#kstate").value;
+    const q = [$("#kq").value.trim(), st && st !== "central" ? STATE_NAME[st] : ""].filter(Boolean).join(" ");
     if (!q) { $("#kq").focus(); return; }
     location.href = IC + "simple-search?query=" + encodeURIComponent(q);
   };
-  $("#kgo").onclick = go;
-  $("#kq").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  $("#kgo").onclick = icSearch;
+  const box = $("#kresults");
+  box.addEventListener("click", e => {
+    const b = e.target.closest("[data-faisle]");
+    if (b) { sessionStorage.setItem("scQuery", b.dataset.faisle); location.hash = "#sc"; }
+  });
+  loadActs().then(list => {
+    $("#kfind").hidden = false;
+    $("#kstatus").textContent = `📜 App mein ${list.length.toLocaleString("en-IN")} adhiniyam (India Code se, jaanch ke baad)${list.updated ? " · " + list.updated : ""}. Na mile to 🌐 India Code par dhoondho.`;
+    const find = () => {
+      const q = $("#kq").value.trim(), st = $("#kstate").value, ok = q ? matcher(q) : () => true;
+      const hits = list.filter(a => (!st || a.state === st) && ok(a)).slice(0, 200);
+      box.innerHTML = hits.length ? hits.map(actCard).join("") : `<section class="panel"><p class="hint">App mein nahi mila — 🌐 India Code par dhoondho.</p></section>`;
+    };
+    $("#kfind").onclick = find;
+    $("#kq").addEventListener("keydown", e => { if (e.key === "Enter") find(); });
+    $("#kstate").onchange = () => { if ($("#kq").value.trim()) find(); };
+  }).catch(() => {
+    $("#kq").addEventListener("keydown", e => { if (e.key === "Enter") icSearch(); });
+  });
+  getJSON("acts_changes.json").then(d => {
+    const ch = (d.changes || []).slice(0, 25);
+    if (!ch.length) return;
+    const lab = { new: "🆕 Naya", amend: "✏️ Sanshodhan", changed: "🔄 Badla", removed: "❌ Hata" };
+    const sec = $("#kchanges"); sec.hidden = false;
+    sec.innerHTML = "<b>🆕 Naye badlaav</b>" + ch.map(c => `<div class="hint">${lab[c.type] || ""} · ${esc(STATE_NAME[c.state] || "")} · ${esc(c.seen)}<br><a href="${esc(c.url)}">${esc(c.title)} ↗</a></div>`).join("");
+  }).catch(() => {});
 }
 function showFIR() {
   $("#view").innerHTML = $("#tpl-fir").innerHTML;

@@ -7,7 +7,8 @@ can be written against the real pages. Public pages only: no login, no captcha, 
 contents (FIR portals are only checked for "does the page open").
 
 Usage:  python collector/kanoon_collect.py samples      (needs the GitHub token, see install)
-        python collector/kanoon_collect.py samples --dry-run   (only prints, sends nothing)
+        python collector/kanoon_collect.py acts         (act lists: Kendra, UP, MP, Rajasthan, Delhi)
+        add --dry-run to only print and send nothing
 """
 from __future__ import annotations
 
@@ -22,6 +23,9 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import indiacode as ic  # noqa: E402
 
 REPO = "sunny1991-co/court-judgments-app"
 BRANCH = "collector-data"
@@ -142,8 +146,101 @@ def samples(dry=False):
     print(f"Bhej diya: {ok}/{len(SOURCES)} sources khule. GitHub branch: {BRANCH}/samples/{day}/")
 
 
+COLS = ["id", "state", "no", "year", "date", "title", "pdf_en", "pdf_hi", "url", "amend"]
+MAX_ACT_PAGES = 150   # act pages opened per run (new/changed first, then the oldest checked)
+MAX_LIST_PAGES = 60   # 100 acts per listing page
+SHRINK_GUARD = 0.7    # a state whose list shrinks below 70% of the last run is not sent
+
+
+def get_file(path, tok):
+    s, cur = gh("GET", f"/contents/{path}?ref={BRANCH}", tok=tok)
+    if s != 200 or not isinstance(cur, dict) or not cur.get("content"):
+        return None
+    try:
+        return json.loads(base64.b64decode(cur["content"]))
+    except ValueError:
+        return None
+
+
+def page(url):
+    time.sleep(1)  # be gentle with the government server
+    r = fetch(url)
+    return r["body"].decode("utf-8", "replace") if 200 <= r["status"] < 400 else ""
+
+
+def list_state(key, handles):
+    """First collection handle that really is this state's list → all its rows (paged)."""
+    for hid in handles[:6]:
+        first = page(ic.browse_url(hid))
+        if not first or not ic.collection_matches(first, key):
+            continue
+        rows = ic.parse_browse(first)
+        if not rows:
+            continue
+        ids = {r["id"] for r in rows}
+        for off in range(100, 100 * MAX_LIST_PAGES, 100):
+            more = [r for r in ic.parse_browse(page(ic.browse_url(hid, off))) if r["id"] not in ids]
+            if not more:
+                break
+            rows += more
+            ids |= {r["id"] for r in more}
+        return hid, rows
+    return None, []
+
+
+def acts(dry=False):
+    today = datetime.now(IST).strftime("%Y-%m-%d")
+    tok = None if dry else token()
+    if not dry:
+        ensure_branch(tok)
+    found = ic.discover([page(ic.BASE), page(ic.BASE + "state-acts-ordinances")])
+    checked = (get_file("acts/checked.json", tok) if tok else None) or {}
+    report = {"collected_at_ist": datetime.now(IST).isoformat(timespec="seconds"), "states": {}, "handles_found": found}
+    budget = MAX_ACT_PAGES
+    for key in ic.STATES:
+        hid, rows = list_state(key, found[key])
+        prev = (get_file(f"acts/{key}.json", tok) if tok else None) or {"rows": []}
+        old = {r[0]: dict(zip(COLS, r)) for r in prev.get("rows", [])}
+        out = []
+        for x in rows:
+            o = old.get(x["id"], {})
+            out.append({"id": x["id"], "state": key, "no": x["no"], "year": ic.year_of(x["title"], x["date"]), "date": x["date"],
+                        "title": x["title"], "pdf_en": o.get("pdf_en", ""), "pdf_hi": o.get("pdf_hi", ""), "url": x["url"],
+                        "amend": o.get("amend", []), "_new": not o or o.get("title") != x["title"] or o.get("date") != x["date"]})
+        # open act pages: new/changed first, then the ones checked longest ago
+        order = sorted(out, key=lambda a: (not a["_new"], checked.get(a["id"], "")))
+        for a in order:
+            if budget <= 0:
+                break
+            if not a["_new"] and checked.get(a["id"]) == today:
+                continue
+            info = ic.parse_act(page(a["url"]), a["url"])
+            if info["pdf_en"] or info["pdf_hi"] or info["amend"]:
+                a.update(info)
+            checked[a["id"]] = today
+            budget -= 1
+        st = {"collection": hid, "acts": len(out), "before": len(old),
+              "new_or_changed": sum(1 for a in out if a["_new"] and old), "with_pdf": sum(1 for a in out if a["pdf_en"] or a["pdf_hi"])}
+        if not out:
+            st["state"] = "NOT_FOUND"
+        elif old and len(out) < SHRINK_GUARD * len(old):
+            st["state"] = "SHRINK_GUARD_NOT_SENT"
+        else:
+            st["state"] = "OK"
+            data = {"cols": COLS, "rows": [[a[c] for c in COLS] for a in out], "collected": today}
+            if not dry:
+                put_file(f"acts/{key}.json", json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode(), f"acts {today}: {key} {len(out)}", tok)
+        report["states"][key] = st
+        print(f"{ic.STATE_NAME[key]}: {st['state']} · {len(out)} adhiniyam · PDF {st['with_pdf']}", flush=True)
+    if not dry:
+        put_file("acts/checked.json", json.dumps(checked).encode(), f"acts {today}: checked", tok)
+        put_file("acts/report.json", json.dumps(report, ensure_ascii=False, indent=1).encode(), f"acts {today}: report", tok)
+    print("Ho gaya. GitHub branch:", BRANCH, "/acts/")
+    return report
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if not args or args[0] != "samples":
+    if not args or args[0] not in ("samples", "acts"):
         print(__doc__); sys.exit(1)
-    samples(dry="--dry-run" in args)
+    (samples if args[0] == "samples" else acts)(dry="--dry-run" in args)
