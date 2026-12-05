@@ -46,3 +46,37 @@ const parts = Tr.pieces("a\n\n" + "Sentence one. ".repeat(200));
 assert.ok(parts.filter(x => x.text).every(x => x.text.length <= 1500));
 assert.ok(parts.some(x => x.keep === "\n\n"));
 console.log("Translate regression PASS");
+
+// ---- translate(): a sentence whose numbers come back wrong is retried alone; if still wrong its original is shown beside it ----
+(async () => {
+  const replies = {
+    "Accused was arrested on 05.01.2025. FIR number 959 was registered under Section 376 IPC.": "अभियुक्त को 5.1.2025 को गिरफ्तार किया गया। प्राथमिकी संख्या 9 95 धारा 3 76 के अंतर्गत दर्ज की गई।",
+    "Accused was arrested on 05.01.2025.": "अभियुक्त को 5.1.2025 को गिरफ्तार किया गया।",
+    "FIR number 959 was registered under Section 376 IPC.": "प्राथमिकी संख्या 9 95 धारा 376 IPC के अंतर्गत दर्ज की गई।",
+    "Bail granted.": "जमानत दी गई।",
+  };
+  global.window = { Native: { translate() {} } };
+  global.AI = { ncall: async (fn, s, t, text) => ({ text: replies[text] ?? ("?? " + text) }) };
+  const T = require(path.join(__dirname, "../app/src/main/assets/www/translate.js"));
+  T.useGlossary([]);
+  const src = "Accused was arrested on 05.01.2025. FIR No. 959 was registered under Section 376 IPC.\nBail granted.";
+  const r = await T.translate(src, "en-hi", { inlineSource: true });
+  assert.ok(r.text.startsWith("अभियुक्त को 5.1.2025 को गिरफ्तार किया गया। "), r.text);   // leading zeros are not a mismatch
+  assert.ok(r.text.includes("❗[मूल: FIR No. 959 was registered under Section 376 IPC.]"), r.text);
+  assert.ok(r.text.endsWith("\nजमानत दी गई।"), r.text);
+  assert.equal(r.marked, 1);
+  assert.match(r.flags[0], /1 वाक्य/);
+  // without inlineSource (draft / translate screen): no originals inside the text, the old number list instead
+  const r2 = await T.translate(src, "en-hi");
+  assert.ok(!r2.text.includes("मूल:"));
+  assert.ok(r2.flags.some(f => /नहीं मिले: 959/.test(f)));
+  console.log("Translate retry/inline PASS");
+})().catch(e => { console.error(e); process.exit(1); });
+
+// running headers / citation-only lines are not sent to the translator
+{
+  const T = require(path.join(__dirname, "../app/src/main/assets/www/translate.js"));
+  const ps = T.pieces("288 [2026] 11 S.C.R.\nSupreme Court Reports\nThe appellant¹ was heard on 5 May.");
+  assert.deepEqual(ps.filter(p => p.keep && p.keep.trim()).map(p => p.keep), ["288 [2026] 11 S.C.R."]);
+  assert.equal(ps.filter(p => p.text).length, 2);
+}

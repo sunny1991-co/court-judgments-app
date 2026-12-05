@@ -85,7 +85,8 @@ const Tr = (() => {
   // what must be the same in source and translation: numbers (incl. sections, dates, amounts) and names
   function numbers(s) {
     const out = {};
-    for (const m of toAscii(s).replace(/(\d),(\d)/g, "$1$2").match(/\d+/g) || []) out[m] = (out[m] || 0) + 1;
+    // "05" and "5" are the same number (dates come back without the leading zero)
+    for (const m of toAscii(s).replace(/(\d),(\d)/g, "$1$2").match(/\d+/g) || []) { const k = m.replace(/^0+(?=\d)/, ""); out[k] = (out[k] || 0) + 1; }
     return out;
   }
   function check(src, out, dir, opts = {}) {
@@ -128,10 +129,13 @@ const Tr = (() => {
   const ncall = (fn, ...a) => typeof AI !== "undefined" && AI.ncall ? AI.ncall(fn, ...a) : Promise.reject(new Error("bridge"));
 
   // split into paragraphs; long ones into sentences, so each request stays short
+  // a line with numbers but no ordinary words (running header "288 [2026] 11 S.C.R.", a citation line) is kept as it is:
+  // the translator drops or garbles such lines
+  const numbersOnly = p => /[0-9]/.test(p) && !/[a-z]{2,}/.test(p) && !/[\u0900-\u097F]/.test(p);
   function pieces(text) {
     const out = [];
     for (const para of String(text).split(/(\n+)/)) {
-      if (/^\n+$/.test(para) || !para.trim()) { out.push({ keep: para }); continue; }
+      if (/^\n+$/.test(para) || !para.trim() || numbersOnly(para)) { out.push({ keep: para }); continue; }
       if (para.length <= 1500) { out.push({ text: para }); continue; }
       let buf = "";
       for (const s of para.split(/(?<=[.!?।])\s+/)) {
@@ -145,23 +149,56 @@ const Tr = (() => {
   async function ready() { if (!native()) return false; try { return !!(await ncall("trStatus")).ready; } catch (_) { return false; } }
   async function download() { const r = await ncall("trDownload", "en", "hi"); if (!r.ok) throw new Error("मॉडल डाउनलोड नहीं हुआ — इंटरनेट जाँचें"); }
 
+  const lawNames = s => (String(s).match(/\b(?:BNSS|BNS|BSA|IPC|CrPC|CPC|NDPS|POCSO)\b/g) || []).sort().join(",");
+  const sameNumbers = (a, b) => { const x = numbers(a), y = numbers(b); const k = Object.keys(x); return k.length === Object.keys(y).length && k.every(n => x[n] === y[n]) && lawNames(a) === lawNames(b); };
+  async function one(src, tgt, text, dir) {
+    const r = await ncall("translate", src, tgt, prepare(text, dir));
+    if (r.error) throw new Error("अनुवाद नहीं हुआ: " + r.error);
+    return repair(text, r.text, dir);
+  }
+  // sentences (an abbreviation's full stop is not an end: prepare() has already written those out)
+  const ABBR = /\b(?:No|Nos|Sec|Secs|S|Rs|INR|Dt|Dated|Mr|Mrs|Ms|Smt|Sh|Shri|Dr|Km|vs?|Vs?|Crl|Misc|Appl|Cr|Civ|Ltd|Pvt|Govt|Distt|Dist|Vill|Teh|P\.S|Hon'ble|Art|Cl|Ex|para|Para|[A-Z])\.$/;
+  function sentences(t) {
+    const out = [];
+    for (const x of String(t).split(/(?<=[.!?;।])\s+(?=[A-Z0-9("'“\u0900-\u097F])/)) {
+      if (out.length && ABBR.test(out[out.length - 1])) out[out.length - 1] += " " + x; else out.push(x);
+    }
+    return out.filter(x => x.trim());
+  }
+
   // dir: "en-hi" or "hi-en"; opts.names: party names to keep exactly; onProgress(done, total)
+  // opts.inlineSource: where a sentence's numbers still differ, its original is written right after it
+  // (so the advocate sees the exact place, not just a list of numbers)
   async function translate(text, dir, opts = {}, onProgress) {
     if (!native()) throw new Error("यह सुविधा Android ऐप में है (फोन पर ही ऑफ़लाइन अनुवाद होता है)।");
     await loadGlossary();
     const [src, tgt] = dir.split("-");
     const parts = pieces(text);
     const total = parts.filter(p => p.text).length;
-    let done = 0, outText = "";
+    let done = 0, outText = "", marked = 0;
     for (const p of parts) {
       if (!p.text) { outText += p.keep; continue; }
-      const r = await ncall("translate", src, tgt, prepare(p.text, dir));
-      if (r.error) throw new Error("अनुवाद नहीं हुआ: " + r.error);
-      outText += repair(p.text, r.text, dir);
+      let t = await one(src, tgt, p.text, dir);
+      // a number dropped or changed: translate the paragraph again sentence by sentence (shorter input = fewer slips)
+      if (!sameNumbers(p.text, t)) {
+        const ss = sentences(p.text);
+        if (ss.length > 1 || opts.inlineSource) {
+          const outS = [];
+          for (const x of ss) {
+            const y = await one(src, tgt, x, dir);
+            if (!sameNumbers(x, y) && opts.inlineSource) { marked++; outS.push(y + " ❗[मूल: " + x.trim() + "]"); } else outS.push(y);
+          }
+          t = outS.join(" ");
+        }
+      }
+      outText += t;
       onProgress && onProgress(++done, total);
     }
     if (tgt === "en") outText = formalEnglish(outText);
-    return { text: outText, flags: [...check(text, outText, dir, opts), ...glossaryHints(text, outText, dir)] };
+    // with inlineSource the original is already beside each doubtful sentence: count those instead of listing numbers
+    const flags = opts.inlineSource ? (marked ? [`❗ ${marked} वाक्य में अंक/तारीख मूल से अलग — वहीं ❗[मूल: …] में अंग्रेज़ी मूल दिया है`] : [])
+      : check(text, outText, dir, opts);
+    return { text: outText, marked, flags: [...flags, ...glossaryHints(text, outText, dir)] };
   }
 
   const useGlossary = rows => { GLOSSARY = rows; };   // for tests
