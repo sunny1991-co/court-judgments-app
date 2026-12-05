@@ -474,7 +474,7 @@ function showFIR() {
 function showSaved() {
   $("#view").innerHTML = $("#tpl-saved").innerHTML;
   results = saved(); shown = results.length;
-  status(results.length ? `⭐ ${results.length} saved judgments (sirf is phone pe)` : "Abhi kuch saved nahi. Kisi judgment pe ☆ Save dabao.");
+  status(results.length ? `⭐ ${results.length} सहेजे गए फैसले (इसी फोन पर)` : "अभी कोई फैसला सेव नहीं है। किसी फैसले पर ☆ सेव दबाएँ।");
   if (results.length) render(""); else $("#results").innerHTML = "";
 }
 
@@ -720,7 +720,12 @@ function judgmentSectionInput(raw) {
   const rev=q.match(new RegExp("^(?:"+mark+"\\s*)?"+no+"\\s*(?:of\\s+)?"+law+"$","i"));
   const only=q.match(new RegExp("^"+mark+"\\s*"+no+"$","i")) || q.match(new RegExp("^"+no+"$","i"));
   const key=(m?m[1]:rev?rev[2]:"").toUpperCase().replace(/\\./g,"").replace(/ ACT$/,"").replace("आईपीसी","IPC");
-  return m||rev||only?{law:key||"",no:(m?m[2]:rev?rev[1]:only[1]).replace(/\\s/g,"").toUpperCase()}:null;
+  return m||rev||only?{law:key||"",no:(m?m[2]:rev?rev[1]:only[1]).replace(/\s/g,"").toUpperCase()}:null;
+}
+function judgmentQuery(law, number, other) {
+  const v=String(number||"").trim().replace(/[०-९]/g,d=>String("०१२३४५६७८९".indexOf(d))).replace(/\s/g,"");
+  const name=law==="OTHER"?String(other||"").trim():JUDGMENT_LAWS[law];
+  return name&&/^\d{1,4}[A-Z]{0,2}(?:\([A-Z0-9]+\))*$/i.test(v)?"Section "+v.toUpperCase()+" "+name:"";
 }
 function openJudgmentSection(raw, court) {
   const p=judgmentSectionInput(raw)||{law:"",no:""};
@@ -736,13 +741,12 @@ function showJudgmentSection() {
   if(court==="hc") {const anchors=[...document.querySelectorAll('#view a.primary')];if(anchors.length===2)anchors[0].before(anchors[1]);}
   const update=()=>{
     other.hidden=$("#js-other-label").hidden=law.value!=="OTHER";
-    const v=no.value.trim().replace(/[०-९]/g,d=>String("०१२३४५६७८९".indexOf(d))).replace(/\\s/g,"");
-    const name=law.value==="OTHER"?other.value.trim():JUDGMENT_LAWS[law.value];
-    query.value=name&&/^\\d{1,3}[A-Z]{0,2}(?:\\([A-Z0-9]+\\))*$/i.test(v)?"Section "+v.toUpperCase()+" "+name:"";
-    $("#js-copy").disabled=!query.value;stat.textContent="";
+    query.value=judgmentQuery(law.value,no.value,other.value);
+    $("#js-copy").disabled=!query.value;
+    stat.textContent=query.value?"खोज शब्द तैयार हैं।":no.value.trim()?"कानून और सही धारा नंबर चुनें।":"";
   };
   law.onchange=no.oninput=other.oninput=update;update();
-  $("#js-copy").onclick=async()=>{if(!query.value)return;try{await navigator.clipboard.writeText(query.value);stat.textContent="कॉपी हो गया। सरकारी पोर्टल खोलें।";}catch(_){query.focus();query.select();stat.textContent="खोज शब्द चुनकर Copy दबाएँ।";}};
+  $("#js-copy").onclick=async()=>{if(!query.value)return;try{await navigator.clipboard.writeText(query.value);stat.textContent="कॉपी हो गया। सरकारी पोर्टल खोलें।";}catch(_){query.focus();query.select();let copied=false;try{copied=document.execCommand("copy");}catch(_){}stat.textContent=copied?"कॉपी हो गया। सरकारी पोर्टल खोलें।":"खोज शब्द चुनकर Copy दबाएँ।";}};
 }
 function showSearch() {
   $("#view").innerHTML = $("#tpl-search").innerHTML;
