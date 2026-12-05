@@ -41,8 +41,15 @@ const data = { amendments: [
   { state: "mp", law: "BNS", section: "351", hi: "z", verified: true } ] };
 assert.equal(S.amendments(data, "up", "BNS", "351").length, 1);
 assert.equal(S.amendments(data, "up", "BNS", "351(2)").length, 1);
+assert.equal(S.amendments({ amendments: [{ state: "up", law: "BNS", section: "351(3)", verified: true }] }, "up", "BNS", "351(2)").length, 0, "other sub-section not shown");
 assert.equal(S.amendments(data, "up", "BNS", "352").length, 0, "unverified never shown");
 assert.equal(S.amendments(data, "rj", "BNS", "351").length, 0);
 assert.equal(S.amendments(null, "up", "BNS", "1").length, 0);
 assert.deepEqual(require(W + "state-amendments.json").amendments.filter(a => !a.verified || !a.url || !a.notification), [], "every entry needs gazette source");
+const real = require(W + "state-amendments.json");
+assert.equal(S.amendments(real, "up", "BNS", "351").length, 2);
+const s2 = S.amendments(real, "up", "BNS", "351(2)"); assert.equal(s2.length, 1); assert.ok(!s2[0].disputed && s2[0].date === "1989-07-31");
+const s3 = S.amendments(real, "up", "BNS", "351(3)"); assert.equal(s3.length, 1); assert.equal(s3[0].disputed, true);
+assert.equal(S.amendments(real, "mp", "BNS", "351").length, 0);
+for (const a of real.amendments) assert.ok(a.url && a.notification && /^\d{4}-\d\d-\d\d$/.test(a.date) && a.verified === true, JSON.stringify(a));
 console.log("saar ok:", puns.length, "punishments,", fail.length, "fall back to English");
