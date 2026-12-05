@@ -8,6 +8,7 @@ contents (FIR portals are only checked for "does the page open").
 
 Usage:  python collector/kanoon_collect.py samples      (needs the GitHub token, see install)
         python collector/kanoon_collect.py acts         (act lists: Kendra, UP, MP, Rajasthan, Delhi)
+        python collector/kanoon_collect.py glossary     (official English-Hindi Legal Glossary PDFs, Law Ministry)
         add --dry-run to only print and send nothing
 """
 from __future__ import annotations
@@ -267,8 +268,58 @@ def acts(dry=False):
     return report
 
 
+def put_big(path, data: bytes, message, tok):
+    """Large files (PDFs of several MB) through the git data API, which takes up to 100 MB per blob."""
+    s, blob = gh("POST", "/git/blobs", {"content": base64.b64encode(data).decode(), "encoding": "base64"}, tok=tok)
+    if s != 201:
+        raise RuntimeError(f"blob {path}: HTTP {s}")
+    s, ref = gh("GET", f"/git/ref/heads/{BRANCH}", tok=tok)
+    head = ref["object"]["sha"]
+    s, com = gh("GET", f"/git/commits/{head}", tok=tok)
+    s, tree = gh("POST", "/git/trees", {"base_tree": com["tree"]["sha"], "tree": [
+        {"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]}]}, tok=tok)
+    s, new = gh("POST", "/git/commits", {"message": message, "tree": tree["sha"], "parents": [head]}, tok=tok)
+    s, _ = gh("PATCH", f"/git/refs/heads/{BRANCH}", {"sha": new["sha"]}, tok=tok)
+    if s != 200:
+        raise RuntimeError(f"commit {path}: HTTP {s}")
+
+
+GLOSSARY_PAGE = "https://lddashboard.legislative.gov.in/legal-glossary"
+
+
+def glossary(dry=False):
+    """The Legislative Department's official Legal Glossary (Vidhi Shabdavali) PDFs, for the app's
+    Legal Dictionary and the translator's fixed legal terms. Saved as they come; parsed on GitHub."""
+    global MAX_BYTES
+    MAX_BYTES = 60_000_000
+    r = fetch(GLOSSARY_PAGE)
+    html = r["body"].decode("utf-8", "replace")
+    print("Glossary page:", r["status"] or r["error"], len(r["body"]), "bytes", flush=True)
+    links = sorted({urllib.parse.urljoin(r["final"], h) for h in re.findall(r'href=["\']([^"\']+\.pdf)["\']', html, re.I)})
+    print(len(links), "PDF links", flush=True)
+    files = {"page.html": r["body"]}
+    for u in links:
+        d = fetch(u.replace(" ", "%20"))
+        name = re.sub(r"[^A-Za-z0-9._-]", "_", urllib.parse.unquote(u.rsplit("/", 1)[-1]))
+        ok = d["status"] == 200 and d["body"][:4] == b"%PDF"
+        print(("OK " if ok else "XX ") + name, d["status"] or d["error"], len(d["body"]), flush=True)
+        if ok:
+            files[name] = d["body"]
+    if dry:
+        return
+    tok = token()
+    ensure_branch(tok)
+    for name, body in files.items():
+        try:
+            put_big(f"glossary/{name}", body, f"collector glossary: {name}", tok)
+        except RuntimeError as e:
+            print("XX", e, flush=True)
+    put_file("glossary/links.json", json.dumps(links, ensure_ascii=False, indent=1).encode(), "collector glossary: links", tok)
+    print("Ho gaya. GitHub branch:", BRANCH, "/glossary/")
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if not args or args[0] not in ("samples", "acts"):
+    if not args or args[0] not in ("samples", "acts", "glossary"):
         print(__doc__); sys.exit(1)
-    (samples if args[0] == "samples" else acts)(dry="--dry-run" in args)
+    {"samples": samples, "acts": acts, "glossary": glossary}[args[0]](dry="--dry-run" in args)

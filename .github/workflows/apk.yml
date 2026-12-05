@@ -4,10 +4,12 @@ on:
   push:
     branches: [main]
     paths: ["android/**", ".github/workflows/apk.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/apk.yml"]
 permissions:
   contents: write
 concurrency:
-  group: apk
+  group: apk-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   apk:
@@ -28,12 +30,15 @@ jobs:
         run: node android/tests/section-search.test.js
       - name: Test multi-section analysis
         run: node android/tests/case-analysis.test.js
+      - name: Translation regression
+        run: node android/tests/translate.test.js
       - name: Build release APK
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: gradle --no-daemon assembleRelease
       - name: Publish to release app-latest
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -41,6 +46,9 @@ jobs:
           gh release view app-latest >/dev/null 2>&1 || gh release create app-latest --title "Court Judgments app (APK)" --notes "Phone pe install karne ke liye CourtJudgments.apk download karo." --latest
           gh release upload app-latest CourtJudgments.apk --clobber
           gh release edit app-latest --notes "Version 1.${{ github.run_number }} — phone pe install karne ke liye neeche CourtJudgments.apk download karo."
+      - name: Keep the APK as a test file (pull requests)
+        if: github.event_name == 'pull_request'
+        run: cp android/app/build/outputs/apk/release/app-release.apk CourtJudgments.apk
       - uses: actions/upload-artifact@v4
         with:
           name: CourtJudgments-apk

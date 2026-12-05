@@ -138,11 +138,24 @@ ${g.text || "(none matched — do not cite section numbers you are not sure of; 
       if (lang === "Both") {
         // the Hindi version is a faithful translation of the same draft, so both say exactly the same
         out.innerHTML = '<section class="panel"><p class="hint">⏳ English draft ban gaya — ab usi ka Hindi roop ban raha hai…</p></section>';
-        versions.unshift({ lang: "Hindi", text: clean(await AI.generate([{ text: versions[0].text }], TRANSLATE)) });
+        // offline on the phone (free, no Gemini quota); Gemini only where the phone translator is missing
+        let hindi;
+        if (window.Tr && Tr.available()) {
+          try {
+            if (!(await Tr.ready())) { out.innerHTML = '<section class="panel"><p class="hint">⏳ Pehli baar: Hindi bhasha-model download ho raha hai (~30 MB)…</p></section>'; await Tr.download(); }
+            const names = [v("#dp1"), v("#dp2")].map(x => x.split(",")[0].trim()).filter(Boolean);
+            const r = await Tr.translate(versions[0].text, "en-hi", { names });
+            hindi = r.text;
+            r.flags.filter(f => f.startsWith("❗")).forEach(f => g.notes.push("❗ Hindi anuvaad: " + f.replace(/^❗\s*/, "")));
+            g.notes.push("Hindi roop phone par offline machine anuvaad se bana hai — kanooni shabd aur arth vakil zaroor jaanchein.");
+          } catch (_) { hindi = null; }
+        }
+        if (!hindi) hindi = clean(await AI.generate([{ text: versions[0].text }], TRANSLATE));
+        versions.unshift({ lang: "Hindi", text: hindi });
       }
       if(!out.isConnected) return;
       const all = versions.map(x => x.text).join("\n");
-      const warn = [...g.notes.map(n => "ℹ️ " + n), ...(await check(all))];
+      const warn = [...g.notes.map(n => n.startsWith("❗") ? n : "ℹ️ " + n), ...(await check(all))];
       show(versions, warn, TYPES[type][0]);
       if(keepDraft) {const list = saved(); list.unshift({ at: new Date().toISOString().slice(0, 16).replace("T", " "), type: TYPES[type][0], versions }); ls.set("drafts", JSON.stringify(list.slice(0, 30))); showSaved();}
     } catch (e) {
