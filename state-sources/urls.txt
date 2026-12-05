@@ -1,6 +1,19 @@
-# round 8: India Code host check for special-laws sources
-ic_old_2079|https://www.indiacode.nic.in/indiacode/handle/123456789/2079?view_type=browse
-ic_pid_2079|https://indiacode.gov.in/server/api/pid/find?id=123456789/2079
-ic_pid_21511|https://indiacode.gov.in/server/api/pid/find?id=123456789/21511
-ic_pid_15549|https://indiacode.gov.in/server/api/pid/find?id=123456789/15549
-ic_search_pocso|https://indiacode.gov.in/server/api/discover/search/objects?query=Protection%20of%20Children%20from%20Sexual%20Offences&dsoType=ITEM&size=3
+# round 9: India Code item lookup
+icq_POCSO|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Protection%20of%20Children%20from%20Sexual%20Offences%20Act%202012%22&dsoType=ITEM&size=5
+icp_POCSO|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Protection%20of%20Children%20from%20Sexual%20Offences%20Act%2C%202012&dsoType=ITEM&size=5
+icq_NDPS|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Narcotic%20Drugs%20and%20Psychotropic%20Substances%20Act%201985%22&dsoType=ITEM&size=5
+icp_NDPS|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Narcotic%20Drugs%20and%20Psychotropic%20Substances%20Act%2C%201985&dsoType=ITEM&size=5
+icq_IT|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Information%20Technology%20Act%202000%22&dsoType=ITEM&size=5
+icp_IT|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Information%20Technology%20Act%2C%202000&dsoType=ITEM&size=5
+icq_DOWRY|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Dowry%20Prohibition%20Act%201961%22&dsoType=ITEM&size=5
+icp_DOWRY|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Dowry%20Prohibition%20Act%2C%201961&dsoType=ITEM&size=5
+icq_SCST|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Scheduled%20Castes%20and%20the%20Scheduled%20Tribes%20%28Prevention%20of%20Atrocities%29%20Act%201989%22&dsoType=ITEM&size=5
+icp_SCST|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Scheduled%20Castes%20and%20the%20Scheduled%20Tribes%20%28Prevention%20of%20Atrocities%29%20Act%2C%201989&dsoType=ITEM&size=5
+icq_ARMS|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Arms%20Act%201959%22&dsoType=ITEM&size=5
+icp_ARMS|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Arms%20Act%2C%201959&dsoType=ITEM&size=5
+icq_MV|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Motor%20Vehicles%20Act%201988%22&dsoType=ITEM&size=5
+icp_MV|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Motor%20Vehicles%20Act%2C%201988&dsoType=ITEM&size=5
+icq_NI|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Negotiable%20Instruments%20Act%201881%22&dsoType=ITEM&size=5
+icp_NI|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Negotiable%20Instruments%20Act%2C%201881&dsoType=ITEM&size=5
+icq_UPG|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Uttar%20Pradesh%20Gangsters%20and%20Anti-Social%20Activities%20%28Prevention%29%20Act%201986%22&dsoType=ITEM&size=5
+icp_UPG|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Uttar%20Pradesh%20Gangsters%20and%20Anti-Social%20Activities%20%28Prevention%29%20Act%2C%201986&dsoType=ITEM&size=5
