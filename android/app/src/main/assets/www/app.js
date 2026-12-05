@@ -439,8 +439,14 @@ function showKanoon() {
     const b = e.target.closest("[data-faisle]");
     if (b) { sessionStorage.setItem("scQuery", b.dataset.faisle); location.hash = "#sc"; }
   });
+  const handed = sessionStorage.getItem("kQuery"), focus = sessionStorage.getItem("kFocus");
+  sessionStorage.removeItem("kQuery"); sessionStorage.removeItem("kFocus");
+  if (handed) $("#kq").value = handed;
+  if (focus === "state") setTimeout(() => $("#kstate").focus(), 50);
+  if (focus === "updates") setTimeout(() => { const c = $("#kchanges"); (c && !c.hidden ? c : $("#klinks")).scrollIntoView(); }, 600);
   loadActs().then(list => {
     $("#kfind").hidden = false;
+    if (handed) setTimeout(() => $("#kfind").click(), 0);
     $("#kstatus").textContent = `📜 App mein ${list.length.toLocaleString("en-IN")} adhiniyam (India Code se, jaanch ke baad)${list.updated ? " · " + list.updated : ""}. Na mile to 🌐 India Code par dhoondho.`;
     const find = () => {
       const q = $("#kq").value.trim(), st = $("#kstate").value, ok = q ? matcher(q) : () => true;
@@ -474,12 +480,37 @@ function showSaved() {
   if (results.length) render(""); else $("#results").innerHTML = "";
 }
 
+function showHome() {
+  $("#view").innerHTML = $("#tpl-home").innerHTML;
+  const go = where => {
+    const q = $("#hq").value.trim();
+    if (!q) { $("#hq").focus(); return; }
+    sessionStorage.setItem(where === "sc" ? "scQuery" : "kQuery", q);
+    location.hash = "#" + where;
+  };
+  $("#hk").onclick = () => go("kanoon");
+  $("#hf").onclick = () => go("sc");
+  $("#hq").addEventListener("keydown", e => { if (e.key === "Enter") go("kanoon"); });
+  document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", e => {
+    if (t.dataset.soon) { e.preventDefault(); openSoon(t.dataset.soon); }
+    if (t.dataset.state) sessionStorage.setItem("kFocus", "state");
+    if (t.dataset.updates) sessionStorage.setItem("kFocus", "updates");
+  }));
+}
+function openSoon(what) {
+  $("#view").insertAdjacentHTML("afterbegin", `<section class="panel" id="soonmsg"><b>🛠️ ${esc(what)} — ban raha hai</b><p class="hint">Ye hissa sarkari source (India Code / BNSS ki anusuchi / BPR&amp;D tulna-talika) se banaya ja raha hai, taaki har jaankari sahi aur pramaanit ho. Jald hi isi app mein aayega.</p></section>`);
+  const m = $("#soonmsg"); setTimeout(() => m && m.remove(), 6000); window.scrollTo(0, 0);
+}
+
 function route() {
-  const tab = (location.hash || "#sc").slice(1);
-  document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
+  const tab = (location.hash || "#home").slice(1);
+  const navTab = tab === "hc" ? "sc" : tab;
+  document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === navTab));
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
-  if (tab === "hc") showHC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else showSC();
+  window.scrollTo(0, 0);
+  $("#topbar").hidden = !["sc", "hc", "kanoon", "fir", "saved"].includes(tab);  // home has its own big title
+  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else showHome();
 }
 
 $("#refresh").onclick = () => {

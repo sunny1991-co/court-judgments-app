@@ -3,24 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kanoon Khoj</title>
+<title>Advocate</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><span class="logo" aria-hidden="true">⚖️</span><div><b>Kanoon Khoj</b><small>Faisle · Kanoon · FIR link</small></div></div>
+<header class="top" id="topbar">
+  <a class="brand" href="#home" style="text-decoration:none;color:inherit"><span class="logo" aria-hidden="true">⚖️</span><div><b class="gold">ADVOCATE</b><small>Digital Legal Assistant</small></div></a>
 </header>
 <nav class="tabs" role="tablist">
-  <a href="#sc" data-tab="sc">🏛️ Supreme Court</a>
-  <a href="#hc" data-tab="hc">⚖️ High Court</a>
-  <a href="#kanoon" data-tab="kanoon">📜 Kanoon</a>
-  <a href="#fir" data-tab="fir">🚓 FIR</a>
-  <a href="#saved" data-tab="saved">⭐ Saved</a>
+  <a href="#home" data-tab="home"><span>🏠</span>Home</a>
+  <a href="#sc" data-tab="sc"><span>⚖️</span>Faisle</a>
+  <a href="#kanoon" data-tab="kanoon"><span>📜</span>Kanoon</a>
+  <a href="#fir" data-tab="fir"><span>🚓</span>FIR</a>
+  <a href="#saved" data-tab="saved"><span>⭐</span>Saved</a>
 </nav>
 
 <main id="view"></main>
 
+<template id="tpl-home">
+  <section class="hero">
+    <div class="hero-logo" aria-hidden="true">⚖️</div>
+    <h1>ADVOCATE</h1>
+    <p>Digital Legal Assistant</p>
+  </section>
+  <section class="panel">
+    <input id="hq" class="search" type="search" placeholder="🔍 धारा, कानून या अपराध खोजें… (जैसे: जमानत, rent control)" autocomplete="off">
+    <div class="row2"><button id="hk" class="btn primary">📜 Kanoon mein</button><button id="hf" class="btn">⚖️ Faislon mein</button></div>
+  </section>
+  <div class="tiles">
+    <a class="tile" href="#fir"><span>📄</span><b>FIR Download</b><small>राज्यवार FIR</small></a>
+    <a class="tile" href="#sc"><span>🏛️</span><b>Faisle</b><small>Supreme Court · High Court</small></a>
+    <a class="tile soon" data-soon="Dhara search"><span>⚖️</span><b>धारा सर्च</b><small>IPC / BNS / BNSS · jald</small></a>
+    <a class="tile soon" data-soon="IPC ↔ BNS"><span>⇄</span><b>IPC ↔ BNS</b><small>धाराओं का मिलान · jald</small></a>
+    <a class="tile" href="#kanoon"><span>📚</span><b>Legal Library</b><small>सभी कानून (India Code)</small></a>
+    <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>State Laws</b><small>UP · MP · Rajasthan · Delhi</small></a>
+    <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>Legal Updates</b><small>नए कानून / संशोधन</small></a>
+    <a class="tile soon" data-soon="AI Drafting"><span>✍️</span><b>AI Drafting</b><small>कानूनी ड्राफ्ट · jald</small></a>
+  </div>
+  <p class="hint center">For Legal Information &amp; Practice Only · Ye sarkari app nahi hai · Zaroori kaam se pehle official source se milaan karein.</p>
+</template>
+
 <template id="tpl-sc">
+  <div class="seg"><a href="#sc" class="on">🏛️ Supreme Court</a><a href="#hc" class="">⚖️ High Court</a></div>
   <section class="panel">
     <div class="modes"><button data-mode="name" class="on">🔍 Naam / vishay</button><button data-mode="date">📅 Tareekh</button><button data-mode="cnr">🆔 CNR</button></div>
     <input id="q" class="search" type="search" placeholder="Party / case no. / vishay — Hindi ya English (जैसे: राम लाल, जमानत)" autocomplete="off">
@@ -37,6 +61,7 @@
 </template>
 
 <template id="tpl-hc">
+  <div class="seg"><a href="#sc" class="">🏛️ Supreme Court</a><a href="#hc" class="on">⚖️ High Court</a></div>
   <section class="panel">
     <div class="modes"><button data-mode="name" class="on">🔍 Naam / vishay</button><button data-mode="date">📅 Tareekh</button><button data-mode="cnr">🆔 CNR</button></div>
     <select id="court" aria-label="High Court"></select>
