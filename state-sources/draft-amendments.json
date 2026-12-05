@@ -1,0 +1,22 @@
+{
+  "status": "DRAFT - awaiting owner approval; not in the app",
+  "amendments": [
+    {
+      "state": "up", "law": "BNS", "section": "351(2)", "change": "cog+bail",
+      "hi": "उत्तर प्रदेश में संज्ञेय और अजमानतीय (केंद्रीय अनुसूची में असंज्ञेय व जमानतीय)। पुरानी IPC 506 पर लागू राज्य अधिसूचना BNSS धारा 531(2) से बची हुई है।",
+      "notification": "उ.प्र. राज्यपाल की अधिसूचना, आपराधिक विधि संशोधन अधिनियम 1932 की धारा 10 के अधीन",
+      "date": "1989-07-31",
+      "url": "https://www2.allahabadhighcourt.in/files_ilr/english/splitted/30138272024_03-10-2024_english.pdf",
+      "case": "विनय कुमार पांडेय बनाम उ.प्र. राज्य, (2024) 10 ILRA 789, खंडपीठ, 03.10.2024 (Crl. Misc. Writ 13827/2024)",
+      "verified": true
+    },
+    {
+      "state": "up", "law": "BNS", "section": "351(3)", "change": "cog+bail", "disputed": true,
+      "hi": "⚠️ विवादित: अधिसूचना का पाठ 'धारा 506 IPC के अधीन दंडनीय कोई भी अपराध' कहता है। Allahabad HC (एकल पीठ, 12.06.2026, A528 8191/2026) ने 351(3) को भी UP में संज्ञेय व अजमानतीय माना; पर दूसरी एकल पीठ (27.05.2026, A528 16440/2026) ने 351(2), 351(3) को असंज्ञेय मानकर परिवाद की तरह चलाने को कहा (उस आदेश में खंडपीठ के फैसले का उल्लेख नहीं)।",
+      "notification": "उ.प्र. अधिसूचना दि. 31.07.1989 (धारा 10, आपराधिक विधि संशोधन अधिनियम 1932)",
+      "date": "1989-07-31",
+      "url": "https://elegalix.allahabadhighcourt.in/elegalix/WebDownloadOriginalHCJudgmentDocument.do?translatedJudgmentID=94144",
+      "verified": true
+    }
+  ]
+}
