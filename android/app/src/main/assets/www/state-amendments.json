@@ -1,0 +1,15 @@
+{
+  "note": "State amendments to BNS / BNSS First Schedule. Add an entry ONLY after reading the official state gazette; set verified=true after the owner's review. Nothing here is inferred.",
+  "fields": {
+    "state": "up | mp | rj | dl",
+    "law": "BNS | BNSS | BSA",
+    "section": "e.g. 351 or 351(2)",
+    "change": "cog | bail | punishment | court | other",
+    "hi": "what changes, in Hindi",
+    "notification": "gazette / notification number",
+    "date": "YYYY-MM-DD",
+    "url": "official gazette link",
+    "verified": "true only after checking the gazette"
+  },
+  "amendments": []
+}

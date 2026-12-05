@@ -32,6 +32,8 @@ jobs:
         run: node android/tests/case-analysis.test.js
       - name: Translation regression
         run: node android/tests/translate.test.js
+      - name: Dhara saar (Hindi punishment / court rules)
+        run: node android/tests/saar.test.js
       - name: Build release APK
         working-directory: android
         env:
