@@ -17,10 +17,12 @@ JOB="$HOME/.config/kanoon/run.sh"
 cat > "$JOB" <<RUN
 #!/data/data/com.termux/files/usr/bin/bash
 cd "$REPO_DIR" && git pull -q --ff-only origin main 2>/dev/null || true
-python "$REPO_DIR/collector/kanoon_collect.py" samples >> "\$HOME/.config/kanoon/collector.log" 2>&1
+python "$REPO_DIR/collector/kanoon_collect.py" acts >> "\$HOME/.config/kanoon/collector.log" 2>&1
+[ "\$(date +%u)" = 7 ] && python "$REPO_DIR/collector/kanoon_collect.py" samples >> "\$HOME/.config/kanoon/collector.log" 2>&1 || true
 RUN
 chmod 700 "$JOB"
 termux-job-scheduler --job-id 878702 --script "$JOB" --period-ms 86400000 --persisted true --network any --battery-not-low true \
   && echo "Roz chalne wala kaam laga diya (Termux:API app chahiye)." || echo "Roz wala kaam nahi laga: Termux:API app install karo, phir ye script dobara chalao."
-echo "== Abhi ek baar chala rahe hain…"
+echo "== Abhi ek baar chala rahe hain (pehle sample pages, phir adhiniyam ki list — 10-30 minute)…"
 python "$REPO_DIR/collector/kanoon_collect.py" samples
+python "$REPO_DIR/collector/kanoon_collect.py" acts

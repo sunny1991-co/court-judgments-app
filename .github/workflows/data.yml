@@ -19,6 +19,8 @@ jobs:
           python-version: "3.12"
       - run: pip install duckdb==1.1.3
       - run: python pipeline/build_index.py out
+      - name: Keep the approved Kanoon act lists in the release
+        run: cp data/acts.json data/acts_changes.json out/ 2>/dev/null || true
       - name: Publish to release data-latest
         env:
           GH_TOKEN: ${{ github.token }}

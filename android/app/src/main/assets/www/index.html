@@ -55,12 +55,14 @@
     <input id="kq" class="search" type="search" placeholder="Adhiniyam ka naam / vishay (jaise: Bhartiya Nyaya Sanhita, rent, stamp)" autocomplete="off">
     <select id="kstate" aria-label="Rajya">
       <option value="">Kendra + sabhi rajya</option>
-      <option>Uttar Pradesh</option><option>Madhya Pradesh</option><option>Rajasthan</option><option>Delhi</option>
+      <option value="central">Kendra (Central)</option><option value="up">Uttar Pradesh</option><option value="mp">Madhya Pradesh</option><option value="rj">Rajasthan</option><option value="dl">Delhi</option>
     </select>
-    <button id="kgo" class="btn primary wide">🔍 India Code par dhoondho</button>
-    <p class="hint">Sarkari site (indiacode.nic.in) khulegi — wahan adhiniyam, dharayein aur sanshodhan (amendments) official PDF mein milenge.</p>
-    <p class="hint">🔄 Jald: naye kanoon/sanshodhan ki list seedhe isi app mein (roz apne-aap, jaanch ke baad).</p>
+    <button id="kfind" class="btn primary wide" hidden>🔍 App mein dhoondho</button>
+    <button id="kgo" class="btn wide">🌐 India Code par dhoondho</button>
+    <p class="hint" id="kstatus">Sarkari site (indiacode.nic.in) khulegi — wahan adhiniyam, dharayein aur sanshodhan (amendments) official PDF mein milenge.</p>
   </section>
+  <div id="kresults" style="padding:0 12px"></div>
+  <section class="panel" id="kchanges" hidden></section>
   <section class="panel" id="klinks"></section>
 </template>
 

@@ -1,0 +1,58 @@
+name: Kanoon acts review
+# Phone collector pushed new act lists (branch collector-data) → check them, compare with what the app
+# has, and open/refresh the PR "Naye kanoon / sanshodhan". Merging that PR = owner's approval.
+on:
+  push:
+    branches: [collector-data]
+    paths: ["acts/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: acts-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: main }
+      - uses: actions/checkout@v4
+        with: { ref: collector-data, path: collected }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Check and compare
+        id: r
+        run: |
+          out=$(python main/pipeline/acts_review.py collected main)
+          echo "$out"
+          echo "changes=$(echo "$out" | python -c 'import json,sys;print(json.load(sys.stdin)["changes"])')" >> "$GITHUB_OUTPUT"
+          echo "rows=$(echo "$out" | python -c 'import json,sys;print(json.load(sys.stdin)["rows"])')" >> "$GITHUB_OUTPUT"
+          cat main/review.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or refresh the review PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGES: ${{ steps.r.outputs.changes }}
+          ROWS: ${{ steps.r.outputs.rows }}
+        run: |
+          cd main
+          if git diff --quiet -- data/; then echo "No change for the app." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          git config user.name "kanoon-collector"
+          git config user.email "kanoon-collector@users.noreply.github.com"
+          git checkout -B acts-update
+          git add data/acts.json data/acts_changes.json
+          git commit -qm "Kanoon data: $ROWS adhiniyam, $CHANGES badlaav"
+          git push -qf origin acts-update
+          if [ "$CHANGES" = 0 ]; then TITLE="Kanoon data: $ROWS adhiniyam (list update)"; else TITLE="Naye kanoon / sanshodhan: $CHANGES"; fi
+          R="repos/$GITHUB_REPOSITORY"
+          num=$(gh api "$R/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:acts-update" --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh api -X PATCH "$R/pulls/$num" -f title="$TITLE" -F body=@review.md >/dev/null && echo "PR #$num updated" >> "$GITHUB_STEP_SUMMARY"
+          elif gh api "$R/pulls" -f title="$TITLE" -f head=acts-update -f base=main -F body=@review.md > pr.json 2>err.txt; then
+            echo "PR opened: $(python -c 'import json;print(json.load(open("pr.json"))["html_url"])')" >> "$GITHUB_STEP_SUMMARY"
+          else
+            cat err.txt
+            echo "PR khud nahi khul saka (Settings → Actions → 'Allow GitHub Actions to create pull requests'). Ek tap se kholo: https://github.com/$GITHUB_REPOSITORY/compare/main...acts-update?expand=1" >> "$GITHUB_STEP_SUMMARY"
+          fi

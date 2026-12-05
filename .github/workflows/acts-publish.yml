@@ -1,0 +1,30 @@
+name: Kanoon acts publish
+# The owner merged the review PR (data/acts*.json on main) → put the files next to the judgment data
+# (release data-latest) and refresh the Cloudflare mirror the app reads from.
+on:
+  push:
+    branches: [main]
+    paths: ["data/acts.json", "data/acts_changes.json"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: data
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload to release data-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c "import json;d=json.load(open('data/acts.json'));assert len(d['rows'])>0;print(len(d['rows']),'acts')"
+          gh release upload data-latest data/acts.json data/acts_changes.json --clobber
+      - name: Refresh the Cloudflare mirror
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run web-data.yml --ref main

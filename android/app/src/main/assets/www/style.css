@@ -55,3 +55,4 @@ body{padding-bottom:80px}
 .subj{white-space:nowrap;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:12.5px;font-weight:600}
 .subj.on{background:var(--teal);color:#062018;border-color:var(--teal)}
 .subj-tag{color:var(--teal);border-color:#2c6b60}
+.panel a:not(.btn),.card a:not(.btn){color:var(--gold)}
