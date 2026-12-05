@@ -57,6 +57,10 @@ SOURCES = [
     ("fir_dl", "status", "https://delhipolice.gov.in/viewfir"),
     ("fir_dl_cctns", "status", "https://cctns.delhipolice.gov.in/citizen/firSearch.htm"),
     ("fir_national", "status", "https://digitalpolice.gov.in/"),
+    # the exact FIR pages the app opens (checked daily for broken links)
+    ("fir_up_page", "status", "https://www.uppolice.gov.in/article/en/cctns"),
+    ("fir_rj_login", "status", "https://police.rajasthan.gov.in/citizen/login.htm"),
+    ("fir_mp_login", "status", "https://citizen.mppolice.gov.in/Login.aspx"),
 ]
 
 

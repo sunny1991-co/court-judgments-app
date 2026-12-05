@@ -385,12 +385,18 @@ const ACT_LINKS = [
   ["Delhi ke adhiniyam", icSearchUrl("Delhi Act")],
   ["📰 Gazette (Bharat ka Rajpatra) — naye notification", "https://egazette.gov.in/"],
 ];
+// Each state's own FIR page (not the home page). Login/OTP/captcha belong to the portal and cannot be skipped.
 const FIR_LINKS = [
-  ["Uttar Pradesh", "https://uppolice.gov.in/", "Citizen Services → View FIR (ya UPCOP app)"],
-  ["Madhya Pradesh", "https://citizen.mppolice.gov.in/", "Citizen Portal → login → View FIR"],
-  ["Rajasthan", "https://police.rajasthan.gov.in/", "CCTNS Citizen Portal → View FIR (ya RajCop Citizen app)"],
-  ["Delhi", "https://delhipolice.gov.in/viewfir", "Saal chuno → zila, thana, FIR no. bharo"],
-  ["Digital Police Portal (NCRB)", "https://digitalpolice.gov.in/", "Sabhi rajyon ke citizen portal ki suchi — FIR copy apne rajya ke portal par milti hai"],
+  ["Delhi — seedha FIR search (bina login)", "https://cctns.delhipolice.gov.in/citizen/firSearch.htm",
+   "Zila, thana, saal aur FIR number bharo → captcha → FIR dekho / PDF. Purani FIR ke liye: delhipolice.gov.in/viewfir"],
+  ["Uttar Pradesh — CCTNS / View FIR", "https://www.uppolice.gov.in/article/en/cctns",
+   "Is page par 'View FIR' → citizen login (pehli baar mobile OTP se register) → zila, thana, saal, FIR no. → captcha. Ya UPCOP app."],
+  ["Rajasthan — Citizen login → View FIR", "https://police.rajasthan.gov.in/citizen/login.htm",
+   "Pehli baar register (mobile OTP) → login → View FIR → thana, saal, FIR no. Ya RajCop Citizen app."],
+  ["Madhya Pradesh — Citizen Portal login → View FIR", "https://citizen.mppolice.gov.in/Login.aspx",
+   "Pehli baar register → login → View FIR → zila, thana, saal, FIR no."],
+  ["Digital Police Portal (NCRB)", "https://digitalpolice.gov.in/",
+   "Sabhi rajyon ke citizen portal ki suchi — FIR copy apne rajya ke portal par milti hai"],
 ];
 function linkList(list) {
   return list.map(([t, u, n]) => `<a class="btn wide" style="text-align:left;text-decoration:none" href="${esc(u)}">${esc(t)} ↗${n ? `<br><small class="hint">${esc(n)}</small>` : ""}</a>`).join("");
