@@ -20,6 +20,7 @@ import ssl
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -35,45 +36,58 @@ UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chr
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_BYTES = 900_000  # GitHub contents API: keep each file small
 
+NEW_IC = "https://indiacode.gov.in/"
 SOURCES = [
     # (id, kind, url)   kind "page" = save the page; "status" = only check that it opens (FIR portals)
-    ("indiacode_home", "page", "https://www.indiacode.nic.in/"),
-    ("indiacode_central", "page", "https://www.indiacode.nic.in/handle/123456789/1362/browse?type=shorttitle&rpp=100"),
-    ("indiacode_2510", "page", "https://www.indiacode.nic.in/handle/123456789/2510/browse?type=shorttitle&rpp=100"),
-    ("indiacode_2511", "page", "https://www.indiacode.nic.in/handle/123456789/2511/browse?type=shorttitle&rpp=100"),
-    ("indiacode_state_list", "page", "https://www.indiacode.nic.in/state-acts-ordinances"),
+    # India Code moved to indiacode.gov.in (2026): home, DSpace-7 style REST guesses, old-style browse
+    ("indiacode_home", "page", NEW_IC),
+    ("indiacode_api", "page", NEW_IC + "server/api"),
+    ("indiacode_api_communities", "page", NEW_IC + "server/api/core/communities?size=100"),
+    ("indiacode_api_browses", "page", NEW_IC + "server/api/discover/browses"),
+    ("indiacode_central", "page", NEW_IC + "handle/123456789/1362/browse?type=shorttitle&rpp=100"),
+    ("indiacode_old_home", "status", "https://www.indiacode.nic.in/"),
     ("egazette_central", "page", "https://egazette.gov.in/"),
     ("gazette_up", "page", "https://dpsup.up.gov.in/"),
-    ("gazette_rj", "page", "https://egazette.rajasthan.gov.in/"),
-    ("gazette_mp", "page", "https://govtpressmp.nic.in/"),
+    ("gazette_mp", "page", "https://rajpatra.mp.gov.in/"),
+    ("gazette_rj", "page", "https://lawdepartment.rajasthan.gov.in/"),
     ("fir_up", "status", "https://uppolice.gov.in/"),
     ("fir_up_cctns", "status", "https://cctnsup.gov.in/cctnsfir/"),
     ("fir_mp", "status", "https://citizen.mppolice.gov.in/"),
     ("fir_rj", "status", "https://police.rajasthan.gov.in/"),
     ("fir_dl", "status", "https://delhipolice.gov.in/viewfir"),
     ("fir_dl_cctns", "status", "https://cctns.delhipolice.gov.in/citizen/firSearch.htm"),
-    ("fir_national", "status", "https://digitalpolicecitizenservices.gov.in/"),
+    ("fir_national", "status", "https://digitalpolice.gov.in/"),
 ]
 
 
 def fetch(url):
     """Public page fetch. Government sites often ship broken certificate chains: retry
     without verification only for reading, and record that it happened."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "hi-IN,en;q=0.8"})
-    for verify in (True, False):
-        ctx = None if verify else ssl._create_unverified_context()
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "hi-IN,en;q=0.8",
+                                              "Accept": "text/html,application/json;q=0.9,*/*;q=0.8"})
+    legacy = False
+    for attempt in range(3):
+        verify = attempt == 0 and not legacy
+        ctx = ssl.create_default_context() if verify else ssl._create_unverified_context()
+        if legacy:  # old government servers: OpenSSL 3 refuses their renegotiation unless allowed
+            ctx.options |= getattr(ssl, "OP_LEGACY_SERVER_CONNECT", 0x4)
         t = time.time()
         try:
             r = urllib.request.urlopen(req, timeout=45, context=ctx)
-            return dict(status=r.status, final=r.geturl(), body=r.read(MAX_BYTES), secs=round(time.time() - t, 1), ssl_verified=verify, error="")
+            return dict(status=r.status, final=r.geturl(), body=r.read(MAX_BYTES), secs=round(time.time() - t, 1), ssl_verified=verify,
+                        ssl_legacy=legacy, ctype=r.headers.get("Content-Type", ""), error="")
         except urllib.error.HTTPError as e:
-            return dict(status=e.code, final=url, body=(e.read(50_000) if e.fp else b""), secs=round(time.time() - t, 1), ssl_verified=verify, error="")
+            return dict(status=e.code, final=url, body=(e.read(50_000) if e.fp else b""), secs=round(time.time() - t, 1), ssl_verified=verify,
+                        ssl_legacy=legacy, ctype=e.headers.get("Content-Type", "") if e.headers else "", error="")
         except Exception as e:
             reason = getattr(e, "reason", e)
-            if verify and isinstance(reason, ssl.SSLError):
+            if isinstance(reason, ssl.SSLError) and attempt < 2:
+                if "LEGACY_RENEGOTIATION" in str(reason).upper():
+                    legacy = True
                 continue
-            return dict(status=0, final=url, body=b"", secs=round(time.time() - t, 1), ssl_verified=verify, error=type(reason).__name__ + ": " + str(reason)[:120])
-    return dict(status=0, final=url, body=b"", secs=0, ssl_verified=False, error="SSL")
+            return dict(status=0, final=url, body=b"", secs=round(time.time() - t, 1), ssl_verified=verify, ssl_legacy=legacy, ctype="",
+                        error=type(reason).__name__ + ": " + str(reason)[:120])
+    return dict(status=0, final=url, body=b"", secs=0, ssl_verified=False, ssl_legacy=legacy, ctype="", error="SSL")
 
 
 def token():
@@ -127,19 +141,26 @@ def samples(dry=False):
         r = fetch(url)
         html = r["body"].decode("utf-8", "replace")
         title = re.sub(r"\s+", " ", (re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I) or [None, ""])[1]).strip()[:100]
-        report["sources"][sid] = {k: r[k] for k in ("status", "final", "secs", "ssl_verified", "error")} | {
+        report["sources"][sid] = {k: r[k] for k in ("status", "final", "secs", "ssl_verified", "ssl_legacy", "ctype", "error")} | {
             "kind": kind, "url": url, "title": title, "bytes": len(r["body"]),
             "captcha": bool(re.search(r"captcha", html, re.I)), "ok": 200 <= r["status"] < 400 and len(r["body"]) > 500}
         if kind == "page" and r["body"]:
-            pages[sid] = r["body"]
+            pages[sid + (".json" if "json" in r["ctype"] else ".html")] = r["body"]
+        if sid == "indiacode_home" and r["body"]:
+            # a JS app keeps its API paths in its script files: save the first three of the site's own
+            for k, src in enumerate([u for u in re.findall(r"<script[^>]+src=[\"']([^\"']+)", html, re.I)
+                                     if not u.startswith("http") or "indiacode.gov.in" in u][:3]):
+                b = fetch(urllib.parse.urljoin(r["final"], src))["body"]
+                if b:
+                    pages[f"indiacode_bundle_{k}.js"] = b
         print(("OK " if report["sources"][sid]["ok"] else "XX ") + sid, r["status"] or r["error"], title[:50], flush=True)
     if dry:
         print(json.dumps(report, ensure_ascii=False, indent=1)[:3000])
         return
     tok = token()
     ensure_branch(tok)
-    for sid, body in pages.items():
-        put_file(f"samples/{day}/{sid}.html", body, f"collector samples {day}: {sid}", tok)
+    for name, body in pages.items():
+        put_file(f"samples/{day}/{name}", body, f"collector samples {day}: {name}", tok)
     put_file(f"samples/{day}/report.json", json.dumps(report, ensure_ascii=False, indent=1).encode(), f"collector samples {day}: report", tok)
     put_file("samples/latest.json", json.dumps(report, ensure_ascii=False, indent=1).encode(), f"collector samples {day}: latest", tok)
     ok = sum(1 for v in report["sources"].values() if v["ok"])
