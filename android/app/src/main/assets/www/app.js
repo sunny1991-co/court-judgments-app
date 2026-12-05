@@ -375,14 +375,14 @@ async function showHC() {
 
 // --- Kanoon (acts) and FIR: official links only ---
 const IC = "https://indiacode.gov.in/";  // India Code moved here from www.indiacode.nic.in (2026)
-// The new India Code site's search paths are not known yet: search its pages through Google, limited to the official site.
-const icSearchUrl = q => "https://www.google.com/search?q=" + encodeURIComponent("site:indiacode.gov.in " + q);
+// New India Code (DSpace 7): search page /search?query=…, Acts collection, act pages with sections.
+const icSearchUrl = q => IC + "search?query=" + encodeURIComponent(q);
 const ACT_LINKS = [
-  ["🇮🇳 India Code (Kendra + sabhi rajya)", IC],
-  ["Uttar Pradesh ke adhiniyam", icSearchUrl("Uttar Pradesh Act")],
-  ["Madhya Pradesh ke adhiniyam", icSearchUrl("Madhya Pradesh Act")],
-  ["Rajasthan ke adhiniyam", icSearchUrl("Rajasthan Act")],
-  ["Delhi ke adhiniyam", icSearchUrl("Delhi Act")],
+  ["🇮🇳 Kendriya adhiniyam (Acts — naye pehle)", IC + "collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6?spc.sf=dc.date.issued&spc.sd=DESC"],
+  ["Uttar Pradesh ke adhiniyam", icSearchUrl("Uttar Pradesh")],
+  ["Madhya Pradesh ke adhiniyam", icSearchUrl("Madhya Pradesh")],
+  ["Rajasthan ke adhiniyam", icSearchUrl("Rajasthan")],
+  ["Delhi ke adhiniyam", icSearchUrl("Delhi")],
   ["📰 Gazette (Bharat ka Rajpatra) — naye notification", "https://egazette.gov.in/"],
 ];
 // Each state's own FIR page (not the home page). Login/OTP/captcha belong to the portal and cannot be skipped.
