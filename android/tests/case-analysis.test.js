@@ -8,7 +8,7 @@ assert.equal(C.findSpecial(d,"POCSO","4(1)").parent,true);
 assert.equal(C.findSpecial(d,"NDPS","999").row,null);
 assert.ok(C.split("BNS ३१८(४)","BNSS")[0].no==="318(4)");
 assert.ok(C.split("unknown 123","BNS")[0].error);
-for(const a of Object.values(d.acts)){assert.ok(a.source.startsWith("https://www.indiacode.nic.in/"));assert.ok(a.rule);for(const [k,v] of Object.entries(a.rows)){assert.ok(/^\d/.test(k));assert.equal(v.length,2);assert.ok(v.every(Boolean));}}
+for(const a of Object.values(d.acts)){assert.ok(a.source.startsWith("https://indiacode.gov.in/"));assert.ok(a.rule);for(const [k,v] of Object.entries(a.rows)){assert.ok(/^\d/.test(k));assert.equal(v.length,2);assert.ok(v.every(Boolean));}}
 console.log("Case analysis regression PASS",Object.values(d.acts).reduce((n,a)=>n+Object.keys(a.rows).length,0));
 
 assert.deepEqual(C.split("BNS 318(4), 352 + IT 66D; पॉक्सो 8","BNSS").map(r=>[r.law,r.no]),[["BNS","318(4)"],["BNS","352"],["IT","66D"],["POCSO","8"]]);

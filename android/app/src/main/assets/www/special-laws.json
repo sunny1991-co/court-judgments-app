@@ -4,7 +4,7 @@
     "POCSO": {
       "name": "POCSO Act, 2012",
       "hi": "बाल यौन अपराध संरक्षण",
-      "source": "https://www.indiacode.nic.in/indiacode/handle/123456789/2079?view_type=browse",
+      "source": "https://indiacode.gov.in/search?query=The%20Protection%20of%20Children%20from%20Sexual%20Offences%20Act%2C%202012",
       "rule": "धारा 28 में विशेष न्यायालय; अपराध की उपधारा और लागू दंड के आधार पर वर्गीकरण जाँचें। धारा 19 में रिपोर्टिंग का दायित्व।",
       "rows": {
         "3": [
@@ -96,7 +96,7 @@
     "NDPS": {
       "name": "NDPS Act, 1985",
       "hi": "मादक पदार्थ",
-      "source": "https://www.indiacode.nic.in/handle/123456789/21511?col=123456789%2F2490&view_type=search",
+      "source": "https://indiacode.gov.in/search?query=The%20Narcotic%20Drugs%20and%20Psychotropic%20Substances%20Act%2C%201985",
       "rule": "धारा 37: अधिनियम के अपराध संज्ञेय हैं; धारा 19, 24, 27A और वाणिज्यिक मात्रा वाले अपराधों में विशेष जमानत शर्तें। मात्रा, पदार्थ, अधिसूचना व उपधारा जाँचें।",
       "rows": {
         "8": [
@@ -176,7 +176,7 @@
     "IT": {
       "name": "Information Technology Act, 2000",
       "hi": "साइबर अपराध",
-      "source": "https://www.indiacode.nic.in/indiacode/handle/123456789/1999?locale=en",
+      "source": "https://indiacode.gov.in/search?query=The%20Information%20Technology%20Act%2C%202000",
       "rule": "धारा 77B और 78 देखें। 3 वर्ष तक दंड वाली निर्दिष्ट श्रेणी में जमानत और संज्ञेयता की विशेष व्यवस्था है; वास्तविक उपधारा व अन्य आरोप भी जाँचें।",
       "rows": {
         "65": [
@@ -236,7 +236,7 @@
     "DOWRY": {
       "name": "Dowry Prohibition Act, 1961",
       "hi": "दहेज प्रतिषेध",
-      "source": "https://www.indiacode.nic.in/indiacode/handle/123456789/1679?view_type=browse",
+      "source": "https://indiacode.gov.in/search?query=The%20Dowry%20Prohibition%20Act%2C%201961",
       "rule": "धारा 8 में जमानत, समझौता और संज्ञेयता की विशेष व्यवस्था (वारंट/मजिस्ट्रेट आदेश के बिना गिरफ्तारी संबंधी अपवाद सहित)। राज्य संशोधन जाँचें।",
       "rows": {
         "2": [
@@ -276,7 +276,7 @@
     "SCST": {
       "name": "SC/ST (Prevention of Atrocities) Act, 1989",
       "hi": "एससी/एसटी अत्याचार निवारण",
-      "source": "https://www.indiacode.nic.in/indiacode/handle/123456789/1920?view_type=browse",
+      "source": "https://indiacode.gov.in/search?query=The%20Scheduled%20Castes%20and%20the%20Scheduled%20Tribes%20%28Prevention%20of%20Atrocities%29%20Act%2C%201989",
       "rule": "धारा 18 और 18A में अग्रिम जमानत के विशेष प्रावधान; प्रथमदृष्टया अपराध बनता है या नहीं और लागू न्यायिक निर्णय जाँचें। धारा 14 में विशेष न्यायालय।",
       "rows": {
         "3": [
@@ -328,7 +328,7 @@
     "ARMS": {
       "name": "Arms Act, 1959",
       "hi": "शस्त्र अधिनियम",
-      "source": "https://www.indiacode.nic.in/indiacode/handle/123456789/19949?view_type=browse",
+      "source": "https://indiacode.gov.in/search?query=The%20Arms%20Act%2C%201959",
       "rule": "धारा 38 में संज्ञेयता; उपधारा, अपराध की तारीख, संशोधन और धारा 39 की मंजूरी संबंधी शर्तें देखें।",
       "rows": {
         "3": [
@@ -372,7 +372,7 @@
     "MV": {
       "name": "Motor Vehicles Act, 1988",
       "hi": "मोटर वाहन अपराध",
-      "source": "https://www.indiacode.nic.in/indiacode/handle/123456789/1798?col=123456789%2F1362&view_type=search",
+      "source": "https://indiacode.gov.in/search?query=The%20Motor%20Vehicles%20Act%2C%201988",
       "rule": "धारा 200 में निर्दिष्ट अपराधों का शमन और धारा 202 में गिरफ्तारी की शक्ति देखें; राज्य की अधिसूचनाएँ और अपराध की तारीख जरूरी हैं।",
       "rows": {
         "181": [
@@ -416,7 +416,7 @@
     "NI": {
       "name": "Negotiable Instruments Act, 1881",
       "hi": "चेक बाउंस (शिकायत)",
-      "source": "https://www.indiacode.nic.in/handle/123456789/13092?locale=hi",
+      "source": "https://indiacode.gov.in/search?query=The%20Negotiable%20Instruments%20Act%2C%201881",
       "rule": "धारा 138 सामान्य FIR प्रक्रिया के बजाय शिकायत-आधारित अपराध है; धारा 142 की समयसीमा व क्षेत्राधिकार देखें।",
       "rows": {
         "138": [
@@ -453,7 +453,7 @@
       "name": "Uttar Pradesh Gangsters and Anti-Social Activities (Prevention) Act, 1986",
       "hi": "UP गैंगस्टर अधिनियम",
       "scope": "केवल उत्तर प्रदेश",
-      "source": "https://www.indiacode.nic.in/bitstream/123456789/15549/1/english7of1986.pdf",
+      "source": "https://indiacode.gov.in/items/65e6f24a-cf23-4a69-a6f8-ee94a6b47b7a",
       "rule": "केवल UP में लागू; वर्तमान संशोधन, गैंग चार्ट, नियम और विशेष जमानत प्रावधान जाँचें।",
       "rows": {
         "2": [
