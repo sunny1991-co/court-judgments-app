@@ -45,4 +45,13 @@ assert.equal(Tr.formalEnglish("the accused can't flee. honourable court may gran
 const parts = Tr.pieces("a\n\n" + "Sentence one. ".repeat(200));
 assert.ok(parts.filter(x => x.text).every(x => x.text.length <= 1500));
 assert.ok(parts.some(x => x.keep === "\n\n"));
+// the real official glossary: fixed noun phrases are locked, verbs and prepositions are not
+const G = JSON.parse(require("node:fs").readFileSync(path.join(__dirname, "../app/src/main/assets/www/legal-glossary.json"), "utf8"));
+assert.ok(G.terms.length > 2000 && G.source.url.startsWith("https://"));
+Tr.useGlossary(G.terms);
+p = Tr.protect("It is a punishable offence and he must abide by the order in accordance with law.", "en-hi");
+assert.ok(p.slots.includes("दंडनीय अपराध"), JSON.stringify(p.slots));
+assert.ok(!p.slots.some(s => /पालन करना|के अनुसार/.test(s)), JSON.stringify(p.slots));
+p = Tr.protect("यह दंडनीय अपराध है।", "hi-en");
+assert.ok(p.slots.includes("punishable offence"), JSON.stringify(p.slots));
 console.log("Translate regression PASS");

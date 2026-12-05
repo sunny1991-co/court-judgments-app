@@ -1,28 +1,45 @@
-name: Legal glossary source
-# Try the official Legal Glossary PDFs from GitHub too (the same list the phone collector uses);
-# whatever opens is kept on branch glossary-src for building the app's Legal Dictionary.
+name: Legal glossary
+# Manual: fetch the official Tri-lingual Legal Glossary (Legislative Department) and rebuild the app's
+# Legal Dictionary (legal-glossary.json). If anything changed, open a PR for the owner (merge = approval).
 on:
   workflow_dispatch:
-  push:
-    branches: [offline-translate]
-    paths: [".github/workflows/glossary-src.yml", "collector/kanoon_collect.py"]
 permissions:
   contents: write
+  pull-requests: write
 jobs:
-  fetch:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils > /dev/null
+      - run: pip install -q pymupdf fonttools
       - run: python collector/kanoon_collect.py glossary --save-dir g
-      - name: Text of each PDF
-        run: for f in g/*.pdf; do [ -e "$f" ] && pdftotext -layout "$f" "${f%.pdf}.txt" || true; done; ls -la g
-      - name: Save on branch glossary-src
+      - name: Build
         run: |
-          ls g/*.pdf >/dev/null 2>&1 || { echo "no PDF opened from GitHub"; exit 0; }
+          [ -f g/2023011068.pdf ] || { echo "Official glossary PDF did not open from GitHub."; exit 1; }
+          python pipeline/build_glossary.py g/2023011068.pdf out.json review.md | tee -a "$GITHUB_STEP_SUMMARY"
+          cat review.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Sanity checks (must hold, or nothing is proposed)
+        run: |
+          python - <<'PY'
+          import json
+          T = {t["en"].lower(): t["hi"] for t in json.load(open("out.json"))["terms"]}
+          assert len(T) > 2000, len(T)
+          assert T["acting chief justice"] == "कार्यकारी मुख्य न्यायमूर्ति"
+          assert T["contract of indemnity"] == "क्षतिपूर्ति की संविदा"
+          assert T["specify"] == "विनिर्दिष्ट करना" and T["habeas corpus"].startswith("बंदी प्रत्यक्षीकरण")
+          print("sanity ok")
+          PY
+      - name: Propose update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out.json android/app/src/main/assets/www/legal-glossary.json
+          if git diff --quiet; then echo "No change." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           git config user.name "glossary"; git config user.email "glossary@users.noreply.github.com"
-          git checkout --orphan glossary-src
-          git rm -rqf --cached . ; git add -f g
-          git commit -qm "Official legal glossary $(date -u +%F)"
-          git push -qf origin glossary-src
+          git checkout -B glossary-update
+          git commit -qam "Legal Dictionary: rebuilt from the official Legal Glossary"
+          git push -qf origin glossary-update
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:glossary-update" --jq '.[0].number // empty' | grep -q . || \
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Legal Dictionary update (official glossary)" -f head=glossary-update -f base=main \
+              -f body="Legal Dictionary rebuilt from the official Tri-lingual Legal Glossary. Merge = approval." >/dev/null || true

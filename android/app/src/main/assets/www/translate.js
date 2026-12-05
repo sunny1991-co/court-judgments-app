@@ -82,8 +82,15 @@ const Tr = (() => {
     try { const r = await fetch("legal-glossary.json"); GLOSSARY = r.ok ? (await r.json()).terms || [] : []; } catch (_) { GLOSSARY = []; }
     return GLOSSARY;
   }
+  const glossCache = {};
   function glossaryFor(dir, rows) {
-    return (rows || GLOSSARY || []).filter(r => r.lock && r.en && r.hi)
+    if (!rows && GLOSSARY && glossCache[dir]) return glossCache[dir];
+    const list = buildGloss(dir, rows || GLOSSARY || []);
+    if (!rows && GLOSSARY) glossCache[dir] = list;
+    return list;
+  }
+  function buildGloss(dir, rows) {
+    return rows.filter(r => r.lock && r.en && r.hi)
       .map(r => dir === "en-hi"
         ? { from: r.en, to: r.hi, re: new RegExp(`\\b${esc(r.en)}\\b`, "gi") }
         : { from: r.hi, to: r.en, re: new RegExp(`(?<![\\u0900-\\u097F])${esc(r.hi)}(?![\\u0900-\\u097F])`, "g") })
@@ -174,7 +181,8 @@ const Tr = (() => {
     return { text: outText, flags: check(text, outText, dir, { ...opts, lost }) };
   }
 
-  return { translate, protect, restore, check, formalEnglish, ready, download, available: () => !!native(), loadGlossary, pieces };
+  const useGlossary = rows => { GLOSSARY = rows; };   // for tests
+  return { translate, protect, restore, check, formalEnglish, ready, download, available: () => !!native(), loadGlossary, pieces, useGlossary };
 })();
 // ---- the "अनुवाद" screen: translate, check, edit, copy / PDF / share; and the Legal Dictionary search ----
 Tr.render = function () {
@@ -195,7 +203,7 @@ Tr.render = function () {
   <section class="panel"><b>📖 कानूनी शब्दकोश (Legal Glossary)</b>
     <input id="tr-dq" class="search" placeholder="शब्द खोजें — English या हिंदी" autocomplete="off">
     <div id="tr-dres" class="hint"></div>
-    <p class="hint">स्रोत: विधि और न्याय मंत्रालय, विधायी विभाग — विधि शब्दावली (Legal Glossary), lddashboard.legislative.gov.in</p>
+    <p class="hint">स्रोत: त्रिभाषी विधि शब्दावली (Tri-lingual Legal Glossary), राजभाषा खंड, विधायी विभाग, विधि और न्याय मंत्रालय। हर शब्द के साथ वह कानून/धारा दी है जिसमें वह प्रयुक्त है — अर्थ संदर्भ के अनुसार बदल सकता है।</p>
   </section>`;
   let dir = ls.get("trDir", "en-hi");
   const setDir = d => { dir = d; ls.set("trDir", d); document.querySelectorAll("#tr-dir a").forEach(a => a.classList.toggle("on", a.dataset.dir === d)); };
@@ -249,7 +257,7 @@ Tr.render = function () {
         if (q.length < 2) { dres.textContent = `${rows.length} शब्द उपलब्ध`; return; }
         const hit = rows.filter(r => r.en.toLowerCase().includes(q) || r.hi.includes(q))
           .sort((a, b) => (a.en.toLowerCase() === q || a.hi === q ? -1 : 0) - (b.en.toLowerCase() === q || b.hi === q ? -1 : 0) || a.en.length - b.en.length).slice(0, 40);
-        dres.innerHTML = hit.length ? hit.map(r => `<div class="dict-row"><b>${h(r.en)}</b> — ${h(r.hi)}</div>`).join("") : "कोई शब्द नहीं मिला।";
+        dres.innerHTML = hit.length ? hit.map(r => `<div class="dict-row"><b>${h(r.en)}</b> — ${h(r.hi)}${r.ref ? `<br><small>${h(r.ref)}</small>` : ""}</div>`).join("") : "कोई शब्द नहीं मिला।";
       }, 150);
     };
   });
