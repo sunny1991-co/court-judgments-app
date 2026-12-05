@@ -480,74 +480,84 @@ function showSaved() {
   if (results.length) render(""); else $("#results").innerHTML = "";
 }
 
-// --- Dhara search (BNS, bundled in the app: official text + BNSS First Schedule + IPC mapping) ---
-let bns = null;
-async function loadBNS() {
-  if (bns) return bns;
-  const d = await (await fetch("bns.json")).json();
-  d.sections.forEach(s => { s.text_n = norm([s.title, s.no, s.chapter_title, (s.schedule || []).map(e => e.offence).join(" "), s.text].join(" ")); s.text = s.text || ""; });
+// --- Dhara search: BNS / BNSS / BSA (bundled: official text, BNSS First Schedule, old-law mapping) ---
+const LAWS = { BNS: { file: "bns.json", old: "IPC" }, BNSS: { file: "bnss.json", old: "CrPC" }, BSA: { file: "bsa.json", old: "IEA" } };
+const lawData = {};
+async function loadLaw(law) {
+  if (lawData[law]) return lawData[law];
+  const d = await (await fetch(LAWS[law].file)).json();
+  d.sections.forEach(s => { s.text = s.text || ""; s.text_n = norm([s.title, s.no, s.chapter_title, (s.schedule || []).map(e => e.offence).join(" "), s.text].join(" ")); });
   d.byNo = {}; d.sections.forEach(s => { d.byNo[s.no] = s; });
-  d.ipc = {}; d.ipc_to_bns.forEach(r => { (d.ipc[r.ipc.toUpperCase()] = d.ipc[r.ipc.toUpperCase()] || []).push(r); });
-  bns = d; return d;
+  d.oldIdx = {}; d.old_to_new.forEach(r => { const k = r.old.toUpperCase(); (d.oldIdx[k] = d.oldIdx[k] || []).push(r); });
+  lawData[law] = d; return d;
 }
-const COG = { yes: ["🔴 संज्ञेय (Cognizable)", "Police bina warrant giraftaar kar sakti hai"], non: ["🟢 असंज्ञेय (Non-cognizable)", "Bina warrant giraftaar nahi"], depends: ["⚪ Mool apradh ke anusaar", ""] };
+const COG = { yes: ["🔴 संज्ञेय (Cognizable)"], non: ["🟢 असंज्ञेय (Non-cognizable)"], depends: ["⚪ Mool apradh ke anusaar"] };
 const BAIL = { yes: ["🟢 जमानतीय (Bailable)"], non: ["🔴 अजमानतीय (Non-bailable)"], depends: ["⚪ Mool apradh ke anusaar"] };
-function sectionCard(s, why) {
-  const sch = (s.schedule || []).filter(e => !e.heading || e.offence);
+function sectionCard(law, s, why) {
+  const sch = s.schedule || [];
   const rows = sch.map(e => e.heading ? `<div class="hint"><b>${esc(e.offence)}</b></div>` :
     `<div class="sch"><div><b>${esc(e.section)}</b> · ${esc(e.offence)}</div>
       <div>⚖️ <b>Saza:</b> ${esc(e.punishment)}</div>
       <div class="chips"><span class="chip">${esc((COG[e.cog] || ["?"])[0])}</span><span class="chip">${esc((BAIL[e.bail] || ["?"])[0])}</span><span class="chip">🏛️ ${esc(e.court)}</span></div></div>`).join("");
-  const ipc = (s.ipc || []).length ? `<div class="hint">⇄ Purani IPC dhara: <b>${s.ipc.map(esc).join(", ")}</b></div>` : `<div class="hint">⇄ IPC mein iske barabar dhara nahi (naya prawdhan)</div>`;
-  return `<article class="card"><div class="hint">${esc(s.chapter)} ${esc(s.chapter_title || "")}${s.change === "new" ? " · 🆕 Naya" : s.change === "changed" ? " · ✏️ IPC se badla" : ""}${why ? " · " + esc(why) : ""}</div>
-    <b style="font-size:16px">BNS dhara ${esc(s.no)} — ${esc(s.title || ((s.schedule || [])[0] || {}).offence || "")}</b>
-    ${rows || '<div class="hint">Is dhara mein saza nahi (paribhasha / samanya niyam).</div>'}
-    ${ipc}
-    <details><summary class="hint">📜 Dhara ka mool paath (official)</summary><div class="lawtext">${esc(s.text).replace(/\n/g, "<br>")}</div></details>
+  const oldL = LAWS[law].old;
+  const old = (s.old || []).length ? `<div class="hint">⇄ Purani ${oldL} dhara: <b>${s.old.map(esc).join(", ")}</b></div>` : `<div class="hint">⇄ ${oldL} mein iske barabar dhara nahi (naya prawdhan)</div>`;
+  const none = law === "BNS" ? '<div class="hint">Is dhara mein saza nahi (paribhasha / samanya niyam).</div>' : "";
+  return `<article class="card"><div class="hint">${esc(s.chapter)} ${esc(s.chapter_title || "")}${s.change === "new" ? " · 🆕 Naya" : s.change === "changed" ? " · ✏️ Badla" : ""}${why ? " · " + esc(why) : ""}</div>
+    <b style="font-size:16px">${law} dhara ${esc(s.no)} — ${esc(s.title || ((sch[0] || {}).offence) || "")}</b>
+    ${rows || none}
+    ${old}
+    <details${law !== "BNS" ? " open" : ""}><summary class="hint">📜 Dhara ka mool paath (official)</summary><div class="lawtext">${esc(s.text).replace(/\n/g, "<br>")}</div></details>
   </article>`;
 }
+const HG = { hatya: "murder", qatl: "murder", katl: "murder", chori: "theft", dhokha: "cheating", dhokhadhadi: "cheating", balatkar: "rape",
+  dahej: "dowry", marpeet: "hurt", maarpeet: "hurt", apaharan: "kidnapping", jaalsazi: "forgery", jalsazi: "forgery", dhamki: "intimidation",
+  lootpaat: "robbery", loot: "robbery", daka: "dacoity", dakaiti: "dacoity", aatmahatya: "suicide", jua: "gambling", ghuskhori: "gratification",
+  rishwat: "gratification", chhedkhani: "modesty", gali: "insult", apmaan: "insult", manhani: "defamation", jaali: "counterfeit", nakli: "counterfeit",
+  jamanat: "bail", zamanat: "bail", giraftari: "arrest", griftari: "arrest", talashi: "search", hirasat: "custody", saboot: "evidence", gawah: "witness",
+  gawahi: "evidence", bayan: "statement", kabooli: "confession", ikbal: "confession", sammaan: "summons", warant: "warrant", kurki: "attachment",
+  ashtahar: "proclamation", nyayalay: "court", adalat: "court", appeal: "appeal", nigrani: "revision", chargesheet: "report", aarop: "charge" };
 function showDhara() {
   $("#view").innerHTML = $("#tpl-dhara").innerHTML;
-  let mode = sessionStorage.getItem("dMode") || "bns"; sessionStorage.removeItem("dMode");
-  const setMode = m => {
-    mode = m; $("#dm-bns").classList.toggle("on", m === "bns"); $("#dm-ipc").classList.toggle("on", m === "ipc");
-    $("#dq").placeholder = m === "ipc" ? "Purani IPC dhara likho (jaise 302, 420, 498A)" : "Dhara no. (jaise 103) ya apradh (jaise hatya, cheating, chori)";
+  let mode = sessionStorage.getItem("dMode") || "new"; sessionStorage.removeItem("dMode");
+  let law = sessionStorage.getItem("dLaw") || "BNS"; sessionStorage.removeItem("dLaw");
+  const place = () => {
+    const old = LAWS[law].old;
+    $("#dm-ipc").textContent = `Purani ${old} → ${law}`;
+    $("#dq").placeholder = mode === "old" ? `Purani ${old} dhara likho (jaise ${{ IPC: "302, 420, 498A", CrPC: "154, 438, 482", IEA: "65B, 101, 27" }[old]})`
+      : { BNS: "Dhara no. (jaise 103) ya apradh (hatya, cheating, chori)", BNSS: "Dhara no. (jaise 480) ya vishay (jamaanat, giraftari, FIR)", BSA: "Dhara no. (jaise 63) ya vishay (electronic record, gawah, ikbal)" }[law];
   };
-  $("#dm-bns").onclick = e => { e.preventDefault(); setMode("bns"); };
-  $("#dm-ipc").onclick = e => { e.preventDefault(); setMode("ipc"); };
-  setMode(mode);
+  document.querySelectorAll(".seg3 a").forEach(a => {
+    a.classList.toggle("on", a.dataset.law === law);
+    a.onclick = e => { e.preventDefault(); law = a.dataset.law; document.querySelectorAll(".seg3 a").forEach(x => x.classList.toggle("on", x === a)); place(); out.innerHTML = ""; if ($("#dq").value.trim()) run(); };
+  });
+  const setMode = m => { mode = m; $("#dm-bns").classList.toggle("on", m === "new"); $("#dm-ipc").classList.toggle("on", m === "old"); place(); };
+  $("#dm-bns").onclick = e => { e.preventDefault(); setMode("new"); };
+  $("#dm-ipc").onclick = e => { e.preventDefault(); setMode("old"); };
   const out = $("#dres");
+  setMode(mode === "ipc" ? "old" : mode);
   const run = async () => {
     const q = $("#dq").value.trim();
     if (!q) { $("#dq").focus(); return; }
-    let d; try { d = await loadBNS(); } catch (e) { out.innerHTML = '<p class="hint">Data khul nahi paya.</p>'; return; }
-    const num = (q.match(/^(?:ipc|bns|आईपीसी|धारा|dhara|section|sec\.?|s\.)?\s*(\d{1,3}[a-z]{0,2})$/i) || [])[1];
-    const ipcQ = (q.match(/^(?:ipc|आईपीसी)\s*(\d{1,3}[a-z]{0,2})$/i) || [])[1];
+    let d; try { d = await loadLaw(law); } catch (e) { out.innerHTML = '<p class="hint">Data khul nahi paya.</p>'; return; }
+    const oldL = LAWS[law].old;
+    const num = (q.match(/^(?:ipc|crpc|iea|bns|bnss|bsa|आईपीसी|धारा|dhara|section|sec\.?|s\.)?\s*(\d{1,3}[a-z]{0,2})$/i) || [])[1];
+    const oldQ = (q.match(/^(?:ipc|crpc|cr\.p\.c\.?|iea|evidence act|आईपीसी)\s*(\d{1,3}[a-z]{0,2})$/i) || [])[1];
     let hits = [];
-    if (mode === "ipc" || ipcQ) {
-      const key = (ipcQ || num || "").toUpperCase();
-      const maps = d.ipc[key] || [];
-      const seen = new Set();
-      maps.forEach(r => { const base = (r.bns.match(/^\d+[A-Z]?/) || [])[0]; if (base && d.byNo[base] && !seen.has(base)) { seen.add(base); hits.push([d.byNo[base], `IPC ${key} → BNS ${r.bns}`]); } });
-      out.innerHTML = hits.length ? hits.map(h => sectionCard(...h)).join("") : `<section class="panel"><p class="hint">IPC ${esc(key || q)} ka milaan nahi mila. Sahi number likho (jaise 302) — ya ye dhara BNS mein hata di gayi hai.</p></section>`;
+    if (mode === "old" || oldQ) {
+      const key = (oldQ || num || "").toUpperCase(), seen = new Set();
+      (d.oldIdx[key] || []).forEach(r => { const base = (r.new.match(/^\d+[A-Z]?/) || [])[0]; if (base && d.byNo[base] && !seen.has(base)) { seen.add(base); hits.push([d.byNo[base], `${oldL} ${key} → ${law} ${r.new}`]); } });
+      out.innerHTML = hits.length ? hits.map(h => sectionCard(law, ...h)).join("") : `<section class="panel"><p class="hint">${oldL} ${esc(key || q)} ka milaan ${law} mein nahi mila. Sahi number likho — ya ye dhara naye kanoon mein hata di gayi hai. (Dusra kanoon upar chuno.)</p></section>`;
       return;
     }
     if (num && d.byNo[num.toUpperCase()]) hits = [[d.byNo[num.toUpperCase()], ""]];
     else {
-      // common Hinglish offence words → the English words the law uses
-      const HG = { hatya: "murder", qatl: "murder", katl: "murder", chori: "theft", dhokha: "cheating", dhokhadhadi: "cheating", balatkar: "rape",
-        dahej: "dowry", marpeet: "hurt", maarpeet: "hurt", apaharan: "kidnapping", jaalsazi: "forgery", jalsazi: "forgery", dhamki: "intimidation",
-        lootpaat: "robbery", loot: "robbery", daka: "dacoity", dakaiti: "dacoity", aatmahatya: "suicide", jua: "gambling", ghuskhori: "gratification",
-        rishwat: "gratification", chhedkhani: "modesty", gali: "insult", apmaan: "insult", manhani: "defamation", jaali: "counterfeit", nakli: "counterfeit" };
       const q2 = q.split(/\s+/).map(w => HG[w.toLowerCase()] || w).join(" ");
       const ok = matcher(q2);
-      // rank: words in the title or the offence first, then the rest of the text
       const head = s => ({ text: norm([s.title, (s.schedule || []).map(e => e.offence).join(" ")].join(" ")) });
-      hits = d.sections.filter(s => ok({ text: s.text_n }))
-        .map(s => [s, (ok(head(s)) ? 2 : 0) + ((s.schedule || []).length ? 1 : 0)])
+      hits = d.sections.filter(s => ok({ text: s.text_n })).map(s => [s, (ok(head(s)) ? 2 : 0) + ((s.schedule || []).length ? 1 : 0)])
         .sort((a, b) => b[1] - a[1]).slice(0, 40).map(([s]) => [s, ""]);
     }
-    out.innerHTML = hits.length ? hits.map(h => sectionCard(...h)).join("") : `<section class="panel"><p class="hint">Kuch nahi mila. Dusre shabd likho (jaise "hurt", "chori", "dahej").</p></section>`;
+    out.innerHTML = hits.length ? hits.map(h => sectionCard(law, ...h)).join("") : `<section class="panel"><p class="hint">Kuch nahi mila. Dusre shabd likho — ya upar dusra kanoon (BNS / BNSS / BSA) chuno.</p></section>`;
   };
   $("#dgo2").onclick = run;
   $("#dq").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
@@ -570,7 +580,7 @@ function showHome() {
     if (t.dataset.soon) { e.preventDefault(); openSoon(t.dataset.soon); }
     if (t.dataset.state) sessionStorage.setItem("kFocus", "state");
     if (t.dataset.updates) sessionStorage.setItem("kFocus", "updates");
-    if (t.dataset.ipc) sessionStorage.setItem("dMode", "ipc");
+    if (t.dataset.ipc) sessionStorage.setItem("dMode", "old");
   }));
 }
 function openSoon(what) {

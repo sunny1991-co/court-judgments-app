@@ -25,17 +25,19 @@ jobs:
         run: |
           python - <<'PY'
           import json
-          d = json.load(open("out/bns.json")); S = {s["no"]: s for s in d["sections"]}
-          assert len(S) >= 350, len(S)
-          assert S["103"]["ipc"] == ["302"] and any(e["bail"] == "non" for e in S["103"]["schedule"])
-          assert "498A" in S["85"]["ipc"] and S["318"]["schedule"]
+          L = {k: {s["no"]: s for s in json.load(open(f"out/{k}.json"))["sections"]} for k in ("bns", "bnss", "bsa")}
+          B, N, A = L["bns"], L["bnss"], L["bsa"]
+          assert len(B) == 358 and len(N) == 531 and len(A) == 170, (len(B), len(N), len(A))
+          assert B["103"]["old"] == ["302"] and any(e["bail"] == "non" for e in B["103"]["schedule"])
+          assert "498A" in B["85"]["old"] and B["318"]["schedule"]
+          assert "438" in N["482"]["old"] and "154" in N["173"]["old"] and "65B" in A["63"]["old"]
           print("sanity ok")
           PY
       - name: Propose update
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp out/bns.json android/app/src/main/assets/www/bns.json
+          cp out/bns.json out/bnss.json out/bsa.json android/app/src/main/assets/www/
           if git diff --quiet; then echo "No change." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           git config user.name "dhara-data"; git config user.email "dhara-data@users.noreply.github.com"
           git checkout -B dhara-data-update

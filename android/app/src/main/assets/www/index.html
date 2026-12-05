@@ -33,8 +33,8 @@
   <div class="tiles">
     <a class="tile" href="#fir"><span>📄</span><b>FIR Download</b><small>राज्यवार FIR</small></a>
     <a class="tile" href="#sc"><span>🏛️</span><b>Faisle</b><small>Supreme Court · High Court</small></a>
-    <a class="tile" href="#dhara"><span>⚖️</span><b>धारा सर्च</b><small>BNS · सज़ा · जमानत</small></a>
-    <a class="tile" href="#dhara" data-ipc="1"><span>⇄</span><b>IPC ↔ BNS</b><small>धाराओं का मिलान</small></a>
+    <a class="tile" href="#dhara"><span>⚖️</span><b>धारा सर्च</b><small>BNS · BNSS · BSA</small></a>
+    <a class="tile" href="#dhara" data-ipc="1"><span>⇄</span><b>IPC ↔ BNS</b><small>CrPC ↔ BNSS · IEA ↔ BSA</small></a>
     <a class="tile" href="#kanoon"><span>📚</span><b>Legal Library</b><small>सभी कानून (India Code)</small></a>
     <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>State Laws</b><small>UP · MP · Rajasthan · Delhi</small></a>
     <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>Legal Updates</b><small>नए कानून / संशोधन</small></a>
@@ -45,11 +45,12 @@
 
 <template id="tpl-dhara">
   <section class="panel">
-    <b>⚖️ Dhara search — Bharatiya Nyaya Sanhita (BNS), 2023</b>
-    <div class="seg"><a href="#" id="dm-bns" class="on">BNS dhara / apradh</a><a href="#" id="dm-ipc">IPC → BNS</a></div>
+    <b>⚖️ Dhara search — naye kanoon (2023)</b>
+    <div class="seg3"><a href="#" data-law="BNS" class="on">BNS<small>apradh · saza</small></a><a href="#" data-law="BNSS">BNSS<small>prakriya · jamaanat</small></a><a href="#" data-law="BSA">BSA<small>saakshya</small></a></div>
+    <div class="seg"><a href="#" id="dm-bns" class="on">Nayi dhara / shabd</a><a href="#" id="dm-ipc">Purani dhara → nayi</a></div>
     <input id="dq" class="search" type="search" autocomplete="off" placeholder="Dhara no. (jaise 103) ya apradh (jaise hatya, cheating, chori)">
     <button id="dgo2" class="btn primary wide">🔍 Dhoondho</button>
-    <p class="hint">Sarkari source: BNS ka mool paath (BPR&amp;D / Grih Mantralaya PDF), saza · sangyey · jamaanti · court: BNSS ki Pehli Anusuchi, IPC milaan: UP Police / BPR&amp;D tulna-talika.</p>
+    <p class="hint">Sarkari source: mool paath — BPR&amp;D / Grih Mantralaya ke Gazette PDF; saza · sangyey · jamaanti · court — BNSS ki Pehli Anusuchi; purani dhara ka milaan — BPR&amp;D (CAPT Bhopal) aur UP Police ki tulna-talika.</p>
   </section>
   <div id="dres" style="padding:0 12px"></div>
 </template>

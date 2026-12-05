@@ -42,27 +42,33 @@ def lines_of(ws, tol=6.0):
 
 
 # ---------------- BNS sections (full text) ----------------
-def bns_sections(pdf: Path):
+def bns_sections(pdf: Path, stop=r"^THE (?:FIRST )?SCHEDULE$"):
     ws = words(pdf)
     pages = {}
     for w in ws:
         pages.setdefault(w[0], []).append(w)
-    body_lines, chapter = [], ""
+    body_lines, chapter, margins, stopped = [], "", [], False
     for p in sorted(pages):
+        if stopped:
+            break
         pw = [w for w in pages[p] if 70 < w[2] < 800 and not set(w[5]) <= set("_")]
         if not pw:
             continue
         lns = lines_of(pw)
+
         # first body word of each long line (side-margin titles sit left of x≈100 on these pages)
         starts = [round(next(w for w in ln if w[1] >= 100)[1]) for _, ln in lns if len(ln) > 6 and any(w[1] >= 100 for w in ln)]
         if not starts:
             continue
-        # body left edge: the smallest line start that repeats (indented first lines start further right;
-        # side-margin titles are short lines, excluded by the word count)
+        # body left edge: the smallest line start that repeats (indented first lines start further right)
         left = min(x for x in set(starts) if sum(1 for y in starts if abs(y - x) <= 2) >= 2) if len(starts) > 1 else starts[0]
-        ends = sorted(ln[-1][3] for _, ln in lns if len(ln) > 7)
-        right = ends[int(len(ends) * 0.9)] if ends else 9999
-        for _, ln in lns:
+        # body right edge: justified lines all end at the same x, so take the most common line end
+        # (lines that carry a right-side margin title end further right and must not move the edge)
+        ends = [round(w[3]) for _, ln in lns if len(ln) > 7 for w in [max((w for w in ln if w[3] < 470 + 60), key=lambda w: w[3])]]
+        ends = [round(ln[-1][3]) for _, ln in lns if len(ln) > 7]
+        right = max(set(ends), key=lambda x: sum(1 for e in ends if abs(e - x) <= 2)) if ends else 9999
+        for y, ln in lns:
+            margins += [(p, w[2], w[1], w[5]) for w in ln if not (w[1] >= left - 3 and w[3] <= right + 3)]
             body = [w for w in ln if w[1] >= left - 3 and w[3] <= right + 3]
             if not body:
                 continue
@@ -72,16 +78,20 @@ def bns_sections(pdf: Path):
                     body = body[i:]
                     break
             text = " ".join(w[5] for w in body)
-            m = re.fullmatch(r"CHAPTER\s+([IVXLC]+)", text.strip())
+            if re.match(stop, text.strip()) and len(body_lines) > 50:
+                stopped = True
+                break
+            m = re.fullmatch(r"(CHAPTER|PART)\s+([IVXLC]+)", text.strip())
             if m:
-                chapter = "CHAPTER " + m.group(1)
+                chapter = m.group(1) + " " + m.group(2)
                 body_lines.append(("CHAPTER", chapter))
                 continue
-            body_lines.append(("L", text))
+            body_lines.append(("L", text, p, body[0][2]))
     secs, cur, expect, title_next = {}, None, 1, False
     chapters = {}
     chap = ""
-    for kind, text in body_lines:
+    for item in body_lines:
+        kind, text = item[0], item[1]
         if kind == "CHAPTER":
             chap, title_next = text, True
             continue
@@ -98,17 +108,39 @@ def bns_sections(pdf: Path):
             if moved:
                 cur["text"] = prev_last[0]
             num = lone.group(1)
-            cur = {"no": num, "chapter": chap, "text": moved}
+            cur = {"no": num, "chapter": chap, "text": moved, "at": (item[2], item[3])}
             secs[num] = cur
             expect = int(re.match(r"\d+", num).group()) + 1
             continue
         if m and expect <= int(re.match(r"\d+", m.group(1)).group()) <= expect + 8:
             num = m.group(1)
-            cur = {"no": num, "chapter": chap, "text": text[m.end():].strip()}
+            cur = {"no": num, "chapter": chap, "text": text[m.end():].strip(), "at": (item[2], item[3])}
             secs[num] = cur
             expect = int(re.match(r"\d+", num).group()) + 1
         elif cur:
             cur["text"] += ("\n" if re.match(r"^\((\d+|[a-z]{1,4})\)|^(Explanation|Illustration|Provided|Exception)", text) else " ") + text
+    # side-margin title: the margin words on the same page from the section's first line down,
+    # until a gap (the next title) — the Gazette prints each section's short title there
+    for s in secs.values():
+        p0, y0 = s.get("at", (0, 0))
+        ws_ = sorted([m for m in margins if m[0] == p0 and m[1] >= y0 - 14 and not set(m[3]) <= set("_")], key=lambda m: (round(m[1]), m[2]))
+        # a title may start one line above the section's first line, but only if that line begins a block
+        above = [m for m in margins if m[0] == p0 and y0 - 30 < m[1] < y0 - 14]
+        if ws_ and ws_[0][1] < y0 - 4 and above:
+            ws_ = [m for m in ws_ if m[1] >= y0 - 4]
+        title, last_y = [], None
+        for _, y, _, t in ws_:
+            if last_y is not None and y - last_y > 14:
+                break
+            if re.fullmatch(r"\d{1,4}|Sec\.|\d+\]", t):
+                continue
+            title.append(t)
+            last_y = y
+        t = re.sub(r"\s+", " ", " ".join(title))
+        t = re.sub(r"\b(?:\d+ )?of (?:1[89]|20)\d\d\.\s*", "", t)  # footnote refs like "39 of 1925." in the margin
+        t = re.sub(r"\b(\w+), (?=.*\b\1\b)", "", t)  # a stray word from the line above: "When police warrant, may arrest without warrant"
+        t = re.split(r"(?<=[a-z)])\.\s+(?=[A-Z])", t)[0]  # a sub-heading below the title ("... appearance. Provisions of this Chapter ...")
+        s["mtitle"] = t.strip(" .,")[:160]
     for s in secs.values():
         s["text"] = re.sub(r"[ \t]+", " ", s["text"]).strip()
     # small capitals come out as "O F OFFENCES": join a lone capital with the capital word after it
@@ -225,51 +257,92 @@ def bprd_map(txt: str):
     return out
 
 
+OLDNUM = r"\d{1,3}[A-Z]{0,2}"
+
+
+def pairs_for(txt: str, law: str):
+    """(new section, [old sections]) from a BPR&D correspondence table; each law's table has its own layout."""
+    if law == "BNS":
+        return bprd_map(txt)
+    out = []
+    for line in txt.splitlines():
+        if law == "BNSS":   # 'BNSS  Subject  CrPC  Summary'  — CrPC may touch the summary ("41 No change.")
+            m = re.match(r"^\s{0,4}(\d{1,3}[A-Z]?(?:\(\d+\))?)\s{2,}(\S.*?)\s{2,}(" + OLDNUM + r"(?:\s*(?:&|and|,)\s*" + OLDNUM + r")*)(?:\s*&)?(?:\s|$)", line)
+            if m:
+                out.append((m.group(1), re.findall(OLDNUM, m.group(3))))
+        else:               # 'BSA  IEA  Subject  Summary' — IEA like "3, para 1", "IEA 3", "New"
+            m = re.match(r"^\s{0,10}(\d{1,3}(?:\s?\(\s?\w{1,4}\s?\))*)\s{2,}(?:IEA\s+)?(" + OLDNUM + r"(?:\s*(?:&|and|,)\s*" + OLDNUM + r")*)(?:,\s*para\s*\d+)?\b", line)
+            if m and not re.match(r"^\s*\d{4}\b", line):
+                out.append((re.sub(r"\s", "", m.group(1)), re.findall(OLDNUM, m.group(2))))
+    return out
+
+
+def old_map(txt: str, law: str = "BNS"):
+    """BPR&D correspondence table → {new_section_base: [old sections]} and rows for old → new."""
+    rows, new_old = [], {}
+    for new, olds in pairs_for(txt, law):
+        base = re.match(r"\d+[A-Z]?", new).group()
+        for o in olds:
+            rows.append({"new": new, "old": o})
+            if o not in new_old.setdefault(base, []):
+                new_old[base].append(o)
+    return new_old, rows
+
+
+ACTS = {
+    "BNS": dict(name="Bharatiya Nyaya Sanhita, 2023", pdf="bns_en", n=358, old="IPC", cmp="cmp_bns_ipc"),
+    "BNSS": dict(name="Bharatiya Nagarik Suraksha Sanhita, 2023", pdf="bnss_en", n=531, old="CrPC", cmp="cmp_bnss_crpc"),
+    "BSA": dict(name="Bharatiya Sakshya Adhiniyam, 2023", pdf="bsa_en", n=170, old="IEA", cmp="cmp_bsa_iea"),
+}
+
+
 def main(texts: Path, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     src = json.loads((texts / "sources.json").read_text())
-    secs, chapters = bns_sections(texts / "bns_en.pdf")
+    summary = {}
     sched = schedule(texts / "bnss_en.pdf")
-    imap = ipc_map((texts / "cmp_bns_ipc_up.txt").read_text(encoding="utf-8", errors="replace"))
-    titles, change = {}, {}
-    for r in imap:
-        if r["bns"] not in ("DELETED",) and r["bns_title"] and "(" not in r["bns"]:
-            t = r["bns_title"]
-            flag = "new" if re.search(r"\(new", t, re.I) else "changed" if re.search(r"\(change", t, re.I) else ""
-            titles.setdefault(r["bns"], re.sub(r"\s*\((?:new|change)[^)]*\)\s*", " ", t, flags=re.I).strip(" ."))
-            change.setdefault(r["bns"], flag)
     for e in sched:
         e["heading"] = not (e["punishment"] or e["cognizable"] or e["bailable"] or e["court"])
     by_sec = {}
     for e in sched:
         by_sec.setdefault(e["base"], []).append({k: e[k] for k in ("section", "offence", "punishment", "court", "cog", "bail", "heading")})
-    # second source: BPR&D table — add mappings the UP table missed, and count disagreements
-    have = {(re.match(r"\d+[A-Z]?", r["bns"]).group() if re.match(r"\d", r["bns"]) else r["bns"], r["ipc"]) for r in imap}
-    extra = 0
-    for b, ipcs in bprd_map((texts / "cmp_bns_ipc.txt").read_text(encoding="utf-8", errors="replace")):
-        base = re.match(r"\d+[A-Z]?", b).group()
-        for i in ipcs:
-            if (base, i) not in have:
-                imap.append({"bns": b, "bns_title": "", "ipc": i, "ipc_title": "", "src": "bprd"})
-                have.add((base, i)); extra += 1
-    print("bprd extra mappings:", extra)
-    ipc_of = {}
-    for r in imap:
-        base = re.match(r"\d+[A-Z]?", r["bns"]).group() if re.match(r"\d", r["bns"]) else None
-        if base and r["ipc"] and r["ipc"] != "NEW":
-            ipc_of.setdefault(base, [])
-            if r["ipc"] not in ipc_of[base]:
-                ipc_of[base].append(r["ipc"])
-    rows = []
-    for no, s in secs.items():
-        rows.append({"law": "BNS", "no": no, "title": titles.get(no, ""), "change": change.get(no, ""), "chapter": s["chapter"], "chapter_title": chapters.get(s["chapter"], ""),
-                     "text": s["text"], "ipc": ipc_of.get(no, []), "schedule": by_sec.get(no, [])})
-    data = {"law": "BNS", "name": "Bharatiya Nyaya Sanhita, 2023", "sources": {k: src.get(k, {}).get("url") for k in ("bns_en", "bnss_en", "cmp_bns_ipc_up")},
-            "note": "First Schedule (BNSS) entries indicate the substance of each section; the section text is the law.",
-            "sections": rows, "ipc_to_bns": [{k: r[k] for k in ("bns", "ipc", "ipc_title")} for r in imap if r["ipc"] and r["ipc"] != "NEW"]}
-    (out / "bns.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(json.dumps({"bns_sections": len(rows), "with_title": sum(1 for r in rows if r["title"]), "schedule_entries": len(sched),
-                      "sections_with_schedule": sum(1 for r in rows if r["schedule"]), "ipc_rows": len(imap)}, indent=1))
+    for law, a in ACTS.items():
+        secs, chapters = bns_sections(texts / f"{a['pdf']}.pdf")
+        cmp_txt = (texts / f"{a['cmp']}.txt").read_text(encoding="utf-8", errors="replace") if (texts / f"{a['cmp']}.txt").exists() else ""
+        new_old, rows = old_map(cmp_txt, law)
+        titles, change = {}, {}
+        if law == "BNS":  # UP Police table: titles + IPC links (BPR&D table adds what it misses)
+            imap = ipc_map((texts / "cmp_bns_ipc_up.txt").read_text(encoding="utf-8", errors="replace"))
+            for r in imap:
+                if r["bns"] != "DELETED" and r["bns_title"] and "(" not in r["bns"]:
+                    t = r["bns_title"]
+                    change.setdefault(r["bns"], "new" if re.search(r"\(new", t, re.I) else "changed" if re.search(r"\(change", t, re.I) else "")
+                    titles.setdefault(r["bns"], re.sub(r"\s*\((?:new|change)[^)]*\)\s*", " ", t, flags=re.I).strip(" ."))
+                base = re.match(r"\d+[A-Z]?", r["bns"]).group() if re.match(r"\d", r["bns"]) else None
+                if base and r["ipc"] and r["ipc"] != "NEW":
+                    if r["ipc"] not in new_old.setdefault(base, []):
+                        new_old[base].append(r["ipc"])
+                    rows.append({"new": r["bns"], "old": r["ipc"]})
+        out_rows = []
+        for no, s in secs.items():
+            out_rows.append({"no": no, "title": s.get("mtitle") or titles.get(no, ""), "change": change.get(no, ""), "chapter": s["chapter"],
+                             "chapter_title": chapters.get(s["chapter"], ""), "text": s["text"], "old": new_old.get(no, []),
+                             "schedule": by_sec.get(no, []) if law == "BNS" else []})
+        seen, old_rows = set(), []
+        for r in rows:
+            k = (r["new"], r["old"])
+            if k not in seen:
+                seen.add(k); old_rows.append(r)
+        data = {"law": law, "name": a["name"], "old_law": a["old"],
+                "sources": {k: src.get(k, {}).get("url") for k in (a["pdf"], a["cmp"], "bnss_en", "cmp_bns_ipc_up") if src.get(k)},
+                "note": "First Schedule (BNSS) entries indicate the substance of each section; the section text is the law." if law == "BNS" else "",
+                "sections": out_rows, "old_to_new": old_rows}
+        (out / f"{law.lower()}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        summary[law] = {"sections": len(out_rows), "expected": a["n"], "with_title": sum(1 for r in out_rows if r["title"]),
+                        "with_old": sum(1 for r in out_rows if r["old"]), "old_rows": len(old_rows),
+                        "with_schedule": sum(1 for r in out_rows if r["schedule"])}
+    print(json.dumps(summary, indent=1))
+    return summary
 
 
 if __name__ == "__main__":

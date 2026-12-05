@@ -28,3 +28,17 @@ def test_sec_regex():
     assert bs.SEC.match("192.Whoever malignantly").group(1) == "192"
     assert bs.SEC.match("103. (1) Whoever").group(1) == "103"
     assert not bs.SEC.match("1.5 lakh")
+
+
+def test_bnss_and_bsa_tables():
+    bnss = """35   When police may arrest         41 &        A new subsection 7 is added
+41   Arrest by Magistrate.                 44 No change.
+482   Direction for grant of bail to      438    No change."""
+    got = dict(bs.pairs_for(bnss, "BNSS"))
+    assert got["35"] == ["41"] and got["41"] == ["44"] and got["482"] == ["438"]
+    bsa = """      1         1 Short title, application and         Indian Evidence Act
+          2 IEA 3        Definitions.                   Interpretation clauses
+2(1)(a)      3, para 1   "Court".                       No change.
+63           65B         Admissibility of electronic records."""
+    got = dict(bs.pairs_for(bsa, "BSA"))
+    assert got["1"] == ["1"] and got["2"] == ["3"] and got["2(1)(a)"] == ["3"] and got["63"] == ["65B"]
