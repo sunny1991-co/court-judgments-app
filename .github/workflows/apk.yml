@@ -34,6 +34,8 @@ jobs:
         run: node android/tests/translate.test.js
       - name: Dhara saar (Hindi punishment / court rules)
         run: node android/tests/saar.test.js
+      - name: Sanyukt report (multi-section rules)
+        run: node android/tests/combine.test.js
       - name: Build release APK
         working-directory: android
         env:
