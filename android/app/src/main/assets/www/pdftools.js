@@ -49,6 +49,20 @@ const PdfTools = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     return name;
   }
+  // files a tool made: kept in memory until the advocate taps Download / Open / Send (nothing is saved by itself)
+  let outFiles = [];
+  function made(name, mime, bytes) { outFiles.push({ name, mime, bytes }); return name; }
+  // open in a PDF / photo app, or send (WhatsApp, Gmail…) — through Android, the file stays on the phone until shared
+  async function handOver(files, mode) {
+    if (N().shareFiles) {
+      const r = await ncall("shareFiles", JSON.stringify(files.map(f => ({ name: f.name, mime: f.mime, b64: toB64(f.bytes) }))), mode);
+      if (!r.ok) throw new Error(r.error === "noapp" ? "इसे खोलने वाला कोई ऐप फोन में नहीं है" : "नहीं हुआ" + (r.error ? ": " + r.error : ""));
+      return;
+    }
+    const blobs = files.map(f => new File([f.bytes], f.name, { type: f.mime }));
+    if (mode === "share" && navigator.canShare && navigator.canShare({ files: blobs })) { await navigator.share({ files: blobs }); return; }
+    const u = URL.createObjectURL(blobs[0]); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  }
   function printHtml(title, body) {
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>${h(title)}</title><style>
       @page{size:A4;margin:16mm}body{font-family:"Noto Sans Devanagari","Noto Sans",sans-serif;font-size:11pt;line-height:1.45;color:#000}
@@ -113,7 +127,7 @@ const PdfTools = (() => {
         page.drawImage(jpg, { x: (pw - c.width * s) / 2, y: (ph - c.height * s) / 2, width: c.width * s, height: c.height * s });
       }
       const out = await doc.save();
-      return [await save(`${base(files[0].name)}${files.length > 1 ? "_" + files.length + "photos" : ""}.pdf`, "application/pdf", out), kb(out.length), { pdf: out }];
+      return [made(`${base(files[0].name)}${files.length > 1 ? "_" + files.length + "photos" : ""}.pdf`, "application/pdf", out), kb(out.length), { pdf: out }];
     },
 
     async word2pdf([file], say) {
@@ -155,7 +169,7 @@ const PdfTools = (() => {
         if (out.length < file.size * 0.95) break;
       }
       if (out.length >= file.size * 0.95) throw new Error(`यह PDF पहले से छोटी है (${kb(file.size)}) — और छोटी नहीं हुई`);
-      return [await save(base(file.name) + "_chhoti.pdf", "application/pdf", out), `${kb(file.size)} → ${kb(out.length)} · टेक्स्ट अब चुना/कॉपी नहीं होगा`, { pdf: out }];
+      return [made(base(file.name) + "_chhoti.pdf", "application/pdf", out), `${kb(file.size)} → ${kb(out.length)} · टेक्स्ट अब चुना/कॉपी नहीं होगा`, { pdf: out }];
     },
 
     async pdf2word([file], say) {
@@ -178,7 +192,7 @@ const PdfTools = (() => {
       if (!any) throw new Error("इस PDF में टेक्स्ट नहीं है (स्कैन की हुई है) — Word में नहीं बदल सकती");
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${h(base(file.name))}</title><style>body{font-family:"Times New Roman",serif;font-size:12pt}p{margin:0 0 8pt}</style></head><body>${body}</body></html>`;
       const bytes = new TextEncoder().encode("﻿" + doc);
-      return [await save(base(file.name) + ".doc", "application/msword", bytes), "सिर्फ टेक्स्ट — टेबल/डिज़ाइन Word में ठीक करें", { html: body, title: base(file.name) }];
+      return [made(base(file.name) + ".doc", "application/msword", bytes), "सिर्फ टेक्स्ट — टेबल/डिज़ाइन Word में ठीक करें", { html: body, title: base(file.name) }];
     },
 
     async pdf2excel([file], say) {
@@ -217,7 +231,7 @@ const PdfTools = (() => {
       if (!any) throw new Error("इस PDF में टेक्स्ट नहीं है (स्कैन की हुई है) — Excel में नहीं बदल सकती");
       const out = new Uint8Array(window.XLSX.write(wb, { type: "array", bookType: "xlsx" }));
       const first = wb.SheetNames.slice(0, 3).map(n => `<h3>${h(n)}</h3>` + window.XLSX.utils.sheet_to_html(wb.Sheets[n], { header: "", footer: "" })).join("");
-      return [await save(base(file.name) + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", out), "हर पेज अलग शीट में · कॉलम जाँच लें", { html: first + (wb.SheetNames.length > 3 ? `<p>… और ${wb.SheetNames.length - 3} शीट</p>` : ""), title: base(file.name) }];
+      return [made(base(file.name) + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", out), "हर पेज अलग शीट में · कॉलम जाँच लें", { html: first + (wb.SheetNames.length > 3 ? `<p>… और ${wb.SheetNames.length - 3} शीट</p>` : ""), title: base(file.name) }];
     },
 
     async pdf2jpg([file], say) {
@@ -227,10 +241,10 @@ const PdfTools = (() => {
         say(`पेज ${n}/${src.numPages}…`);
         const c = await renderPage(await src.getPage(n), 2);       // about 144 dpi
         const jpg = await canvasBytes(c, 0.9);
-        names.push(await save(`${base(file.name)}_page${n}.jpg`, "image/jpeg", jpg));
+        names.push(made(`${base(file.name)}_page${n}.jpg`, "image/jpeg", jpg));
         if (imgs.length < 30) imgs.push(jpg);
       }
-      return [names.length === 1 ? names[0] : `${names.length} फोटो — ${names[0].replace(/[^/]+$/, "")}`, "", { images: imgs }];
+      return [names.length === 1 ? names[0] : `${names.length} फोटो`, "", { images: imgs }];
     },
   };
 
@@ -261,13 +275,32 @@ const PdfTools = (() => {
     }
   }
 
+  function actions(files) {
+    const box = $("#pt-actions"), msg = $("#pt-msg"), one = files.length === 1, pdf = files[0].mime === "application/pdf";
+    box.innerHTML = `<button class="btn primary" data-a="save">⬇️ Download${one ? "" : ` (${files.length})`}</button>` +
+      `<button class="btn" data-a="share">↗️ भेजें / Share</button>` + (one ? `<button class="btn" data-a="open">📂 ${pdf ? "PDF ऐप में" : "ऐप में"} खोलें</button>` : "");
+    box.querySelectorAll("button").forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try {
+        if (b.dataset.a === "save") {
+          let where = "";
+          for (let i = 0; i < files.length; i++) { msg.textContent = files.length > 1 ? `⏳ सेव ${i + 1}/${files.length}…` : "⏳ सेव…"; where = await save(files[i].name, files[i].mime, files[i].bytes); }
+          msg.textContent = "✅ फोन में सेव: " + (files.length > 1 ? where.replace(/[^/]+$/, "") + ` (${files.length} फाइल)` : where);
+          b.textContent = "✅ सेव हो गया"; return;
+        }
+        msg.textContent = "";
+        await handOver(files, b.dataset.a);
+      } catch (e) { msg.textContent = "❌ " + (e.message || e); }
+      b.disabled = false;
+    });
+  }
+
   function render() {
-    $("#view").innerHTML = `<section class="panel"><h1>📑 PDF टूल्स</h1>
-      <p class="hint">सब कुछ फोन पर ही — फाइल किसी सर्वर पर नहीं जाती। बनी फाइल Downloads/Advocate में सेव होती है।</p></section>
+    $("#view").innerHTML = `<section class="panel"><h1>📑 PDF टूल्स</h1></section>
       <div class="tiles">${TOOLS.map(t => `<a class="tile" href="#" data-tool="${t.id}"><span>${t.icon}</span><b>${h(t.name)}</b><small>${h(t.sub)}</small></a>`).join("")}</div>
-      <section class="panel" id="pt-out" hidden><b id="pt-title"></b><p id="pt-status" class="hint" role="status"></p><div id="pt-preview"></div></section>
+      <section class="panel" id="pt-out" hidden><b id="pt-title"></b><p id="pt-status" class="hint" role="status"></p><div id="pt-actions" class="row" style="flex-wrap:wrap;gap:8px"></div><p id="pt-msg" class="hint" role="status"></p><div id="pt-preview"></div></section>
       <input type="file" id="pt-file" hidden>
-      <p class="hint center">Word/Excel से PDF: फोन की प्रिंट विंडो खुलेगी — वहाँ “Save as PDF” चुनें। PDF छोटी करने पर पेज फोटो बन जाते हैं।</p>`;
+      <p class="hint center">Word/Excel से PDF: प्रिंट विंडो में “Save as PDF” चुनें।</p>`;
     const input = $("#pt-file");
     let tool = null, busy = false;
     document.querySelectorAll("[data-tool]").forEach(a => a.onclick = e => {
@@ -284,10 +317,11 @@ const PdfTools = (() => {
       out.hidden = false; $("#pt-title").textContent = `${tool.icon} ${tool.name}`;
       const big = files.find(f => f.size > MAX);
       if (big) { st.textContent = `❌ फाइल बहुत बड़ी है (${kb(big.size)}) — 40 MB तक`; return; }
-      busy = true; clearPreview();
+      busy = true; clearPreview(); outFiles = []; $("#pt-actions").innerHTML = "";
       try {
         const [where, note, pv] = await run[tool.id](files, m => { st.textContent = "⏳ " + m; });
         st.innerHTML = `✅ ${h(where)}${note ? "<br>" + h(note) : ""}`;
+        if (outFiles.length) actions(outFiles.slice());
         try { await preview($("#pt-preview"), pv); } catch (e) { $("#pt-preview").textContent = "पूर्वावलोकन नहीं दिखा (फाइल सेव हो गई है)"; }
       } catch (e) {
         st.textContent = "❌ " + (e.message || e);

@@ -97,8 +97,8 @@ Keep blanks like [________] as they are. Use standard Hindi legal terms (e.g. �
       <input id="dp2" class="search" placeholder="Dusra paksh / opposite party (naam, pata)">
       <input id="dx" class="search" placeholder="FIR / case no., thana, dharayein (jaise: FIR 123/2025, BNS 318(4), IPC 420)">
       <textarea id="df" class="search" rows="6" placeholder="Tathya — kya hua, kab, kahan, kya maang hai (jitna detail, utna achha)"></textarea>
-      <p class="hint">AI को ऊपर की जानकारी ${esc(AI.provName())} पर भेजी जाएगी (🔑 सेटिंग में बदलें)। अनावश्यक निजी जानकारी हटाएँ; स्थानीय प्रारूप की पुष्टि वकील करें।</p><label class="pref-check"><input type="checkbox" id="draft-consent"> सामग्री AI को भेजने की अनुमति</label><label class="pref-check"><input type="checkbox" id="draft-remember"> ड्राफ्ट की कॉपी इस फोन में सेव रखें (वैकल्पिक)</label><button id="dgo" class="btn primary wide">✍️ Draft banao</button>
-      <p class="hint">⚖️ AI ka pehla draft — <b>vakil ki jaanch ke bina istemaal na karein</b>. Dharayein app ke sarkari paath se jodi jaati hain; galat dhara / judgment ka hawala hone par chetavani milegi.</p>
+      <p class="hint">जानकारी ${esc(AI.provName())} को जाएगी — निजी जानकारी हटाएँ।</p><label class="pref-check"><input type="checkbox" id="draft-consent"> सामग्री AI को भेजने की अनुमति</label><label class="pref-check"><input type="checkbox" id="draft-remember"> ड्राफ्ट की कॉपी इस फोन में सेव रखें (वैकल्पिक)</label><button id="dgo" class="btn primary wide">✍️ Draft banao</button>
+      <p class="hint">⚖️ AI draft — vakil ki jaanch ke baad hi istemaal karein.</p>
     </section>
     <div id="dout"></div>
     <section class="panel" id="dsaved"></section>`;
