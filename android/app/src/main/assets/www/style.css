@@ -121,3 +121,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 
 .pt-page{display:block;width:100%;height:auto;margin:8px 0;background:#fff;border:1px solid var(--line);border-radius:4px}
 .pt-frame{width:100%;height:60vh;border:1px solid var(--line);border-radius:4px;background:#fff}
+
+.compact-detail > summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.compact-report ul { margin: 8px 0; padding-inline-start: 1.35em; }
+.compact-report li { margin-block: .35em; }
+.compact-report .card { margin: 0; padding: 8px 0; border: 0; box-shadow: none; background: transparent; }
+#view .tiles .tile { min-height: 72px; }

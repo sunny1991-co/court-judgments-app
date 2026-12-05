@@ -22,20 +22,20 @@
 <main id="view"></main>
 
 <template id="tpl-home">
-  <a class="home-fir tile" href="#fir"><span aria-hidden="true">📄</span><div><b>FIR डाउनलोड</b><small>दिल्ली · मध्य प्रदेश · उत्तर प्रदेश · राजस्थान</small></div><span class="home-fir-arrow" aria-hidden="true">›</span></a>
-  <a class="tile case-analysis-tile" href="#case-analysis"><span aria-hidden="true">⚖️</span><div><b>मुकदमे की सभी धाराओं का विश्लेषण</b><small>FIR की कई धाराएँ · सजा · जमानत · विशेष कानून</small></div></a>
+  <a class="home-fir tile" href="#fir"><span aria-hidden="true">📄</span><div><b>FIR डाउनलोड</b></div><span class="home-fir-arrow" aria-hidden="true">›</span></a>
+  <a class="tile case-analysis-tile" href="#case-analysis"><span aria-hidden="true">⚖️</span><div><b>धाराओं का सार</b></div></a>
   <div class="tiles">
-    <a class="tile" href="#sc"><span>🏛️</span><b>न्यायालय के फैसले</b><small>धारा · Supreme Court · High Court</small></a>
-    <a class="tile" href="#dhara"><span>⚖️</span><b>धारा सर्च</b><small>BNS · BNSS · BSA</small></a>
-    <a class="tile" href="#dhara" data-ipc="1"><span>⇄</span><b>IPC ↔ BNS</b><small>CrPC ↔ BNSS · IEA ↔ BSA</small></a>
-    <a class="tile" href="#kanoon"><span>📚</span><b>कानून की लाइब्रेरी</b><small>सभी कानून (India Code)</small></a>
-    <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>राज्य के कानून</b><small>UP · MP · Rajasthan · Delhi</small></a>
-    <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>कानूनी अपडेट</b><small>नए कानून / संशोधन</small></a>
-    <a class="tile" href="#draft"><span>✍️</span><b>AI ड्राफ्ट बनाएं</b><small>Bail · Notice · Complaint…</small></a>
-    <a class="tile" href="#anuvad"><span>⇄</span><b>अनुवाद</b><small>Hindi ⇄ English · ऑफ़लाइन · शब्दकोश</small></a>
-    <a class="tile" href="#pdf"><span>📑</span><b>PDF टूल्स</b><small>JPG · Word · Excel ⇄ PDF · छोटी करें</small></a>
+    <a class="tile" href="#sc"><span>🏛️</span><b>न्यायालय के फैसले</b></a>
+    <a class="tile" href="#dhara"><span>⚖️</span><b>धारा खोजें</b></a>
+    <a class="tile" href="#dhara" data-ipc="1"><span>⇄</span><b>IPC ↔ BNS</b></a>
+    <a class="tile" href="#kanoon"><span>📚</span><b>कानून की लाइब्रेरी</b></a>
+    <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>राज्य के कानून</b></a>
+    <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>कानूनी अपडेट</b></a>
+    <a class="tile" href="#draft"><span>✍️</span><b>AI ड्राफ्ट बनाएं</b></a>
+    <a class="tile" href="#anuvad"><span>⇄</span><b>अनुवाद</b></a>
+    <a class="tile" href="#pdf"><span>📑</span><b>PDF टूल्स</b></a>
   </div>
-  <div class="tiles"><a class="tile" href="#saved"><span>⭐</span><b>सेव किए फैसले</b><small>फोन में सेव सूची</small></a><a class="tile" href="#settings"><span>⚙️</span><b>सेटिंग</b><small>थीम · अक्षर · पसंदीदा राज्य</small></a></div>
+  <div class="tiles"><a class="tile" href="#saved"><span>⭐</span><b>सेव किए फैसले</b></a><a class="tile" href="#settings"><span>⚙️</span><b>सेटिंग</b></a></div>
   <section id="home-recent" class="panel" hidden></section>
 </template>
 
@@ -78,8 +78,8 @@
 
 <template id="tpl-case-analysis">
 <section class="panel"><h1>मुकदमे की धाराओं का विश्लेषण</h1><p>धाराएँ लिखें। नाम या FIR नंबर न डालें।</p><label for="case-law">सिर्फ नंबर लिखने पर यह कानून मानें</label><select id="case-law"><option value="">कानून चुनें</option><option value="BNS">BNS</option><option value="BNSS">BNSS</option><option value="IPC">IPC (पुराना मिलान)</option><option value="CRPC">CrPC (पुराना मिलान)</option><option value="BSA">BSA</option><option value="IEA">IEA (पुराना मिलान)</option></select><label for="case-input">धाराएँ (कॉमा, नई लाइन या + से अलग करें)</label><textarea id="case-input" class="search" rows="5" placeholder="BNS 115(2), 352, 351(2)&#10;POCSO 8&#10;IT 66D"></textarea><button id="case-go" class="btn primary wide">सभी धाराओं का संयुक्त विश्लेषण</button><p class="hint" id="case-status" role="status"></p></section>
-<section class="panel"><b>विशेष कानून — धारा खोजें</b><select id="special-act" aria-label="विशेष कानून"></select><input id="special-no" class="search" placeholder="धारा नंबर (जैसे 66D)" aria-label="धारा नंबर"><div id="special-examples" class="chips"></div><button id="special-go" class="btn wide">विशेष कानून की धारा देखें</button><p class="hint">चुने हुए रिकॉर्ड ऑफलाइन; अन्य धाराओं के लिए मूल कानून।</p></section><div id="case-results" class="case-results"></div>
-<section class="panel"></section>
+<details class="panel compact-detail"><summary>⚖️ विशेष कानून खोजें</summary><select id="special-act" aria-label="विशेष कानून"></select><input id="special-no" class="search" placeholder="धारा नंबर (जैसे 66D)" aria-label="धारा नंबर"><div id="special-examples" class="chips"></div><button id="special-go" class="btn wide">विशेष कानून की धारा देखें</button><p class="hint">चुने हुए रिकॉर्ड ऑफलाइन; अन्य धाराओं के लिए मूल कानून।</p></details><div id="case-results" class="case-results"></div>
+
 </template>
 <template id="tpl-dhara">
   <section class="panel">
@@ -190,14 +190,11 @@
 </template>
 
 <footer class="foot">
-  <p class="practice">⚖️ सरकारी ऐप नहीं · मूल स्रोत से जाँचें</p>
-  <details class="src"><summary>ℹ️ Data source</summary>📚 Data ka source: Supreme Court ki official website (sci.gov.in) aur eCourts ka official
-  judgment portal (judgments.ecourts.gov.in, Bharat Sarkar) se li gayi copy — Amazon Open Data
-  Registry pe "Indian Supreme Court / High Court Judgments" (CC-BY-4.0, Pradeep Vanga / Dattam Labs).
-  PDF wahi court ki original PDF hai. Har hafte apne aap naya data aata hai.<br>
-  Ye official court app nahi hai — zaroori kaam ke liye "✔️ Official check" se CNR number court ki
-  website pe milaan karein.</details>
-  <button id="refresh" class="link">Data refresh karo</button>
+  <details class="src compact-detail"><summary>ⓘ ऐप की जानकारी</summary>
+    <p>केवल जानकारी और अभ्यास के लिए। यह सरकारी ऐप या कानूनी सलाह नहीं है। मूल स्रोत से पुष्टि करें।</p>
+    <p>फैसलों के स्रोत: सुप्रीम कोर्ट और eCourts। Amazon Open Data Registry पर उपलब्ध संग्रह — Pradeep Vanga / Dattam Labs (CC-BY-4.0)।</p>
+    <button id="refresh" class="link">डेटा रीफ़्रेश करें</button>
+  </details>
 </footer>
 <script src="hindi.js"></script>
 <script src="subject.js"></script>

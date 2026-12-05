@@ -613,6 +613,7 @@ function sectionCard(law, s, why, requested=s.no) {
   return `<article class="card"><div class="hint">${esc(s.chapter)} ${esc(s.chapter_title || "")}${s.change === "new" ? " · 🆕 नया" : s.change === "changed" ? " · ✏️ संशोधित" : ""}${why ? " · " + esc(why) : ""}</div>
     <b style="font-size:16px">${law} धारा ${esc(requested)} — ${local?esc(local[0]):`<span data-mt="${esc(s.title||"")}">${esc(s.title||"कानूनी प्रावधान")}</span>`}</b>
     ${local?`<p><b>सरल हिंदी सार:</b> ${esc(local[1])}</p>`:""}
+    <details class="compact-detail"><summary>⚖️ धारा का विवरण</summary>
     ${rows?`<div class="hint">केंद्रीय नियम — BNSS प्रथम अनुसूची</div>`+rows:none}
     ${old}
     ${stateBoxHtml(law,requested)}
@@ -620,6 +621,7 @@ function sectionCard(law, s, why, requested=s.no) {
     <button class="btn wide" data-ai-explain="${aiCtxPut({law,no:requested,title:s.title,text:s.text,sch})}">🤖 AI व्याख्या (अपनी मुफ्त key)</button><div class="hint" aria-live="polite"></div>
     <div class="section-actions"><button class="btn" data-section-action="judgment" data-law-id="${esc(law)}" data-no="${esc(s.no)}" data-title="${esc(s.title || "")}">कोर्ट पोर्टल पर फैसले खोजें ↗</button><button class="btn" data-section-action="draft" data-law-id="${esc(law)}" data-no="${esc(s.no)}">ड्राफ्ट बनाएं</button><a class="btn fir-action" href="https://indiacode.gov.in/">आधिकारिक कानून ↗</a></div>
     <details><summary class="hint">📜 मूल धारा और अनुसूची (अंग्रेजी)</summary><div class="lawtext">${esc(s.title)}<br>${esc(s.text).replace(/\n/g, "<br>")}</div>${sch.map(e=>`<p>${esc(e.section)} — ${esc(e.offence)} · ${esc(e.punishment)} · ${esc(e.court)}</p>`).join("")}</details>
+    </details>
   </article>`;
 }
 const HG = { hatya: "murder", qatl: "murder", katl: "murder", chori: "theft", dhokha: "cheating", dhokhadhadi: "cheating", balatkar: "rape",
@@ -664,11 +666,23 @@ async function showCaseAnalysis() {
     }
     if(!out.isConnected||id!==token)return;const st=pref("firState","");await loadStateData();if(!out.isConnected||id!==token)return;
     const rep=CaseReport.build(combo,others,stateData,st);
-    out.innerHTML=`<article class="card"><h3>सभी धाराओं की संयुक्त रिपोर्ट</h3><p class="hint">कुल ${rows.length} · उपलब्ध ${found} · अनुपलब्ध ${rows.length-found}${st?" · राज्य: "+esc(Saar.STATES[st]||st):" · राज्य नहीं चुना (केवल केंद्रीय अनुसूची)"}</p>
-      ${rep.out.map(o=>`<div class="sch"><div>${o.icon} <b>${esc(o.title)}</b></div><div>${esc(o.text)}</div><div class="hint">आधार: ${esc(o.basis)}</div></div>`).join("")}
-      ${rep.notes.map(n=>`<p class="hint">• ${esc(n)}</p>`).join("")}
-      <p class="hint">नियम-आधारित (AI नहीं)।</p>
-      ${sources.length?`<button class="btn wide" data-premium>🤖 तथ्यों सहित AI विश्लेषण ⭐ प्रीमियम</button><div class="hint" aria-live="polite"></div>`:""}</article>`+parts.join("");attachHindi(out);stat.textContent="";
+    const scope = st ? (Saar.STATES[st] || st) : "केंद्रीय अनुसूची";
+    const sectionDetails = parts.map((html, i) => {
+      const row = rows[i];
+      const label = row.error ? row.raw : row.law + " " + row.no;
+      return `<details class="compact-detail"><summary>${esc(label)}</summary>${html}</details>`;
+    }).join("");
+    out.innerHTML = `<article class="card compact-report"><h3>धाराओं का सार</h3>
+      <p class="hint">${rows.length} में से ${found} का रिकॉर्ड मिला · ${esc(scope)}</p>
+      ${rep.out.length ? `<ul>${rep.out.map(o => `<li>${esc(o.title)}</li>`).join("")}</ul>` : ""}
+      ${others.length || found < rows.length || combo.some(x=>x.mapped) ? '<p class="hint">कुछ धाराओं की अलग से पुष्टि करें।</p>' : ""}
+      ${rep.out.length || rep.notes.length ? `<details class="compact-detail"><summary>ⓘ आधार और सीमाएँ</summary>
+        ${rep.out.map(o => `<p><b>${esc(o.title)}</b><br>${esc(o.text)}<br><small>${esc(o.basis)}</small></p>`).join("")}
+        ${rep.notes.map(n => `<p>${esc(n)}</p>`).join("")}</details>` : ""}
+      ${sectionDetails}
+      ${sources.length ? '<button class="btn wide" data-premium>AI विश्लेषण ⭐</button><div class="hint" aria-live="polite"></div>' : ""}
+    </article>`;
+    attachHindi(out);stat.textContent="";
     }finally{if(out.isConnected&&id===token)go.disabled=false;}
   };
   if(handed)go.click();
