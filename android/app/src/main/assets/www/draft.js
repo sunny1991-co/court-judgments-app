@@ -78,12 +78,16 @@ Rules:
 - For bail: use the bailable / non-bailable and court details from the BNSS First Schedule lines given; argue the usual grounds that fit the facts (no prior record, cooperation, roots in society, parity, custody period, etc.) only where the facts support them.
 - Output only the document text (no explanations), ready to edit: headings, numbered paragraphs, prayer, verification / signature block, place and date.`;
 
+  const TRANSLATE = `Translate this Indian legal draft into formal legal Hindi (Devanagari) as used in Indian courts.
+Keep the same structure, headings, numbering, paragraphs, names, dates, amounts, case / FIR numbers and every section number exactly.
+Keep blanks like [________] as they are. Use standard Hindi legal terms (e.g. प्रार्थी, विपक्षी, अभियुक्त, जमानत, प्रार्थना). Do not add or drop anything. Output only the Hindi draft.`;
+
   function render() {
     const types = Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join("");
     $("#view").innerHTML = `<section class="panel">
       <b>✍️ AI Drafting — vakil ke liye pehla draft</b>
       <label class="hint">Draft ka prakaar<select id="dt" class="search">${types}</select></label>
-      <div class="row2"><label class="hint">Bhasha<select id="dl" class="search"><option>Hindi</option><option>English</option></select></label>
+      <div class="row2"><label class="hint">Bhasha<select id="dl" class="search"><option value="Both">Dono (Hindi + English)</option><option>Hindi</option><option>English</option></select></label>
         <label class="hint">Rajya<select id="ds" class="search"><option>Uttar Pradesh</option><option>Madhya Pradesh</option><option>Rajasthan</option><option>Delhi</option><option>Other</option></select></label></div>
       <input id="dc" class="search" placeholder="Court / office (jaise: Court of Session, Lucknow / SHO, Thana Hazratganj)">
       <input id="dp1" class="search" placeholder="Aapka client (naam, pita ka naam, pata)">
@@ -95,7 +99,7 @@ Rules:
     </section>
     <div id="dout"></div>
     <section class="panel" id="dsaved"></section>`;
-    $("#dt").value = ls.get("dType", "bail"); $("#dl").value = ls.get("dLang", "Hindi"); $("#ds").value = ls.get("dState", "Uttar Pradesh");
+    $("#dt").value = ls.get("dType", "bail"); $("#dl").value = ls.get("dLang", "Both"); $("#ds").value = ls.get("dState", "Uttar Pradesh");
     $("#dgo").onclick = make;
     showSaved();
   }
@@ -122,38 +126,51 @@ ${v("#df")}
 
 OFFICIAL PROVISIONS (from the official Gazette text bundled in the app):
 ${g.text || "(none matched — do not cite section numbers you are not sure of; leave [section] blanks)"}`;
-      const text = (await AI.generate([{ text: prompt }], SYSTEM)).replace(/^```\w*\n?|```$/g, "").trim();
-      const warn = [...g.notes.map(n => "ℹ️ " + n), ...(await check(text))];
-      show(text, warn, TYPES[type][0]);
-      const list = saved(); list.unshift({ at: new Date().toISOString().slice(0, 16).replace("T", " "), type: TYPES[type][0], text });
+      const clean = t => t.replace(/^```\w*\n?|```$/g, "").trim();
+      const first = lang === "Hindi" ? "Hindi" : "English";
+      const p1 = lang === "Both" ? prompt.replace(/^LANGUAGE: .*$/m, "LANGUAGE: English, formal Indian legal English") : prompt;
+      const versions = [{ lang: first, text: clean(await AI.generate([{ text: p1 }], SYSTEM)) }];
+      if (lang === "Both") {
+        // the Hindi version is a faithful translation of the same draft, so both say exactly the same
+        out.innerHTML = '<section class="panel"><p class="hint">⏳ English draft ban gaya — ab usi ka Hindi roop ban raha hai…</p></section>';
+        versions.unshift({ lang: "Hindi", text: clean(await AI.generate([{ text: versions[0].text }], TRANSLATE)) });
+      }
+      const all = versions.map(x => x.text).join("\n");
+      const warn = [...g.notes.map(n => "ℹ️ " + n), ...(await check(all))];
+      show(versions, warn, TYPES[type][0]);
+      const list = saved(); list.unshift({ at: new Date().toISOString().slice(0, 16).replace("T", " "), type: TYPES[type][0], versions });
       ls.set("drafts", JSON.stringify(list.slice(0, 30))); showSaved();
     } catch (e) {
       out.innerHTML = `<section class="panel"><p class="hint">❌ ${esc(e.message || e)}</p></section>`;
     }
   }
 
-  function show(text, warn, title) {
+  function show(versions, warn, title) {
+    if (typeof versions === "string") versions = [{ lang: "", text: versions }];
     const out = $("#dout");
+    const label = l => l === "Hindi" ? "🇮🇳 हिंदी" : l === "English" ? "🇬🇧 English" : "Draft";
     out.innerHTML = `<section class="panel">
       <b>📝 ${esc(title)} — draft (yahin badal sakte ho)</b>
       ${warn.length ? `<div class="warnbox">${warn.map(w => `<div>${esc(w)}</div>`).join("")}</div>` : '<div class="hint">✅ Draft ki sabhi BNS / BNSS / BSA dharayein sarkari paath mein maujood hain. Fir bhi vakil ek baar zaroor padhein.</div>'}
-      <textarea id="dtext" class="search" rows="18">${esc(text)}</textarea>
-      <div class="row2"><button class="btn" id="dcopy">📋 Copy</button><button class="btn" id="dshare">📤 Share</button></div>
-      <div class="row2"><button class="btn primary" id="dword">📄 Word file</button><button class="btn" id="dtxt">💾 Text file</button></div>
+      ${versions.map((v, i) => `<div class="hint" style="margin-top:6px"><b>${label(v.lang)}</b></div>
+        <textarea class="search dtext" data-i="${i}" rows="16">${esc(v.text)}</textarea>
+        <div class="row2"><button class="btn" data-copy="${i}">📋 Copy</button><button class="btn" data-share="${i}">📤 Share</button></div>`).join("")}
+      <div class="row2"><button class="btn primary" id="dword">📄 Word file${versions.length > 1 ? " (dono)" : ""}</button><button class="btn" id="dtxt">💾 Text file</button></div>
       <p class="hint">⚖️ AI-generated draft — for legal practice only, not legal advice. Use after an advocate's review.</p>
     </section>`;
     out.scrollIntoView({ behavior: "smooth", block: "start" });
-    const cur = () => $("#dtext").value;
+    const cur = () => [...document.querySelectorAll(".dtext")].map((t, i) => ({ lang: versions[i].lang, text: t.value }));
     const name = ext => "Draft_" + title.replace(/[^A-Za-z]+/g, "_").slice(0, 30) + "_" + new Date().toISOString().slice(0, 10) + ext;
-    $("#dcopy").onclick = () => { navigator.clipboard ? navigator.clipboard.writeText(cur()).then(() => toastMsg("📋 Copy ho gaya")) : toastMsg("Copy nahi hua"); };
-    $("#dshare").onclick = () => { if (window.Native && Native.share) Native.share(cur()); else if (navigator.share) navigator.share({ text: cur() }); };
+    out.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const t = cur()[+b.dataset.copy].text; navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toastMsg("📋 Copy ho gaya")) : toastMsg("Copy nahi hua"); });
+    out.querySelectorAll("[data-share]").forEach(b => b.onclick = () => { const t = cur()[+b.dataset.share].text; if (window.Native && Native.share) Native.share(t); else if (navigator.share) navigator.share({ text: t }); });
     $("#dword").onclick = () => save(name(".doc"), "application/msword", wordHtml(title, cur()));
-    $("#dtxt").onclick = () => save(name(".txt"), "text/plain", cur());
+    $("#dtxt").onclick = () => save(name(".txt"), "text/plain", cur().map(v => v.text).join("\n\n" + "=".repeat(40) + "\n\n"));
   }
 
   // Word opens an HTML document saved as .doc (keeps Hindi text and line breaks)
-  function wordHtml(title, text) {
-    const body = esc(text).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("\n");
+  function wordHtml(title, versions) {
+    const one = t => esc(t).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("\n");
+    const body = versions.map(v => one(v.text)).join('\n<br clear="all" style="page-break-before:always">\n');
     return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>body{font-family:"Mangal","Nirmala UI","Times New Roman",serif;font-size:13pt;line-height:1.5}p{margin:0 0 10pt}</style></head><body>${body}</body></html>`;
   }
@@ -173,7 +190,7 @@ ${g.text || "(none matched — do not cite section numbers you are not sure of; 
     if (!box) return;
     box.hidden = !list.length;
     box.innerHTML = "<b>🗂️ Pichhle drafts (sirf is phone mein)</b>" + list.map((d, i) => `<div class="row2" style="align-items:center"><span class="hint">${esc(d.at)} · ${esc(d.type)}</span><button class="btn" data-open="${i}">Kholo</button></div>`).join("");
-    box.querySelectorAll("[data-open]").forEach(b => b.onclick = async () => { const d = list[+b.dataset.open]; show(d.text, await check(d.text), d.type); window.scrollTo(0, 0); });
+    box.querySelectorAll("[data-open]").forEach(b => b.onclick = async () => { const d = list[+b.dataset.open]; const vs = d.versions || [{ lang: "", text: d.text }]; show(vs, await check(vs.map(x => x.text).join("\n")), d.type); window.scrollTo(0, 0); });
   }
 
   return { render, mentioned, check };

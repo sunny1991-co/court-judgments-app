@@ -77,3 +77,4 @@ textarea.search{font:14px/1.5 system-ui,sans-serif;resize:vertical}
 @keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion: reduce){.notice{white-space:normal;padding:7px 12px;text-align:center}.ticker{animation:none;display:block}.ticker span+span{display:none}}
 .src summary{cursor:pointer;color:var(--muted);font-size:12px;list-style:none}.src summary::-webkit-details-marker{display:none}.src[open]{margin-bottom:6px}
+.practice{margin:0 12px 8px;color:#e9cf98;font-size:12px;line-height:1.45}
