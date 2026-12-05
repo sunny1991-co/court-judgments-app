@@ -2,7 +2,7 @@ name: Build judgment data
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 21 * * 6"   # every Sunday 02:47 IST
+    - cron: "17 21 * * *"   # daily 02:47 IST
 permissions:
   contents: write
 concurrency:
@@ -17,11 +17,40 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check source inventory
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fingerprint=$(python pipeline/source_inventory.py)
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          mkdir -p previous
+          gh release download data-latest -p manifest.json -D previous
+          old=$(python -c 'import json; print(json.load(open("previous/manifest.json")).get("source_fingerprint",""))')
+          if [ "$fingerprint" = "$old" ] && [ "${{ github.event_name }}" != workflow_dispatch ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Public source inventory unchanged; no rebuild required."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
       - run: pip install duckdb==1.1.3
+        if: steps.source.outputs.changed == 'true'
       - run: python pipeline/build_index.py out
+        if: steps.source.outputs.changed == 'true'
+      - name: Verify stable source inventory and stamp manifest
+        if: steps.source.outputs.changed == 'true'
+        env:
+          EXPECTED: ${{ steps.source.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          test "$(python pipeline/source_inventory.py)" = "$EXPECTED"
+          python -c 'import json,os,pathlib; p=pathlib.Path("out/manifest.json"); m=json.loads(p.read_text()); m["source_fingerprint"]=os.environ["EXPECTED"]; p.write_text(json.dumps(m,ensure_ascii=False,indent=1))'
       - name: Keep the approved Kanoon act lists in the release
+        if: steps.source.outputs.changed == 'true'
         run: cp data/acts.json data/acts_changes.json out/ 2>/dev/null || true
       - name: Publish to release data-latest
+        if: steps.source.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash pipeline/publish.sh

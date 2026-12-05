@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
             "https://indian-high-court-judgments.s3.amazonaws.com/",
             "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/",
     };
-    private static final long CACHE_MS = 7L * 24 * 3600 * 1000;
+    private static final long CACHE_MS = 6L * 3600 * 1000;
     private WebView web;
     private WebView printView;
     private android.print.PrintJob activePrint;
@@ -138,12 +138,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Download once, keep for 7 days (or refresh when asked); stale copy if offline. */
+    /** Cache judgment files for six hours and the manifest for 30 minutes; stale copy if offline. */
     private File cached(String url, boolean fresh) throws Exception {
         File dir = new File(getFilesDir(), "data");
         if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("no dir");
         File f = new File(dir, sha1(url));
-        boolean young = f.exists() && System.currentTimeMillis() - f.lastModified() < CACHE_MS;
+        boolean young = f.exists() && System.currentTimeMillis() - f.lastModified() < (url.endsWith("/manifest.json") ? 30L * 60 * 1000 : CACHE_MS);
         if (young && !fresh) return f;
         File tmp = new File(dir, f.getName() + ".part");
         try {

@@ -266,6 +266,16 @@ async function showSC() {
   };
   $("#go").onclick = run;
   $("#q").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+  $("#latest-judgments").onclick=async()=>{
+    const root=$("#results");busy("नवीनतम उपलब्ध फैसले खोल रहे हैं…");
+    try{
+      const data=await getJSON(m?m.sc.file:"sc.json.gz");
+      if(!root.isConnected)return;
+      results=data.rows.slice(0,50).map(scItem);shown=PAGE;
+      status("नवीनतम "+results.length+" उपलब्ध फैसले · संग्रह, लाइव कोर्ट फीड नहीं");
+      render("");
+    }catch(_){if(root.isConnected)status("डेटा नहीं खुला। इंटरनेट जाँचें।");}
+  };
   const handed = sessionStorage.getItem("scQuery");
   if (handed) { sessionStorage.removeItem("scQuery"); $("#q").value = handed; run(); }
 }
@@ -372,6 +382,18 @@ async function showHC() {
     shown = PAGE;
     status(`${results.length.toLocaleString("en-IN")} judgments mile — ${esc(c.name)}, ${esc(s.label)}` + (q ? ` · "${esc(q)}"` : ""));
     render(q);
+  };
+  $("#latest-judgments").onclick=async()=>{
+    const root=$("#results"),c=m.hc[+court.value],s=c?.shards[0];
+    if(!s?.files?.length){status("इस कोर्ट का डेटा उपलब्ध नहीं है।");return;}
+    busy("नवीनतम उपलब्ध फैसले खोल रहे हैं…");
+    try{
+      const data=await getJSON(s.files[0]);
+      if(!root.isConnected)return;
+      results=data.rows.slice(0,50).map(r=>hcItem(r,c));shown=PAGE;
+      status("नवीनतम "+results.length+" उपलब्ध फैसले · "+c.name+" · संग्रह, लाइव फीड नहीं");
+      render("");
+    }catch(_){if(root.isConnected)status("डेटा नहीं खुला। इंटरनेट जाँचें।");}
   };
   $("#go").onclick = run;
   $("#q").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
@@ -766,6 +788,13 @@ function showSettings() {
 function showHome() {
   $("#view").innerHTML = $("#tpl-home").innerHTML;
   showRecent("#home-recent");
+  const stamp=$("#home-data-date");
+  getManifest().then(m=>{
+    if(!stamp?.isConnected)return;
+    const d=new Date(m.updated_utc);
+    const date=Number.isNaN(+d)?"अज्ञात":new Intl.DateTimeFormat("hi-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(d);
+    stamp.textContent="डेटा सूची बनी: "+date+" (IST) · "+m.sc.count.toLocaleString("en-IN")+" SC · "+m.hc_count.toLocaleString("en-IN")+" HC रिकॉर्ड। स्रोत की उपलब्धता पर निर्भर; आज तक के सभी फैसलों की गारंटी नहीं।";
+  }).catch(()=>{if(stamp?.isConnected)stamp.textContent="डेटा सूची उपलब्ध नहीं। इंटरनेट जाँचें या सरकारी पोर्टल खोलें।";});
   document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", e => {
     if (t.dataset.soon) { e.preventDefault(); openSoon(t.dataset.soon); }
     if (t.dataset.state) sessionStorage.setItem("kFocus", "state");

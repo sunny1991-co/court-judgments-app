@@ -36,6 +36,7 @@
     <a class="tile" href="#pdf"><span>📑</span><b>PDF टूल्स</b></a>
   </div>
   <div class="tiles"><a class="tile" href="#saved"><span>⭐</span><b>सेव किए फैसले</b></a><a class="tile" href="#settings"><span>⚙️</span><b>सेटिंग</b></a></div>
+  <section class="panel"><b>फैसलों का डेटा</b><p id="home-data-date" class="hint" role="status">डेटा सूची जाँच रहे हैं…</p><a class="btn wide fir-action" href="#sc">नवीनतम Supreme Court फैसले देखें</a><a class="btn wide fir-action" href="#hc">नवीनतम High Court फैसले देखें</a></section>
   <section id="home-recent" class="panel" hidden></section>
 </template>
 
@@ -99,7 +100,7 @@
       <select id="to" aria-label="Tak saal"></select>
     </div>
     <div class="row dates" data-show="date" hidden><label>Se<input id="d1" type="date"></label><label>Tak<input id="d2" type="date"></label></div>
-    <button id="go" class="btn primary wide">🔍 Dhoondho</button>
+    <button id="go" class="btn primary wide">🔍 खोजें</button><button id="latest-judgments" class="btn wide">नवीनतम 50 उपलब्ध फैसले</button>
     
     <p class="hint" id="status"></p>
   </section>
@@ -114,7 +115,7 @@
     <select id="year" aria-label="Saal" data-show="name"></select>
     <div class="row dates" data-show="date" hidden><label>Se<input id="d1" type="date"></label><label>Tak<input id="d2" type="date"></label></div>
     <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)" autocomplete="off">
-    <button id="go" class="btn primary wide">🔍 Dhoondho</button>
+    <button id="go" class="btn primary wide">🔍 खोजें</button><button id="latest-judgments" class="btn wide">नवीनतम 50 उपलब्ध फैसले</button>
     <p class="hint" id="status"></p>
   </section>
   <div id="results"></div>

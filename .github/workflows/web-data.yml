@@ -1,7 +1,7 @@
 name: Mirror judgment data to Cloudflare (for the KaagazKit website)
 # Browsers cannot read GitHub Release files (no CORS), so the website's "Court Faisla Khoj"
 # reads the same data from a Cloudflare Pages project. This copies exactly what is published
-# in release data-latest (never a half-built folder), after each weekly data build.
+# in release data-latest (never a half-built folder), after a changed data build.
 on:
   workflow_run:
     workflows: ["Build judgment data"]
@@ -34,8 +34,24 @@ jobs:
           else
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
-      - name: Download published data
+      - name: Check whether deployment is needed
+        id: needed
         if: steps.cf.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = workflow_run ]; then
+            mkdir -p manifest-check
+            gh release download data-latest -p manifest.json -D manifest-check
+            if curl -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/manifest.json?t=$GITHUB_RUN_ID" -o manifest-check/live.json && cmp -s manifest-check/manifest.json manifest-check/live.json; then
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              echo "Published judgment data already mirrored; no deployment required."
+            fi
+          fi
+      - name: Download published data
+        if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -47,13 +63,13 @@ jobs:
           # public open data (CC-BY-4.0): any site may read it; .gz files are decompressed by the page
           printf '/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=3600\n/manifest.json\n  Cache-Control: public, max-age=300\n' > web/_headers
       - name: Build Advocate browser edition
-        if: steps.cf.outputs.ok == '1'
+        if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         run: |
           python3 pipeline/build_web.py web/advocate
           node --check web/advocate/app.js
           test -f web/advocate/index.html
       - name: Deploy to Cloudflare Pages (kaagazkit-faisla)
-        if: steps.cf.outputs.ok == '1'
+        if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -61,7 +77,7 @@ jobs:
           npx --yes wrangler@3 pages project create kaagazkit-faisla --production-branch main || true
           npx --yes wrangler@3 pages deploy web --project-name kaagazkit-faisla --branch main --commit-dirty=true
       - name: Check the live copy
-        if: steps.cf.outputs.ok == '1'
+        if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         run: |
           sleep 20
           curl --retry 3 --retry-delay 10 -fsSI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i 'access-control-allow-origin'
