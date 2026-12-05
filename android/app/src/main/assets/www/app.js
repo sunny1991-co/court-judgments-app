@@ -510,7 +510,7 @@ function stateBoxHtml(law,no){
   if(!st)body=`<div class="hint">राज्य चुनने पर उस राज्य के सत्यापित संशोधन यहाँ दिखेंगे।</div>`;
   else if(!stateData)body=`<div class="hint">राज्य का रिकॉर्ड खुल रहा है…</div>`;
   else{const hits=Saar.amendments(stateData,st,law,no);
-    body=hits.length?hits.map(x=>`<div>✅ <b>${esc(x.section)}</b> — ${esc(x.hi)}<div class="hint">अधिसूचना ${esc(x.notification)} · ${esc(x.date)} · <a href="${esc(x.url)}">गजट ↗</a></div></div>`).join("")
+    body=hits.length?hits.map(x=>`<div>${x.disputed?"⚠️ <b>विवादित</b> ·":"✅"} <b>${esc(x.section)}</b> — ${esc(x.hi)}<div class="hint">अधिसूचना: ${esc(x.notification)} · ${esc(x.date.split("-").reverse().join("."))}${x.case?" · "+esc(x.case):""} · <a href="${esc(x.url)}">स्रोत ↗</a></div></div>`).join("")+`<div class="hint">ऊपर की स्थिति केंद्रीय अनुसूची से अलग हो सकती है; अपडेट के लिए हाल के फैसले देखें।</div>`
       :`<div class="hint">इस धारा में ${esc(Saar.STATES[st])} का कोई सत्यापित राज्य संशोधन हमारे रिकॉर्ड में नहीं है। अंतिम पुष्टि राज्य के गजट से करें।</div>`;}
   return `<div class="state-box" data-law="${esc(law)}" data-no="${esc(no)}"><div><b>📍 राज्य संशोधन</b> <select class="state-pick" aria-label="राज्य">${opts}</select></div>${body}</div>`;
 }

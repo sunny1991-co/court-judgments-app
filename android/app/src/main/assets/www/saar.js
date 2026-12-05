@@ -109,7 +109,8 @@ const Saar = (() => {
   function amendments(data, state, law, no) {
     const base = String(no).replace(/\(.*$/, "");
     return ((data && data.amendments) || []).filter(a => a.state === state && a.law === law && a.verified &&
-      (String(a.section) === String(no) || String(a.section) === base || String(a.section).startsWith(base + "(")));
+      (String(no).includes("(") ? String(a.section) === String(no) || String(a.section) === base
+        : String(a.section) === base || String(a.section).startsWith(base + "(")));
   }
   return { punishment, court, amendments, STATES };
 })();
