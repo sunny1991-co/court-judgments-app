@@ -23,6 +23,7 @@
 
 <template id="tpl-home">
   <a class="home-fir tile" href="#fir"><span aria-hidden="true">📄</span><div><b>FIR डाउनलोड</b><small>दिल्ली · मध्य प्रदेश · उत्तर प्रदेश · राजस्थान</small></div><span class="home-fir-arrow" aria-hidden="true">›</span></a>
+  <a class="tile case-analysis-tile" href="#case-analysis"><span aria-hidden="true">⚖️</span><div><b>मुकदमे की सभी धाराओं का विश्लेषण</b><small>FIR की कई धाराएँ · सजा · जमानत · विशेष कानून</small></div></a>
   <div class="tiles">
     <a class="tile" href="#sc"><span>🏛️</span><b>न्यायालय के फैसले</b><small>धारा · Supreme Court · High Court</small></a>
     <a class="tile" href="#dhara"><span>⚖️</span><b>धारा सर्च</b><small>BNS · BNSS · BSA</small></a>
@@ -73,9 +74,14 @@
   </section>
 </template>
 
+<template id="tpl-case-analysis">
+<section class="panel"><h1>मुकदमे की धाराओं का विश्लेषण</h1><p>FIR या शिकायत में दर्ज धाराएँ लिखें। कानून का नाम हर समूह में लिखें। कोई FIR नंबर, नाम या निजी जानकारी न डालें।</p><label for="case-law">सिर्फ नंबर लिखने पर यह कानून मानें</label><select id="case-law"><option value="BNS">BNS</option><option value="BNSS">BNSS</option><option value="IPC">IPC (पुराना मिलान)</option><option value="CRPC">CrPC (पुराना मिलान)</option><option value="BSA">BSA</option><option value="IEA">IEA (पुराना मिलान)</option></select><label for="case-input">धाराएँ (कॉमा या नई लाइन से अलग करें)</label><textarea id="case-input" class="search" rows="5" placeholder="BNS 115(2), 352, 351(2)&#10;POCSO 8&#10;IT 66D"></textarea><button id="case-go" class="btn primary wide">सभी धाराएँ खोजें</button><p class="hint" id="case-status" role="status"></p><p class="hint">हर धारा का अलग विश्लेषण है; पूरे मुकदमे की जमानत या गिरफ्तारी पर अंतिम निष्कर्ष नहीं। IPC/CrPC/IEA में केवल नई धारा का मिलान।</p></section>
+<section class="panel"><b>विशेष कानून — धारा खोजें</b><select id="special-act" aria-label="विशेष कानून"></select><input id="special-no" class="search" placeholder="धारा नंबर (जैसे 66D)" aria-label="धारा नंबर"><div id="special-examples" class="chips"></div><button id="special-go" class="btn wide">विशेष कानून की धारा देखें</button><p class="hint">चुने हुए रिकॉर्ड ऑफलाइन; अन्य धाराओं के लिए मूल कानून।</p></section><div id="case-results" class="case-results"></div>
+<section class="panel"><p class="hint">सजा, जमानत और गिरफ्तारी के नियम घटना की तारीख, उपधारा, राज्य संशोधन, न्यायिक निर्णय और अन्य आरोपों पर निर्भर करते हैं। गिरफ्तारी स्वतः अनिवार्य नहीं। BNSS 35 व लागू विशेष कानून देखें। सूचना मात्र; वकील मूल स्रोत से पुष्टि करें।</p></section>
+</template>
 <template id="tpl-dhara">
   <section class="panel">
-    <h1>⚖️ धारा खोजें</h1><label for="dhara-law">कानून चुनें (पुराना या नया)</label><select id="dhara-law"><option value="BNS">BNS — भारतीय न्याय संहिता</option><option value="IPC">IPC — पुरानी दंड संहिता (मिलान)</option><option value="BNSS">BNSS — भारतीय नागरिक सुरक्षा संहिता</option><option value="CRPC">CrPC — पुरानी दंड प्रक्रिया (मिलान)</option><option value="BSA">BSA — भारतीय साक्ष्य अधिनियम</option><option value="IEA">IEA — पुराना साक्ष्य अधिनियम (मिलान)</option></select>
+    <h1>⚖️ धारा खोजें</h1><a class="btn wide fir-action" href="#case-analysis">कई धाराएँ / विशेष कानून का विश्लेषण →</a><label for="dhara-law">कानून चुनें (पुराना या नया)</label><select id="dhara-law"><option value="BNS">BNS — भारतीय न्याय संहिता</option><option value="IPC">IPC — पुरानी दंड संहिता (मिलान)</option><option value="BNSS">BNSS — भारतीय नागरिक सुरक्षा संहिता</option><option value="CRPC">CrPC — पुरानी दंड प्रक्रिया (मिलान)</option><option value="BSA">BSA — भारतीय साक्ष्य अधिनियम</option><option value="IEA">IEA — पुराना साक्ष्य अधिनियम (मिलान)</option></select>
     <label for="dq">धारा नंबर या विषय</label><input id="dq" class="search" type="search" autocomplete="off" placeholder="जैसे 103, IPC 420, BNSS 482, ३१८(४)"><div id="dhara-examples" class="chips"></div><p id="dhara-status" class="hint" role="status"></p>
     <button id="dgo2" class="btn primary wide">🔍 धारा खोजें</button><p class="hint">IPC, CrPC और IEA में पुरानी धारा का नई धारा से मिलान दिखेगा; पुरानी धारा का पूरा मूल पाठ ऐप में नहीं है।</p>
     <p class="hint">Sarkari source: mool paath — BPR&amp;D / Grih Mantralaya ke Gazette PDF; saza · sangyey · jamaanti · court — BNSS ki Pehli Anusuchi; purani dhara ka milaan — BPR&amp;D (CAPT Bhopal) aur UP Police ki tulna-talika.</p>
@@ -194,6 +200,7 @@
 <script src="hindi.js"></script>
 <script src="subject.js"></script>
 <script src="section-search.js"></script>
+<script src="case-analysis.js"></script>
 <script src="app.js"></script>
 <script src="md.js"></script>
 <script src="ai.js"></script>

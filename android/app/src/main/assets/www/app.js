@@ -518,6 +518,43 @@ const HG = { hatya: "murder", qatl: "murder", katl: "murder", chori: "theft", dh
   jamanat: "bail", zamanat: "bail", giraftari: "arrest", griftari: "arrest", talashi: "search", hirasat: "custody", saboot: "evidence", gawah: "witness",
   gawahi: "evidence", bayan: "statement", kabooli: "confession", ikbal: "confession", sammaan: "summons", warant: "warrant", kurki: "attachment",
   ashtahar: "proclamation", nyayalay: "court", adalat: "court", appeal: "appeal", nigrani: "revision", chargesheet: "report", aarop: "charge" };
+async function showCaseAnalysis() {
+  $("#view").innerHTML=$("#tpl-case-analysis").innerHTML;
+  const input=$("#case-input"),out=$("#case-results"),stat=$("#case-status"),sel=$("#special-act"),num=$("#special-no"),go=$("#case-go");
+  let data;
+  try {const res=await fetch("special-laws.json");if(!res.ok)throw Error();data=await res.json();}catch(_){stat.textContent="विशेष कानून का डेटा नहीं खुला। मुख्य धारा खोज उपलब्ध है।";data={acts:{}};}
+  if(!out.isConnected)return;
+  sel.innerHTML=Object.entries(data.acts).map(([k,a])=>`<option value="${esc(k)}">${esc(a.hi)} · ${esc(k)}</option>`).join("");
+  const examples=()=>{const a=data.acts[sel.value],box=$("#special-examples");box.innerHTML=a?Object.keys(a.rows).slice(0,12).map(n=>`<button class="btn" data-n="${esc(n)}">${esc(n)}</button>`).join(""):"";box.querySelectorAll("button").forEach(b=>b.onclick=()=>{num.value=b.dataset.n;runSpecial();});};
+  const specialCard=(law,n)=>{
+    const hit=CaseAnalysis.findSpecial(data,law,n);
+    if(!hit)return `<article class="card"><b>${esc(law)} ${esc(n)}</b><p>कानून का स्थानीय रिकॉर्ड नहीं मिला।</p></article>`;
+    const a=hit.act;
+    return `<article class="card"><h3>${esc(a.name)} · धारा ${esc(n)}</h3><p class="hint">${esc(a.scope||"केंद्रीय कानून")}</p>${hit.row?`<b>${esc(hit.row[0])}</b><p><b>सजा / प्रावधान:</b> ${esc(hit.row[1])}</p>${hit.parent?'<p class="hint">मूल धारा का सारांश है; उपधारा अलग सत्यापित नहीं है।</p>':""}`:'<p>इस धारा का स्थानीय विश्लेषण नहीं जोड़ा गया है। नीचे मूल कानून देखें।</p>'}<p><b>जमानत / गिरफ्तारी / प्रक्रिया:</b> ${esc(a.rule)}</p><p class="hint">संक्षिप्त संदर्भ, पूर्ण कानूनी राय नहीं। उपधारा और वर्तमान संशोधन से मिलान अनिवार्य।</p><a class="btn wide fir-action" href="${esc(a.source)}">मूल सरकारी कानून ↗</a></article>`;
+  };
+  let token=0;
+  const runSpecial=()=>{token++;go.disabled=false;const n=num.value.trim().replace(/[०-९]/g,d=>String("०१२३४५६७८९".indexOf(d)));if(!/^\d{1,3}[A-Z]{0,2}(?:\([A-Z0-9]+\))*$/i.test(n)){stat.textContent="सही धारा नंबर लिखें।";return;}stat.textContent="विशेष कानून";out.innerHTML=specialCard(sel.value,n);out.scrollIntoView({block:"start"});};
+  sel.onchange=()=>{num.value="";examples();};$("#special-go").onclick=runSpecial;examples();
+  go.onclick=async()=>{
+    const rows=CaseAnalysis.split(input.value,$("#case-law").value);
+    if(!rows.length||rows.length>40){stat.textContent="एक बार में 1 से 40 धाराएँ लिखें।";return;}
+    const id=++token;go.disabled=true;stat.textContent="विश्लेषण हो रहा है…";out.innerHTML="";
+    let parts=[],found=0;
+    try{for(const item of rows){
+      if(!out.isConnected||id!==token)return;
+      if(item.error){parts.push(`<article class="card"><b>${esc(item.raw)}</b><p>${esc(item.error)}</p></article>`);continue;}
+      const p=CaseAnalysis.primary[item.law];
+      if(!p){if(CaseAnalysis.findSpecial(data,item.law,item.no)?.row)found++;parts.push(specialCard(item.law,item.no));continue;}
+      try{const d=await loadLaw(p[0]), parsed=SectionSearch.parse(item.no,p[0],p[1]),hits=SectionSearch.numeric(d,parsed);
+      if(!hits.length){parts.push(`<article class="card"><b>${esc(item.law)} ${esc(item.no)}</b><p>उपलब्ध डेटा में रिकॉर्ड/मिलान नहीं मिला।</p><a href="https://indiacode.gov.in/">आधिकारिक स्रोत ↗</a></article>`);continue;}
+      found++;parts.push(`<div class="case-section"><h3>${esc(item.law)} ${esc(item.no)}</h3>${parsed.number!==parsed.base?'<p class="hint">मूल धारा दिखाई जा रही है; उपधारा का अलग सत्यापन जरूरी।</p>':""}${hits.map(h=>sectionCard(p[0],h.section,p[1]==="old"?item.law+" "+item.no+" → "+p[0]+" "+h.refs.join(", ")+" (तालिका)":"")).join("")}</div>`);
+      }catch(_){parts.push(`<article class="card">${esc(item.raw)} — स्थानीय डेटा नहीं खुला।</article>`);}
+    }
+    if(!out.isConnected||id!==token)return;out.innerHTML=parts.join("");stat.textContent=found+" / "+rows.length+" प्रविष्टियों का स्थानीय रिकॉर्ड या मिलान मिला।";
+    }finally{if(out.isConnected&&id===token)go.disabled=false;}
+  };
+  out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,sectionAction}=b.dataset;if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
+}
 function showDhara() {
   $("#view").innerHTML = $("#tpl-dhara").innerHTML;
   const sel=$("#dhara-law"),input=$("#dq"),out=$("#dres"),stat=$("#dhara-status"),btn=$("#dgo2");
@@ -660,13 +697,13 @@ function openSoon(what) {
 
 function route() {
   const tab = (location.hash || "#home").slice(1);
-  const navTab = ["hc","sc","dhara","kanoon","judgment-section"].includes(tab) ? "search" : tab;
+  const navTab = ["hc","sc","dhara","kanoon","judgment-section","case-analysis"].includes(tab) ? "search" : tab;
   applyPrefs();
   document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === navTab));
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
   window.scrollTo(0, 0);
-  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else showHome();
+  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else showHome();
 }
 
 $("#refresh").onclick = () => {

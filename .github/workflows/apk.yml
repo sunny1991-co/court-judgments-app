@@ -26,6 +26,8 @@ jobs:
         run: for f in android/app/src/main/assets/www/*.js; do node --check "$f" || exit 1; done
       - name: Test section search against bundled law data
         run: node android/tests/section-search.test.js
+      - name: Test multi-section analysis
+        run: node android/tests/case-analysis.test.js
       - name: Build release APK
         working-directory: android
         env:
