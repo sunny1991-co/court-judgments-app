@@ -6,6 +6,8 @@ const Draft = (() => {
   const TYPES = {
     bail: ["Regular Bail Application", "Bail application in a non-bailable offence. Magistrate: BNSS 480; Sessions Court / High Court: BNSS 483. Bailable offence: BNSS 478.", ["BNSS:480", "BNSS:483", "BNSS:478"]],
     anticipatory: ["Anticipatory Bail Application", "Application for direction for grant of bail to a person apprehending arrest, BNSS 482, before the Court of Session or High Court.", ["BNSS:482"]],
+    custody: ["Supurdginama / Interim custody application", "Request interim custody or release of seized property before the competent court. Use only facts and applicable provisions verified by advocate.", []],
+    objection: ["Objection / Reply", "Prepare a point-by-point reply or objection to the application or pleading as supplied, with appropriate prayer.", []],
     criminal: ["Criminal Application (general)", "A criminal miscellaneous application to the court named, with the relief asked by the client.", []],
     police: ["Police Complaint / FIR application", "Written complaint to the SHO for registration of FIR (BNSS 173); if not registered, to the Superintendent of Police (BNSS 173(4)); application to Magistrate (BNSS 175(3)).", ["BNSS:173", "BNSS:175"]],
     suit: ["Civil Suit (Plaint)", "Plaint under Order VII of the Code of Civil Procedure, 1908: court, parties, cause of action, jurisdiction, valuation and court fee, relief, verification.", []],
@@ -73,7 +75,8 @@ const Draft = (() => {
 Rules:
 - Use the proper Indian court / office format for the document type, with the court or office name exactly as given.
 - Use ONLY the facts given. Where something needed is missing (names, dates, numbers, addresses), write a blank like [________] or [नाम] — never invent facts.
-- Cite statutory provisions only from the "OFFICIAL PROVISIONS" block (official text) or ones the advocate wrote; never invent section numbers. Offences after 1 July 2024 are under BNS / BNSS / BSA, not IPC / CrPC / Evidence Act — mention the old section only in brackets if helpful.
+- Cite statutory provisions only from the "OFFICIAL PROVISIONS" block (official text) or ones the advocate wrote; never invent section numbers. Consider the date of the offence and applicable commencement and savings provisions; do not assume all cases use new laws. If uncertain, leave a blank for advocate review.
+- Adapt to the named state and court only if a supplied verified local format or rule supports it. Do not invent local court rules, fees, formats or jurisdiction.
 - Do NOT cite any judgment / case law unless the advocate gave it.
 - For bail: use the bailable / non-bailable and court details from the BNSS First Schedule lines given; argue the usual grounds that fit the facts (no prior record, cooperation, roots in society, parity, custody period, etc.) only where the facts support them.
 - Output only the document text (no explanations), ready to edit: headings, numbered paragraphs, prayer, verification / signature block, place and date.`;
@@ -94,23 +97,25 @@ Keep blanks like [________] as they are. Use standard Hindi legal terms (e.g. �
       <input id="dp2" class="search" placeholder="Dusra paksh / opposite party (naam, pata)">
       <input id="dx" class="search" placeholder="FIR / case no., thana, dharayein (jaise: FIR 123/2025, BNS 318(4), IPC 420)">
       <textarea id="df" class="search" rows="6" placeholder="Tathya — kya hua, kab, kahan, kya maang hai (jitna detail, utna achha)"></textarea>
-      <button id="dgo" class="btn primary wide">✍️ Draft banao</button>
+      <p class="hint">AI को ऊपर की जानकारी Gemini पर भेजी जाएगी। अनावश्यक निजी जानकारी हटाएँ; स्थानीय प्रारूप की पुष्टि वकील करें।</p><label class="pref-check"><input type="checkbox" id="draft-consent"> सामग्री AI को भेजने की अनुमति</label><label class="pref-check"><input type="checkbox" id="draft-remember"> ड्राफ्ट की कॉपी इस फोन में सेव रखें (वैकल्पिक)</label><button id="dgo" class="btn primary wide">✍️ Draft banao</button>
       <p class="hint">⚖️ AI ka pehla draft — <b>vakil ki jaanch ke bina istemaal na karein</b>. Dharayein app ke sarkari paath se jodi jaati hain; galat dhara / judgment ka hawala hone par chetavani milegi.</p>
     </section>
     <div id="dout"></div>
     <section class="panel" id="dsaved"></section>`;
     $("#dt").value = ls.get("dType", "bail"); $("#dl").value = ls.get("dLang", "Both"); $("#ds").value = ls.get("dState", "Uttar Pradesh");
+    const section=sessionStorage.getItem("draftSection");sessionStorage.removeItem("draftSection");if(section){$("#dx").value=section;}
     $("#dgo").onclick = make;
     showSaved();
   }
 
   async function make() {
+    if (!$("#draft-consent") || !$("#draft-consent").checked) { toastMsg("AI को भेजने से पहले अनुमति चुनें"); return; }
     if (!AI.hasKey()) { AI.keyScreen(() => { AI.close(); make(); }); return; }
     const v = id => $(id).value.trim();
     const type = v("#dt"), lang = v("#dl"), state = v("#ds");
     if (!v("#df")) { $("#df").focus(); return; }
     ls.set("dType", type); ls.set("dLang", lang); ls.set("dState", state);
-    const out = $("#dout");
+    const out = $("#dout"), keepDraft = $("#draft-remember").checked, btn = $("#dgo"); btn.disabled=true;
     out.innerHTML = '<section class="panel"><p class="hint">⏳ Sarkari dharayein jod rahe hain, phir AI draft likh raha hai… (20-60 second)</p></section>';
     try {
       const g = await grounding(type, [v("#dx"), v("#df")].join("\n"));
@@ -135,14 +140,14 @@ ${g.text || "(none matched — do not cite section numbers you are not sure of; 
         out.innerHTML = '<section class="panel"><p class="hint">⏳ English draft ban gaya — ab usi ka Hindi roop ban raha hai…</p></section>';
         versions.unshift({ lang: "Hindi", text: clean(await AI.generate([{ text: versions[0].text }], TRANSLATE)) });
       }
+      if(!out.isConnected) return;
       const all = versions.map(x => x.text).join("\n");
       const warn = [...g.notes.map(n => "ℹ️ " + n), ...(await check(all))];
       show(versions, warn, TYPES[type][0]);
-      const list = saved(); list.unshift({ at: new Date().toISOString().slice(0, 16).replace("T", " "), type: TYPES[type][0], versions });
-      ls.set("drafts", JSON.stringify(list.slice(0, 30))); showSaved();
+      if(keepDraft) {const list = saved(); list.unshift({ at: new Date().toISOString().slice(0, 16).replace("T", " "), type: TYPES[type][0], versions }); ls.set("drafts", JSON.stringify(list.slice(0, 30))); showSaved();}
     } catch (e) {
       out.innerHTML = `<section class="panel"><p class="hint">❌ ${esc(e.message || e)}</p></section>`;
-    }
+    } finally {btn.disabled=false;}
   }
 
   function show(versions, warn, title) {
@@ -156,7 +161,7 @@ ${g.text || "(none matched — do not cite section numbers you are not sure of; 
         <textarea class="search dtext" data-i="${i}" rows="16">${esc(v.text)}</textarea>
         <div class="row2"><button class="btn" data-copy="${i}">📋 Copy</button><button class="btn" data-share="${i}">📤 Share</button></div>`).join("")}
       <div class="row2"><button class="btn primary" id="dword">📄 Word file${versions.length > 1 ? " (dono)" : ""}</button><button class="btn" id="dtxt">💾 Text file</button></div>
-      <p class="hint">⚖️ AI-generated draft — for legal practice only, not legal advice. Use after an advocate's review.</p>
+      <button class="btn wide" id="dpdf">📄 PDF सेव / प्रिंट</button><button class="btn wide" id="dsaveedit">💾 एडिट की हुई कॉपी फोन में रखें</button><p class="hint">⚖️ AI-generated draft — for legal practice only, not legal advice. Use after an advocate's review.</p>
     </section>`;
     out.scrollIntoView({ behavior: "smooth", block: "start" });
     const cur = () => [...document.querySelectorAll(".dtext")].map((t, i) => ({ lang: versions[i].lang, text: t.value }));
@@ -165,6 +170,8 @@ ${g.text || "(none matched — do not cite section numbers you are not sure of; 
     out.querySelectorAll("[data-share]").forEach(b => b.onclick = () => { const t = cur()[+b.dataset.share].text; if (window.Native && Native.share) Native.share(t); else if (navigator.share) navigator.share({ text: t }); });
     $("#dword").onclick = () => save(name(".doc"), "application/msword", wordHtml(title, cur()));
     $("#dtxt").onclick = () => save(name(".txt"), "text/plain", cur().map(v => v.text).join("\n\n" + "=".repeat(40) + "\n\n"));
+    $("#dpdf").onclick=()=>{if(window.Native && Native.printDraft)Native.printDraft(name(""),cur().map(v=>v.text).join("\n\n"+ "=".repeat(40)+"\n\n"));else toastMsg("PDF के लिए Android ऐप का नया संस्करण चाहिए");};
+    $("#dsaveedit").onclick=()=>{const list=saved();list.unshift({at:new Date().toISOString().slice(0,16).replace("T"," "),type:title,versions:cur()});ls.set("drafts",JSON.stringify(list.slice(0,30)));showSaved();toastMsg("एडिट की हुई कॉपी सेव हुई");};
   }
 
   // Word opens an HTML document saved as .doc (keeps Hindi text and line breaks)
@@ -189,7 +196,8 @@ ${g.text || "(none matched — do not cite section numbers you are not sure of; 
     const list = saved(), box = $("#dsaved");
     if (!box) return;
     box.hidden = !list.length;
-    box.innerHTML = "<b>🗂️ Pichhle drafts (sirf is phone mein)</b>" + list.map((d, i) => `<div class="row2" style="align-items:center"><span class="hint">${esc(d.at)} · ${esc(d.type)}</span><button class="btn" data-open="${i}">Kholo</button></div>`).join("");
+    box.innerHTML = "<b>🗂️ Pichhle drafts (sirf is phone mein)</b>" + list.map((d, i) => `<div class="row2" style="align-items:center"><span class="hint">${esc(d.at)} · ${esc(d.type)}</span><div class="actions"><button class="btn" data-open="${i}">खोलें</button><button class="btn" data-remove="${i}">हटाएँ</button></div></div>`).join("");
+    box.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{if(!confirm("यह सेव ड्राफ्ट हटाएँ?"))return;list.splice(+b.dataset.remove,1);ls.set("drafts",JSON.stringify(list));showSaved();});
     box.querySelectorAll("[data-open]").forEach(b => b.onclick = async () => { const d = list[+b.dataset.open]; const vs = d.versions || [{ lang: "", text: d.text }]; show(vs, await check(vs.map(x => x.text).join("\n")), d.type); window.scrollTo(0, 0); });
   }
 

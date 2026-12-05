@@ -225,6 +225,7 @@ function scItem(r) {
 async function showSC() {
   $("#view").innerHTML = $("#tpl-sc").innerHTML;
   const m = await getManifest().catch(() => null);
+  if (!$("#from") || !$("#to")) return;
   const [y0, y1] = (m && m.sc && m.sc.years.length) ? m.sc.years : [1950, new Date().getFullYear()];
   const opts = (sel) => { for (let y = y1; y >= y0; y--) sel.insertAdjacentHTML("beforeend", `<option>${y}</option>`); };
   const from = $("#from"), to = $("#to");
@@ -283,6 +284,7 @@ function hcItem(r, court) {
 
 async function showHC() {
   $("#view").innerHTML = $("#tpl-hc").innerHTML;
+  const hcQuery = sessionStorage.getItem("hcQuery"); sessionStorage.removeItem("hcQuery"); if(hcQuery) $("#q").value = hcQuery;
   busy("Courts ki list aa rahi hai…");
   let m;
   try { m = await getManifest(); } catch (e) { status("❌ List download nahi hui. Internet check karo."); return; }
@@ -456,6 +458,16 @@ function showKanoon() {
 }
 function showFIR() {
   $("#view").innerHTML = $("#tpl-fir").innerHTML;
+  const sel = $("#fir-favorite"), list = $(".fir-list");
+  const initial = [...list.children];
+  const arrange = () => {
+    const key = sel.value;
+    initial.forEach(el => list.appendChild(el));
+    const fav = initial.find(el => el.dataset.state === key);
+    if (fav) list.prepend(fav);
+  };
+  sel.value = pref("firState", ""); arrange();
+  sel.onchange = () => { putPref("firState", sel.value); arrange(); };
 }
 
 // --- Saved ---
@@ -492,6 +504,7 @@ function sectionCard(law, s, why) {
     <b style="font-size:16px">${law} dhara ${esc(s.no)} — ${esc(s.title || ((sch[0] || {}).offence) || "")}</b>
     ${rows || none}
     ${old}
+    <div class="section-actions"><button class="btn" data-section-action="judgment" data-law-id="${esc(law)}" data-no="${esc(s.no)}" data-title="${esc(s.title || "")}">संबंधित फैसले खोजें</button><button class="btn" data-section-action="draft" data-law-id="${esc(law)}" data-no="${esc(s.no)}">ड्राफ्ट बनाएं</button><a class="btn fir-action" href="https://www.indiacode.nic.in/">आधिकारिक कानून ↗</a></div>
     <details${law !== "BNS" ? " open" : ""}><summary class="hint">📜 Dhara ka mool paath (official)</summary><div class="lawtext">${esc(s.text).replace(/\n/g, "<br>")}</div></details>
   </article>`;
 }
@@ -520,6 +533,7 @@ function showDhara() {
   $("#dm-bns").onclick = e => { e.preventDefault(); setMode("new"); };
   $("#dm-ipc").onclick = e => { e.preventDefault(); setMode("old"); };
   const out = $("#dres");
+  out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,title,sectionAction}=b.dataset;rememberSection(lawId,no);if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else handoff("sc",{scQuery:title || lawId+" "+no});};
   setMode(mode === "ipc" ? "old" : mode);
   const run = async () => {
     const q = $("#dq").value.trim();
@@ -532,10 +546,11 @@ function showDhara() {
     if (mode === "old" || oldQ) {
       const key = (oldQ || num || "").toUpperCase(), seen = new Set();
       (d.oldIdx[key] || []).forEach(r => { const base = (r.new.match(/^\d+[A-Z]?/) || [])[0]; if (base && d.byNo[base] && !seen.has(base)) { seen.add(base); hits.push([d.byNo[base], `${oldL} ${key} → ${law} ${r.new}`]); } });
+      if(hits.length===1) rememberSection(law,String(hits[0][0].no));
       out.innerHTML = hits.length ? hits.map(h => sectionCard(law, ...h)).join("") : `<section class="panel"><p class="hint">${oldL} ${esc(key || q)} ka milaan ${law} mein nahi mila. Sahi number likho — ya ye dhara naye kanoon mein hata di gayi hai. (Dusra kanoon upar chuno.)</p></section>`;
       return;
     }
-    if (num && d.byNo[num.toUpperCase()]) hits = [[d.byNo[num.toUpperCase()], ""]];
+    if (num && d.byNo[num.toUpperCase()]) { hits = [[d.byNo[num.toUpperCase()], ""]]; rememberSection(law,num.toUpperCase()); }
     else {
       const q2 = q.split(/\s+/).map(w => HG[w.toLowerCase()] || w).join(" ");
       const ok = matcher(q2);
@@ -551,8 +566,58 @@ function showDhara() {
   if (handed) { $("#dq").value = handed; run(); }
 }
 
+function pref(k, d) { try { return localStorage.getItem("adv." + k) ?? d; } catch (_) { return d; } }
+function putPref(k, v) { try { localStorage.setItem("adv." + k, v); } catch (_) {} }
+function applyPrefs() {
+  const theme = pref("theme", "dark");
+  document.documentElement.dataset.theme = theme === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : theme;
+  document.documentElement.dataset.font = pref("font", "normal");
+}
+function recent() { try { const rows = JSON.parse(pref("recent", "[]")); return Array.isArray(rows) ? rows : []; } catch (_) { return []; } }
+function rememberSection(law, no) {
+  if (pref("history", "off") !== "on" || !LAWS[law] || !/^\d{1,3}[A-Z]{0,2}$/i.test(no)) return;
+  const x = { law, no }; putPref("recent", JSON.stringify([x, ...recent().filter(y => y.law !== law || y.no !== no)].slice(0, 8)));
+}
+function handoff(tab, values) {
+  Object.entries(values).forEach(([k,v]) => sessionStorage.setItem(k,v));
+  if (location.hash === "#" + tab) route(); else location.hash = "#" + tab;
+}
+function searchRoute(q, kind) {
+  q = q.trim(); if (!q) return;
+  const clean = q.replace(/[०-९]/g, d => String("०१२३४५६७८९".indexOf(d)));
+  const m = clean.match(/^(BNS|BNSS|BSA|IPC|CRPC|IEA|आईपीसी)\s*(?:धारा|section)?\s*(\d{1,3}[a-z]{0,2})$/i);
+  const old = {IPC:"BNS", CRPC:"BNSS", IEA:"BSA", "आईपीसी":"BNS"};
+  if (kind === "auto") kind = m || /^(?:धारा\s*|section\s*)?\d{1,3}[a-z]{0,2}$/i.test(clean) ? "dhara" : /\b(act|adhiniyam)\b|अधिनियम|कानून/i.test(q) ? "kanoon" : "sc";
+  if (kind === "dhara") { const l = m ? m[1].toUpperCase() : "BNS"; handoff("dhara", {dLaw:old[l] || l,dMode:old[l] ? "old":"new",dQuery:m ? m[2] : clean}); }
+  else if (kind === "kanoon") handoff("kanoon",{kQuery:q});
+  else if (kind === "hc") handoff("hc",{hcQuery:q});
+  else handoff("sc",{scQuery:q});
+}
+function showRecent(id) {
+  const el = $(id), rows = recent().filter(x => LAWS[x.law] && /^\d{1,3}[A-Z]{0,2}$/i.test(x.no));
+  el.hidden = !rows.length || pref("history","off") !== "on";
+  el.innerHTML = "<b>हाल में देखी धाराएँ</b><div class='chips'>" + rows.map((x,i) => `<button class="btn" data-recent="${i}">${esc(x.law)} ${esc(x.no)}</button>`).join("") + "</div>";
+  el.querySelectorAll("[data-recent]").forEach(b => b.onclick = () => {const x=rows[+b.dataset.recent]; searchRoute(x.law+" "+x.no,"dhara");});
+}
+function showSearch() {
+  $("#view").innerHTML = $("#tpl-search").innerHTML;
+  $("#legal-search").onsubmit = e => {e.preventDefault();searchRoute($("#legal-q").value,$("#legal-kind").value);};
+  showRecent("#search-recent");
+}
+function showSettings() {
+  $("#view").innerHTML = $("#tpl-settings").innerHTML;
+  for(const [id,key,def] of [["pref-theme","theme","dark"],["pref-size","font","normal"],["pref-state","firState",""]]) {
+    const el=$("#"+id); el.value=pref(key,def);
+    el.onchange=()=>{putPref(key,el.value);applyPrefs();$("#pref-status").textContent="सेटिंग सेव हुई";};
+  }
+  const history=$("#pref-history");history.checked=pref("history","off")==="on";
+  history.onchange=()=>{putPref("history",history.checked?"on":"off");if(!history.checked)putPref("recent","[]");};
+  $("#clear-history").onclick=()=>{putPref("recent","[]");$("#pref-status").textContent="हिस्ट्री हटाई गई";};
+}
 function showHome() {
   $("#view").innerHTML = $("#tpl-home").innerHTML;
+  $("#home-search").onsubmit = e => {e.preventDefault();searchRoute($("#home-q").value,"auto");};
+  showRecent("#home-recent");
   document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", e => {
     if (t.dataset.soon) { e.preventDefault(); openSoon(t.dataset.soon); }
     if (t.dataset.state) sessionStorage.setItem("kFocus", "state");
@@ -567,12 +632,13 @@ function openSoon(what) {
 
 function route() {
   const tab = (location.hash || "#home").slice(1);
-  const navTab = tab === "hc" ? "sc" : tab;
+  const navTab = ["hc","sc","dhara","kanoon"].includes(tab) ? "search" : tab;
+  applyPrefs();
   document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === navTab));
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
   window.scrollTo(0, 0);
-  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if (tab === "draft") Draft.render(); else showHome();
+  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "settings") showSettings(); else showHome();
 }
 
 $("#refresh").onclick = () => {

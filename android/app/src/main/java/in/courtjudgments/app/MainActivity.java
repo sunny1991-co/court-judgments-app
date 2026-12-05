@@ -52,6 +52,8 @@ public class MainActivity extends Activity {
     };
     private static final long CACHE_MS = 7L * 24 * 3600 * 1000;
     private WebView web;
+    private WebView printView;
+    private android.print.PrintJob activePrint;
 
     static boolean allowed(String url) {
         if (url == null) return false;
@@ -310,6 +312,31 @@ public class MainActivity extends Activity {
                             Toast.LENGTH_LONG).show();
                 }
                 openExternal(url);
+            });
+        }
+
+        /** Print only locally supplied plain text; Android print dialog supports Save as PDF. */
+        @JavascriptInterface
+        public void printDraft(String title, String text) {
+            if (text == null || text.length() > 500000) return;
+            runOnUiThread(() -> {
+                try {
+                    if (activePrint != null && !activePrint.isCompleted() && !activePrint.isCancelled() && !activePrint.isFailed()) { Toast.makeText(MainActivity.this, "Pehle print poora karein", Toast.LENGTH_SHORT).show(); return; }
+                    if (printView != null) printView.destroy();
+                    final WebView pv = new WebView(MainActivity.this); printView = pv;
+                    pv.getSettings().setJavaScriptEnabled(false); pv.getSettings().setBlockNetworkLoads(true); pv.getSettings().setAllowFileAccess(false); pv.getSettings().setAllowContentAccess(false);
+                    final String safeTitle = title == null ? "Advocate Draft" : title.replaceAll("[^A-Za-z0-9._ -]", "_");
+                    pv.setWebViewClient(new WebViewClient() {
+                        boolean started = false;
+                        @Override public void onPageFinished(WebView v, String url) {
+                            if (started || printView != pv) return; started = true;
+                            android.print.PrintManager pm = (android.print.PrintManager) getSystemService(Context.PRINT_SERVICE);
+                            if (pm != null) activePrint = pm.print(safeTitle, pv.createPrintDocumentAdapter(safeTitle), new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build());
+                        }
+                    });
+                    String body = android.text.TextUtils.htmlEncode(text);
+                    pv.loadDataWithBaseURL(null, "<html><head><meta charset=\"utf-8\"><style>body{font-family:sans-serif;font-size:13pt;line-height:1.6;margin:24px;white-space:pre-wrap;overflow-wrap:break-word}</style></head><body>" + body + "</body></html>", "text/html", "UTF-8", null);
+                } catch (Exception e) { Toast.makeText(MainActivity.this, "Print nahi khula", Toast.LENGTH_SHORT).show(); }
             });
         }
 

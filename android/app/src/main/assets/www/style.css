@@ -96,3 +96,12 @@ textarea.search{font:14px/1.5 system-ui,sans-serif;resize:vertical}
 .tile b{font-size:16px;line-height:1.45}.tile small{line-height:1.45}
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
 @media(min-width:640px){.fir-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 12px}.fir-list .panel{margin:0}}
+
+/* Accessible mobile navigation and settings */
+.top{justify-content:space-between}.settings-link{display:grid;place-items:center;min-width:48px;min-height:48px;font-size:23px;text-decoration:none;color:var(--ink)}
+#home-search,#legal-search{display:grid;gap:8px}.panel h1{font-size:22px;margin:0}.section-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.section-actions .btn{min-height:44px}.pref-check{display:flex;gap:10px;align-items:center;min-height:44px}.pref-check input{width:22px;height:22px;accent-color:var(--gold)}
+:root[data-theme="light"]{--bg:#f1f4f8;--panel:#fff;--card:#fff;--line:#c0cbd8;--ink:#142339;--muted:#455b72;--gold:#9b6500;--teal:#087864;--red:#a32d2d}
+:root[data-theme="light"] :is(.tabs,.btn:not(.primary),.search,select,.tag,.modes button,.dates input){background:#fff;color:var(--ink)}
+:root[data-theme="light"] :is(.btn.primary,.seg a.on,.seg3 a.on){background:#f2cc76;color:#302000;border-color:#a47722}
+:root[data-theme="light"] :is(.desc,.practice){color:#34465d}:root[data-theme="light"] .dates input{color-scheme:light}:root[data-theme="light"] .warnbox{background:#fff2d8;color:#573500}:root[data-theme="light"] .modes button.on{background:#bcece2;color:#063b31}
+:root[data-font="large"] body{font-size:18px}:root[data-font="large"] :is(.hint,.meta,.caption,.tile small,.foot,.practice,.tabs a,.btn,.search,select,.lawtext,.fir-state details,.fir-help details,.aiout){font-size:16px}:root[data-font="large"] .card h3{font-size:19px}

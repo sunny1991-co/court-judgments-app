@@ -120,8 +120,8 @@ const AI = (() => {
       <div class="row"><button class="btn" id="aix">Band</button><button class="link" id="aikey">🔑 Key badlo</button></div>`);
     $("#aix").onclick = close;
     $("#aikey").onclick = () => keyScreen(() => open(item));
-    $("#ai1").onclick = () => { ls.set("aiLang", $("#ail").value); run(item, $("#ail").value, 1); };
-    $("#ai2").onclick = () => { ls.set("aiLang", $("#ail").value); run(item, $("#ail").value, 2); };
+    $("#ai1").onclick = () => { if(!confirm("Judgment PDF Gemini AI ko bhejna hai?"))return; ls.set("aiLang", $("#ail").value); run(item, $("#ail").value, 1); };
+    $("#ai2").onclick = () => { if(!confirm("Judgment PDF Gemini AI ko bhejna hai?"))return; ls.set("aiLang", $("#ail").value); run(item, $("#ail").value, 2); };
   }
 
   async function run(item, lang, mode) {
