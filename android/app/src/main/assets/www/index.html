@@ -11,25 +11,26 @@
   <a class="brand" href="#home" style="text-decoration:none;color:inherit"><span class="logo" aria-hidden="true">⚖️</span><div><b class="gold">ADVOCATE</b><small>Digital Legal Assistant</small></div></a>
 </header>
 <nav class="tabs" role="tablist">
-  <a href="#home" data-tab="home"><span>🏠</span>Home</a>
-  <a href="#sc" data-tab="sc"><span>⚖️</span>Faisle</a>
-  <a href="#kanoon" data-tab="kanoon"><span>📜</span>Kanoon</a>
-  <a href="#fir" data-tab="fir"><span>🚓</span>FIR</a>
-  <a href="#saved" data-tab="saved"><span>⭐</span>Saved</a>
+  <a href="#home" data-tab="home"><span aria-hidden="true">🏠</span>होम</a>
+  <a href="#sc" data-tab="sc"><span aria-hidden="true">⚖️</span>फैसले</a>
+  <a href="#kanoon" data-tab="kanoon"><span aria-hidden="true">📜</span>कानून</a>
+  <a href="#fir" data-tab="fir"><span aria-hidden="true">🚓</span>FIR</a>
+  <a href="#saved" data-tab="saved"><span aria-hidden="true">⭐</span>सेव</a>
 </nav>
 
 <main id="view"></main>
 
 <template id="tpl-home">
+  <section class="panel home-intro"><h1>आपकी कानूनी सहायता</h1><p>नीचे अपनी जरूरत की सेवा चुनें।</p><a class="btn primary wide fir-action" href="#fir">FIR खोजें और डाउनलोड करें →</a></section>
   <div class="tiles">
-    <a class="tile" href="#fir"><span>📄</span><b>FIR Download</b><small>राज्यवार FIR</small></a>
-    <a class="tile" href="#sc"><span>🏛️</span><b>Faisle</b><small>Supreme Court · High Court</small></a>
+    <a class="tile" href="#fir"><span>📄</span><b>FIR डाउनलोड</b><small>दिल्ली · MP · UP · राजस्थान</small></a>
+    <a class="tile" href="#sc"><span>🏛️</span><b>न्यायालय के फैसले</b><small>Supreme Court · High Court</small></a>
     <a class="tile" href="#dhara"><span>⚖️</span><b>धारा सर्च</b><small>BNS · BNSS · BSA</small></a>
     <a class="tile" href="#dhara" data-ipc="1"><span>⇄</span><b>IPC ↔ BNS</b><small>CrPC ↔ BNSS · IEA ↔ BSA</small></a>
-    <a class="tile" href="#kanoon"><span>📚</span><b>Legal Library</b><small>सभी कानून (India Code)</small></a>
-    <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>State Laws</b><small>UP · MP · Rajasthan · Delhi</small></a>
-    <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>Legal Updates</b><small>नए कानून / संशोधन</small></a>
-    <a class="tile" href="#draft"><span>✍️</span><b>AI Drafting</b><small>Bail · Notice · Complaint…</small></a>
+    <a class="tile" href="#kanoon"><span>📚</span><b>कानून की लाइब्रेरी</b><small>सभी कानून (India Code)</small></a>
+    <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>राज्य के कानून</b><small>UP · MP · Rajasthan · Delhi</small></a>
+    <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>कानूनी अपडेट</b><small>नए कानून / संशोधन</small></a>
+    <a class="tile" href="#draft"><span>✍️</span><b>AI ड्राफ्ट बनाएं</b><small>Bail · Notice · Complaint…</small></a>
   </div>
   <p class="hint center">For Legal Information &amp; Practice Only · Ye sarkari app nahi hai · Zaroori kaam se pehle official source se milaan karein.</p>
 </template>
@@ -95,13 +96,47 @@
 </template>
 
 <template id="tpl-fir">
-  <section class="panel">
-    <b>🚓 FIR dekho — sirf sarkari portal</b>
-    <p class="hint">Har rajya ka <b>seedha FIR wala page</b> khulega. Captcha aur login (UP, MP, Rajasthan mein) sarkari portal ki suraksha hai — ise koi app nahi hata sakta.</p>
-    <p class="hint">💡 Ek baar register karke browser mein "password save" kar lo — agli baar sirf captcha bharna hoga. Ye app FIR ki koi jaankari jama nahi karta.</p>
+  <section class="panel fir-intro">
+    <h1>FIR खोजें और डाउनलोड करें</h1>
+    <p>राज्य चुनें और सीधे उसकी आधिकारिक सेवा खोलें।</p>
+    <div class="fir-check"><b>पहले तैयार रखें</b><span>जिला · थाना · वर्ष · FIR नंबर</span></div>
   </section>
-  <section class="panel" id="firlinks"></section>
-  <section class="panel"><p class="hint">⚠️ Kuch FIR (jaise sensitive mamle) online nahi daali jaati. FIR na mile to thane ya SP office se copy maango — shikayatkarta ko FIR ki copy muft milti hai (BNSS dhara 173(2)).</p></section>
+  <section class="fir-list" aria-label="राज्यवार FIR सेवा">
+    <article class="panel fir-state">
+      <h2>दिल्ली <small>Delhi</small></h2>
+      <p class="fir-method">सीधा सर्च • लॉगिन फॉर्म नहीं</p>
+      <a class="btn primary wide fir-action" href="https://cctns.delhipolice.gov.in/citizen/firSearch.htm">FIR खोजें ↗</a>
+      <details><summary>कैसे डाउनलोड करें?</summary><p>जिला, थाना, वर्ष और FIR नंबर भरें। नंबर न हो तो तारीख की सीमा व संबंधित व्यक्ति का नाम भरें। Search → View FIR → उपलब्ध PDF सेव करें।</p></details>
+    </article>
+    <article class="panel fir-state">
+      <h2>मध्य प्रदेश <small>MP</small></h2>
+      <p class="fir-method">मोबाइल नंबर / लॉगिन ID</p>
+      <a class="btn primary wide fir-action" href="https://citizen.mppolice.gov.in/FirView.aspx">सीधा FIR पेज खोलें ↗</a>
+      <details><summary>कैसे डाउनलोड करें?</summary><p>मोबाइल नंबर या लॉगिन ID से सरकारी सत्यापन पूरा करें। FIR विवरण भरें और उपलब्ध कॉपी सेव करें।</p><a href="https://citizen.mppolice.gov.in/">वैकल्पिक नागरिक पोर्टल ↗</a></details>
+    </article>
+    <article class="panel fir-state">
+      <h2>उत्तर प्रदेश <small>UP</small></h2>
+      <p class="fir-method">UPCOP • आधिकारिक मोबाइल ऐप</p>
+      <a class="btn primary wide fir-action" href="https://play.google.com/store/apps/details?id=uttarpradesh.citizen.app">UPCOP — खोलें / इंस्टॉल करें ↗</a>
+      <a class="btn wide fir-action" href="https://cctnsup.gov.in/citizenportal/login.aspx?cd=MQA3ADEA">FIR वेब पोर्टल ↗</a>
+      <details><summary>कैसे डाउनलोड करें?</summary><p>Play Store पर Open या Install दबाएँ। UPCOP में लॉगिन करें, View FIR चुनें, विवरण भरें और उपलब्ध कॉपी सेव करें। वेब लिंक न खुले तो UPCOP इस्तेमाल करें।</p><a href="https://www.uppolice.gov.in/article/en/cctns">वैकल्पिक UP Police CCTNS ↗</a></details>
+    </article>
+    <article class="panel fir-state">
+      <h2>राजस्थान <small>Rajasthan</small></h2>
+      <p class="fir-method">RajCop Citizen • आधिकारिक मोबाइल ऐप</p>
+      <a class="btn primary wide fir-action" href="https://play.google.com/store/apps/details?id=com.datainfosys.rajasthanpolice.publicapp">RajCop — खोलें / इंस्टॉल करें ↗</a>
+      <a class="btn wide fir-action" href="https://police.rajasthan.gov.in/portal/CitizenServices">नागरिक सेवा वेबसाइट ↗</a>
+      <details><summary>कैसे डाउनलोड करें?</summary><p>Play Store पर Open या Install दबाएँ। RajCop Citizen में आवश्यक लॉगिन/सत्यापन करें और Download FIR / View FIR सेवा चुनें। वेबसाइट पर सीधा FIR फॉर्म सत्यापित नहीं है।</p></details>
+    </article>
+  </section>
+  <section class="panel fir-help">
+    <h2>FIR नहीं मिल रही?</h2>
+    <details><summary>PDF कहाँ मिलेगी?</summary><p>सरकारी पोर्टल या ऐप में View / Download दबाएँ। ब्राउज़र से डाउनलोड की गई फाइल सामान्यतः फोन की Downloads में मिलेगी। PDF उपलब्ध हो तो वहीं से शेयर करें।</p></details>
+    <details><summary>लिंक, OTP या CAPTCHA की समस्या</summary><p>वैकल्पिक सरकारी विकल्प इस्तेमाल करें। OTP, पासवर्ड व CAPTCHA केवल आधिकारिक सेवा में भरें। यह ऐप FIR या लॉगिन की जानकारी न मांगता है, न सेव करता है।</p></details>
+    <details><summary>गोपनीय या उपलब्ध नहीं होने वाली FIR</summary><p>संवेदनशील या प्रतिबंधित FIR ऑनलाइन उपलब्ध नहीं हो सकती। संबंधित थाने या सक्षम अधिकारी से नियमानुसार कॉपी माँगें। BNSS धारा 173(2) के तहत सूचनाकर्ता या पीड़ित को दर्ज सूचना की कॉपी निःशुल्क दी जाती है।</p></details>
+    <a class="btn wide fir-action" href="https://digitalpolice.gov.in/">अन्य राज्य — Digital Police ↗</a>
+    <a class="btn wide fir-action" href="#home">← होम पर जाएँ</a>
+  </section>
 </template>
 
 <template id="tpl-saved">
