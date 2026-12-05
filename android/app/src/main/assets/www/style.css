@@ -111,3 +111,5 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .home-fir div{flex:1;min-width:0}.home-fir b{display:block;font-size:20px;color:var(--gold)}.home-fir small{display:block;margin-top:4px;line-height:1.5}.home-fir .home-fir-arrow{font-size:30px;color:var(--gold)}
 
 #js-query{font-size:15px}#js-copy:disabled{opacity:.55}#tpl-judgment-section label{font-weight:600}
+
+#dhara-examples .btn{min-height:44px;min-width:64px}.chip{display:inline-block;padding:4px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px}.section-actions .btn{white-space:normal}

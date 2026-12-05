@@ -75,11 +75,9 @@
 
 <template id="tpl-dhara">
   <section class="panel">
-    <b>⚖️ Dhara search — naye kanoon (2023)</b>
-    <div class="seg3"><a href="#" data-law="BNS" class="on">BNS<small>apradh · saza</small></a><a href="#" data-law="BNSS">BNSS<small>prakriya · jamaanat</small></a><a href="#" data-law="BSA">BSA<small>saakshya</small></a></div>
-    <div class="seg"><a href="#" id="dm-bns" class="on">Nayi dhara / shabd</a><a href="#" id="dm-ipc">Purani dhara → nayi</a></div>
-    <input id="dq" class="search" type="search" autocomplete="off" placeholder="Dhara no. (jaise 103) ya apradh (jaise hatya, cheating, chori)">
-    <button id="dgo2" class="btn primary wide">🔍 Dhoondho</button>
+    <h1>⚖️ धारा खोजें</h1><label for="dhara-law">कानून चुनें (पुराना या नया)</label><select id="dhara-law"><option value="BNS">BNS — भारतीय न्याय संहिता</option><option value="IPC">IPC — पुरानी दंड संहिता (मिलान)</option><option value="BNSS">BNSS — भारतीय नागरिक सुरक्षा संहिता</option><option value="CRPC">CrPC — पुरानी दंड प्रक्रिया (मिलान)</option><option value="BSA">BSA — भारतीय साक्ष्य अधिनियम</option><option value="IEA">IEA — पुराना साक्ष्य अधिनियम (मिलान)</option></select>
+    <label for="dq">धारा नंबर या विषय</label><input id="dq" class="search" type="search" autocomplete="off" placeholder="जैसे 103, IPC 420, BNSS 482, ३१८(४)"><div id="dhara-examples" class="chips"></div><p id="dhara-status" class="hint" role="status"></p>
+    <button id="dgo2" class="btn primary wide">🔍 धारा खोजें</button><p class="hint">IPC, CrPC और IEA में पुरानी धारा का नई धारा से मिलान दिखेगा; पुरानी धारा का पूरा मूल पाठ ऐप में नहीं है।</p>
     <p class="hint">Sarkari source: mool paath — BPR&amp;D / Grih Mantralaya ke Gazette PDF; saza · sangyey · jamaanti · court — BNSS ki Pehli Anusuchi; purani dhara ka milaan — BPR&amp;D (CAPT Bhopal) aur UP Police ki tulna-talika.</p>
   </section>
   <div id="dres" style="padding:0 12px"></div>
@@ -195,6 +193,7 @@
 </footer>
 <script src="hindi.js"></script>
 <script src="subject.js"></script>
+<script src="section-search.js"></script>
 <script src="app.js"></script>
 <script src="md.js"></script>
 <script src="ai.js"></script>

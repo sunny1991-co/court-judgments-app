@@ -485,10 +485,11 @@ const LAWS = { BNS: { file: "bns.json", old: "IPC" }, BNSS: { file: "bnss.json",
 const lawData = {};
 async function loadLaw(law) {
   if (lawData[law]) return lawData[law];
-  const d = await (await fetch(LAWS[law].file)).json();
+  if(!LAWS[law]) throw new Error("Unknown law");
+  const response=await fetch(LAWS[law].file); if(!response.ok) throw new Error("HTTP "+response.status);
+  const d=await response.json(); if(!Array.isArray(d.sections)||!Array.isArray(d.old_to_new))throw new Error("Invalid bundled law data");
   d.sections.forEach(s => { s.text = s.text || ""; s.text_n = norm([s.title, s.no, s.chapter_title, (s.schedule || []).map(e => e.offence).join(" "), s.text].join(" ")); });
-  d.byNo = {}; d.sections.forEach(s => { d.byNo[s.no] = s; });
-  d.oldIdx = {}; d.old_to_new.forEach(r => { const k = r.old.toUpperCase(); (d.oldIdx[k] = d.oldIdx[k] || []).push(r); });
+  Object.assign(d,SectionSearch.index(d));
   lawData[law] = d; return d;
 }
 const COG = { yes: ["🔴 संज्ञेय (Cognizable)"], non: ["🟢 असंज्ञेय (Non-cognizable)"], depends: ["⚪ Mool apradh ke anusaar"] };
@@ -500,14 +501,14 @@ function sectionCard(law, s, why) {
       <div>⚖️ <b>Saza:</b> ${esc(e.punishment)}</div>
       <div class="chips"><span class="chip">${esc((COG[e.cog] || ["?"])[0])}</span><span class="chip">${esc((BAIL[e.bail] || ["?"])[0])}</span><span class="chip">🏛️ ${esc(e.court)}</span></div></div>`).join("");
   const oldL = LAWS[law].old;
-  const old = (s.old || []).length ? `<div class="hint">⇄ Purani ${oldL} dhara: <b>${s.old.map(esc).join(", ")}</b></div>` : `<div class="hint">⇄ ${oldL} mein iske barabar dhara nahi (naya prawdhan)</div>`;
-  const none = law === "BNS" ? '<div class="hint">Is dhara mein saza nahi (paribhasha / samanya niyam).</div>' : "";
+  const old = (s.old || []).length ? `<div class="hint">⇄ Purani ${oldL} dhara: <b>${s.old.map(esc).join(", ")}</b></div>` : `<div class="hint">⇄ ${oldL} का मिलान उपलब्ध तालिका में नहीं मिला</div>`;
+  const none = law === "BNS" ? '<div class="hint">इस धारा का दंड / वर्गीकरण उपलब्ध तालिका में नहीं मिला। मूल कानून देखें।</div>' : "";
   return `<article class="card"><div class="hint">${esc(s.chapter)} ${esc(s.chapter_title || "")}${s.change === "new" ? " · 🆕 Naya" : s.change === "changed" ? " · ✏️ Badla" : ""}${why ? " · " + esc(why) : ""}</div>
     <b style="font-size:16px">${law} dhara ${esc(s.no)} — ${esc(s.title || ((sch[0] || {}).offence) || "")}</b>
     ${rows || none}
     ${old}
-    <div class="section-actions"><button class="btn" data-section-action="judgment" data-law-id="${esc(law)}" data-no="${esc(s.no)}" data-title="${esc(s.title || "")}">संबंधित फैसले खोजें</button><button class="btn" data-section-action="draft" data-law-id="${esc(law)}" data-no="${esc(s.no)}">ड्राफ्ट बनाएं</button><a class="btn fir-action" href="https://www.indiacode.nic.in/">आधिकारिक कानून ↗</a></div>
-    <details${law !== "BNS" ? " open" : ""}><summary class="hint">📜 Dhara ka mool paath (official)</summary><div class="lawtext">${esc(s.text).replace(/\n/g, "<br>")}</div></details>
+    <div class="section-actions"><button class="btn" data-section-action="judgment" data-law-id="${esc(law)}" data-no="${esc(s.no)}" data-title="${esc(s.title || "")}">संबंधित फैसले खोजें</button><button class="btn" data-section-action="draft" data-law-id="${esc(law)}" data-no="${esc(s.no)}">ड्राफ्ट बनाएं</button><a class="btn fir-action" href="https://indiacode.gov.in/">आधिकारिक कानून ↗</a></div>
+    <details open><summary class="hint">📜 मूल धारा (अंग्रेजी, संकलित पाठ)</summary><div class="lawtext">${esc(s.text).replace(/\n/g, "<br>")}</div></details>
   </article>`;
 }
 const HG = { hatya: "murder", qatl: "murder", katl: "murder", chori: "theft", dhokha: "cheating", dhokhadhadi: "cheating", balatkar: "rape",
@@ -519,53 +520,46 @@ const HG = { hatya: "murder", qatl: "murder", katl: "murder", chori: "theft", dh
   ashtahar: "proclamation", nyayalay: "court", adalat: "court", appeal: "appeal", nigrani: "revision", chargesheet: "report", aarop: "charge" };
 function showDhara() {
   $("#view").innerHTML = $("#tpl-dhara").innerHTML;
-  let mode = sessionStorage.getItem("dMode") || "new"; sessionStorage.removeItem("dMode");
-  let law = sessionStorage.getItem("dLaw") || "BNS"; sessionStorage.removeItem("dLaw");
-  const place = () => {
-    const old = LAWS[law].old;
-    $("#dm-ipc").textContent = `Purani ${old} → ${law}`;
-    $("#dq").placeholder = mode === "old" ? `Purani ${old} dhara likho (jaise ${{ IPC: "302, 420, 498A", CrPC: "154, 438, 482", IEA: "65B, 101, 27" }[old]})`
-      : { BNS: "Dhara no. (jaise 103) ya apradh (hatya, cheating, chori)", BNSS: "Dhara no. (jaise 480) ya vishay (jamaanat, giraftari, FIR)", BSA: "Dhara no. (jaise 63) ya vishay (electronic record, gawah, ikbal)" }[law];
+  const sel=$("#dhara-law"),input=$("#dq"),out=$("#dres"),stat=$("#dhara-status"),btn=$("#dgo2");
+  const oldIds={BNS:"IPC",BNSS:"CRPC",BSA:"IEA"},newIds={IPC:"BNS",CRPC:"BNSS",IEA:"BSA"};
+  const handedLaw=sessionStorage.getItem("dLaw")||"BNS",handedMode=sessionStorage.getItem("dMode")||"new",handed=sessionStorage.getItem("dQuery");
+  ["dLaw","dMode","dQuery"].forEach(k=>sessionStorage.removeItem(k));
+  sel.value=handedMode==="old"||handedMode==="ipc"?(oldIds[handedLaw]||"IPC"):(LAWS[handedLaw]?handedLaw:"BNS");
+  let seq=0;
+  const examples=()=>{const nums={BNS:["103","318(4)","85"],IPC:["302","420","498A"],BNSS:["173","482","35"],CRPC:["154","438","41"],BSA:["63","23"],IEA:["65B","25"]}[sel.value]||[];const box=$("#dhara-examples");box.innerHTML=nums.map(n=>`<button class="btn" data-example="${esc(n)}">${esc(n)}</button>`).join("");box.querySelectorAll("button").forEach(b=>b.onclick=()=>{input.value=b.dataset.example;run();});};
+  const run=async()=>{
+    const raw=input.value.trim(),request=++seq;
+    if(!raw){input.focus();return;}
+    const p=SectionSearch.parse(raw,newIds[sel.value]||sel.value,newIds[sel.value]?"old":"new");
+    if(p.explicit){sel.value=p.mode==="old"?oldIds[p.law]:p.law;examples();}
+    out.innerHTML="";stat.textContent="धारा खोज रहे हैं…";btn.disabled=true;
+    try{
+      const d=await loadLaw(p.law);
+      if(!out.isConnected||request!==seq)return;
+      if(p.invalidNumber){stat.textContent="एक बार में एक सही धारा नंबर लिखें, जैसे 318(4)।";return;}
+      if(p.number){
+        const hits=SectionSearch.numeric(d,p);
+        const label=p.mode==="old"?oldIds[p.law]:p.law;
+        if(!hits.length){stat.textContent=label+" "+p.number+" का "+(p.mode==="old"?"मिलान उपलब्ध तालिका में":"रिकॉर्ड उपलब्ध डेटा में")+" नहीं मिला। आधिकारिक कानून से जाँच करें।";return;}
+        stat.textContent=label+" "+p.number+" — "+hits.length+" परिणाम";
+        const note=p.number!==p.base?'<p class="hint">उपधारा खोजी गई है; नीचे पूरी मूल धारा या उसके आधार पर उपलब्ध पुराना-नया मिलान है। उपधारा का अलग सटीक मिलान सुनिश्चित नहीं है।</p>':"";
+        out.innerHTML=note+hits.map(h=>sectionCard(p.law,h.section,p.mode==="old"?label+" "+p.number+" → "+p.law+" "+h.refs.join(", ")+" (तालिका के अनुसार)":"")).join("");
+        if(hits.length===1)rememberSection(p.law,String(hits[0].section.no));return;
+      }
+      if(p.mode==="old"){stat.textContent="पुरानी धारा के मिलान के लिए नंबर लिखें। विषय से सर्च करने के लिए नया कानून चुनें।";return;}
+      const q=p.keyword.split(/\s+/).map(w=>HG[w.toLowerCase()]||w).join(" ");
+      const ok=matcher(q);
+      const head=s=>({text:norm([s.title,(s.schedule||[]).map(e=>e.offence).join(" ")].join(" "))});
+      const hits=d.sections.filter(s=>ok({text:s.text_n})).map(s=>[s,(ok(head(s))?2:0)+((s.schedule||[]).length?1:0)]).sort((a,b)=>b[1]-a[1]).slice(0,40);
+      stat.textContent=hits.length?hits.length+" परिणाम (अधिकतम 40)":"कोई परिणाम नहीं। धारा नंबर या दूसरा शब्द लिखें।";
+      out.innerHTML=hits.map(([s])=>sectionCard(p.law,s,"")).join("");
+    }catch(e){if(out.isConnected&&request===seq)stat.textContent="कानून का स्थानीय डेटा नहीं खुला। ऐप अपडेट करें या आधिकारिक कानून खोलें।";}
+    finally{if(out.isConnected&&request===seq)btn.disabled=false;}
   };
-  document.querySelectorAll(".seg3 a").forEach(a => {
-    a.classList.toggle("on", a.dataset.law === law);
-    a.onclick = e => { e.preventDefault(); law = a.dataset.law; document.querySelectorAll(".seg3 a").forEach(x => x.classList.toggle("on", x === a)); place(); out.innerHTML = ""; if ($("#dq").value.trim()) run(); };
-  });
-  const setMode = m => { mode = m; $("#dm-bns").classList.toggle("on", m === "new"); $("#dm-ipc").classList.toggle("on", m === "old"); place(); };
-  $("#dm-bns").onclick = e => { e.preventDefault(); setMode("new"); };
-  $("#dm-ipc").onclick = e => { e.preventDefault(); setMode("old"); };
-  const out = $("#dres");
-  out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,title,sectionAction}=b.dataset;rememberSection(lawId,no);if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
-  setMode(mode === "ipc" ? "old" : mode);
-  const run = async () => {
-    const q = $("#dq").value.trim();
-    if (!q) { $("#dq").focus(); return; }
-    let d; try { d = await loadLaw(law); } catch (e) { out.innerHTML = '<p class="hint">Data khul nahi paya.</p>'; return; }
-    const oldL = LAWS[law].old;
-    const num = (q.match(/^(?:ipc|crpc|iea|bns|bnss|bsa|आईपीसी|धारा|dhara|section|sec\.?|s\.)?\s*(\d{1,3}[a-z]{0,2})$/i) || [])[1];
-    const oldQ = (q.match(/^(?:ipc|crpc|cr\.p\.c\.?|iea|evidence act|आईपीसी)\s*(\d{1,3}[a-z]{0,2})$/i) || [])[1];
-    let hits = [];
-    if (mode === "old" || oldQ) {
-      const key = (oldQ || num || "").toUpperCase(), seen = new Set();
-      (d.oldIdx[key] || []).forEach(r => { const base = (r.new.match(/^\d+[A-Z]?/) || [])[0]; if (base && d.byNo[base] && !seen.has(base)) { seen.add(base); hits.push([d.byNo[base], `${oldL} ${key} → ${law} ${r.new}`]); } });
-      if(hits.length===1) rememberSection(law,String(hits[0][0].no));
-      out.innerHTML = hits.length ? hits.map(h => sectionCard(law, ...h)).join("") : `<section class="panel"><p class="hint">${oldL} ${esc(key || q)} ka milaan ${law} mein nahi mila. Sahi number likho — ya ye dhara naye kanoon mein hata di gayi hai. (Dusra kanoon upar chuno.)</p></section>`;
-      return;
-    }
-    if (num && d.byNo[num.toUpperCase()]) { hits = [[d.byNo[num.toUpperCase()], ""]]; rememberSection(law,num.toUpperCase()); }
-    else {
-      const q2 = q.split(/\s+/).map(w => HG[w.toLowerCase()] || w).join(" ");
-      const ok = matcher(q2);
-      const head = s => ({ text: norm([s.title, (s.schedule || []).map(e => e.offence).join(" ")].join(" ")) });
-      hits = d.sections.filter(s => ok({ text: s.text_n })).map(s => [s, (ok(head(s)) ? 2 : 0) + ((s.schedule || []).length ? 1 : 0)])
-        .sort((a, b) => b[1] - a[1]).slice(0, 40).map(([s]) => [s, ""]);
-    }
-    out.innerHTML = hits.length ? hits.map(h => sectionCard(law, ...h)).join("") : `<section class="panel"><p class="hint">Kuch nahi mila. Dusre shabd likho — ya upar dusra kanoon (BNS / BNSS / BSA) chuno.</p></section>`;
-  };
-  $("#dgo2").onclick = run;
-  $("#dq").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
-  const handed = sessionStorage.getItem("dQuery"); sessionStorage.removeItem("dQuery");
-  if (handed) { $("#dq").value = handed; run(); }
+  sel.onchange=()=>{seq++;btn.disabled=false;out.innerHTML="";stat.textContent="";input.value="";examples();input.focus();};
+  out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,sectionAction}=b.dataset;rememberSection(lawId,no);if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
+  btn.onclick=run;input.onkeydown=e=>{if(e.key==="Enter")run();};examples();
+  if(handed){input.value=handed;run();}
 }
 
 function pref(k, d) { try { return localStorage.getItem("adv." + k) ?? d; } catch (_) { return d; } }
@@ -584,16 +578,14 @@ function handoff(tab, values) {
   Object.entries(values).forEach(([k,v]) => sessionStorage.setItem(k,v));
   if (location.hash === "#" + tab) route(); else location.hash = "#" + tab;
 }
-function searchRoute(q, kind) {
-  q = q.trim(); if (!q) return;
-  const clean = q.replace(/[०-९]/g, d => String("०१२३४५६७८९".indexOf(d)));
-  const m = clean.match(/^(BNS|BNSS|BSA|IPC|CRPC|IEA|आईपीसी)\s*(?:धारा|section)?\s*(\d{1,3}[a-z]{0,2})$/i);
-  const old = {IPC:"BNS", CRPC:"BNSS", IEA:"BSA", "आईपीसी":"BNS"};
-  if (kind === "auto") kind = m || /^(?:धारा\s*|section\s*)?\d{1,3}[a-z]{0,2}$/i.test(clean) ? "dhara" : /\b(act|adhiniyam)\b|अधिनियम|कानून/i.test(q) ? "kanoon" : "sc";
+function searchRoute(q,kind){
+  q=q.trim();if(!q)return;
+  const p=SectionSearch.parse(q,"BNS","new");
+  if(kind==="auto")kind=p.number||p.explicit?"dhara":/\b(act|adhiniyam)\b|अधिनियम|कानून/i.test(q)?"kanoon":"sc";
   if(kind==="judgment-section"){openJudgmentSection(q,"");return;}
-  if (kind === "dhara") { const l = m ? m[1].toUpperCase() : "BNS"; handoff("dhara", {dLaw:old[l] || l,dMode:old[l] ? "old":"new",dQuery:m ? m[2] : clean}); }
-  else if (kind === "kanoon") handoff("kanoon",{kQuery:q});
-  else if (kind === "hc") handoff("hc",{hcQuery:q});
+  if(kind==="dhara")handoff("dhara",{dLaw:p.law,dMode:p.mode,dQuery:q});
+  else if(kind==="kanoon")handoff("kanoon",{kQuery:q});
+  else if(kind==="hc")handoff("hc",{hcQuery:q});
   else handoff("sc",{scQuery:q});
 }
 function showRecent(id) {
