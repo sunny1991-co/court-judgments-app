@@ -1,4 +1,6 @@
-# round 7: retry via other hosts
-bb_transition|https://www.barandbench.com/columns/clarifying-the-ipc-bns-bnss-transition-and-interplay
-crpc_ic_main|https://www.indiacode.nic.in/handle/123456789/16225?view_type=browse
-veritect_294|https://veritect.ai/old-law-new-law/section-294-obscene-acts
+# round 8: India Code host check for special-laws sources
+ic_old_2079|https://www.indiacode.nic.in/indiacode/handle/123456789/2079?view_type=browse
+ic_pid_2079|https://indiacode.gov.in/server/api/pid/find?id=123456789/2079
+ic_pid_21511|https://indiacode.gov.in/server/api/pid/find?id=123456789/21511
+ic_pid_15549|https://indiacode.gov.in/server/api/pid/find?id=123456789/15549
+ic_search_pocso|https://indiacode.gov.in/server/api/discover/search/objects?query=Protection%20of%20Children%20from%20Sexual%20Offences&dsoType=ITEM&size=3
