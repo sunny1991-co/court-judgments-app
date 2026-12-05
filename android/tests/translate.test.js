@@ -1,42 +1,35 @@
-const assert = require("node:assert/strict"), path = require("node:path");
+const assert = require("node:assert/strict"), path = require("node:path"), fs = require("node:fs");
 const Tr = require(path.join(__dirname, "../app/src/main/assets/www/translate.js"));
 
-// a fake translator that mangles markers the way real MT can (Hindi digits, brackets)
-const fakeMT = s => s.replace(/⟦(\d+)⟧/g, (m, n) => n === "1" ? `[ ${n} ]` : `⟦${"०१२३४५६७८९"[+n] || n}⟧`);
+// what ML Kit actually does to legal text: Section -> अनुभाग, BNS -> बीएनएस, Hindi digits, धारा -> stream
+let out = Tr.repair("The accused committed an offence under Section 318(4) of BNS on 5 March 2024. Clause 5 applies.",
+  "अभियुक्त ने 5 मार्च 2024 को बीएनएस के अनुभाग ३१८(४) के तहत अपराध किया। खंड 5 लागू होता है।", "en-hi");
+assert.ok(out.includes("BNS की धारा 318(4)"), out);
+assert.equal(Tr.repair("He went.", '"वह गया।"', "en-hi"), "वह गया।");
+assert.ok(out.includes("धारा 318(4)"), out);
+assert.ok(out.includes("खंड 5"), "clause is not a section: " + out);
+assert.ok(!/[०-९]/.test(out), out);
+out = Tr.repair("अभियुक्त को धारा 103 BNS में गिरफ्तार किया गया।", "The accused was arrested in stream 103 BNS.", "hi-en");
+assert.ok(out.includes("Section 103"), out);
+out = Tr.repair("धारा 115, 118 व 352", "streams 115, 118 and 352", "hi-en");
+assert.ok(out.startsWith("Sections 115"), out);
 
-let src = "The accused Ram Kumar was arrested on 05/03/2024 under Section 103(1) of BNS and Rs. 50,000/- was seized in FIR 123/2024.";
-let p = Tr.protect(src, "en-hi", { names: ["Ram Kumar"] });
-assert.ok(!/\d/.test(p.masked.replace(/⟦\d+⟧/g, "")), "every number is locked: " + p.masked);
-assert.ok(p.slots.includes("Ram Kumar"));
-assert.ok(p.slots.includes("धारा 103(1)"), JSON.stringify(p.slots));
-assert.ok(p.slots.includes("₹ 50,000/-"));
-let r = Tr.restore(fakeMT(p.masked), p.slots);
-assert.deepEqual(r.lost, []);
-for (const v of ["Ram Kumar", "05/03/2024", "धारा 103(1)", "BNS", "₹ 50,000/-", "123/2024"]) assert.ok(r.text.includes(v), v + " in " + r.text);
-
-// Hindi to English: sections, Hindi digits and month names
-p = Tr.protect("अभियुक्त को धारा ३१८(४) व 61 BNS में 5 मार्च 2024 को गिरफ्तार किया गया।", "hi-en");
-r = Tr.restore(p.masked, p.slots);
-assert.ok(r.text.includes("Section 318(4) and 61"), r.text);
-assert.ok(r.text.includes("5 March 2024"), r.text);
-assert.ok(p.slots.some(s => /^Sections? /.test(s)), JSON.stringify(p.slots));
-
-// a lost marker is reported, not silently dropped
-p = Tr.protect("Pay Rs. 500 by 10/10/2025.", "en-hi");
-r = Tr.restore(p.masked.replace(/⟦0⟧/, ""), p.slots);
-assert.equal(r.lost.length, 1);
-
-// check(): changed numbers and names are flagged
-let f = Tr.check("Section 103 and 05/03/2024, Ram Kumar", "धारा 104 और 05/03/2024", "en-hi", { names: ["Ram Kumar"] });
-assert.ok(f.some(x => x.includes("103")), f.join("\n"));
+// check(): changed numbers, names and law names are flagged
+let f = Tr.check("Section 103 and 05/03/2024, Ram Kumar, BNS", "धारा 104 और 05/03/2024", "en-hi", { names: ["Ram Kumar"] });
+assert.ok(f.some(x => x.startsWith("❗") && x.includes("103")), f.join("\n"));
 assert.ok(f.some(x => x.includes("104")));
 assert.ok(f.some(x => x.includes("Ram Kumar")));
-f = Tr.check("धारा १०३, 5 मार्च 2024", "Section 103, 5 March 2024", "hi-en");
+assert.ok(f.some(x => x.includes("BNS/IPC")));
+f = Tr.check("धारा १०३ BNS, 5 मार्च 2024", "Section 103 BNS, 5 March 2024", "hi-en");
 assert.ok(!f.some(x => x.startsWith("❗")), f.join("\n"));
 
-// glossary lock rows are forced, others are not
-p = Tr.protect("The bail application is filed.", "en-hi", { glossary: [{ en: "bail application", hi: "जमानत आवेदन", lock: true }, { en: "filed", hi: "दाखिल", lock: false }] });
-assert.ok(p.slots.includes("जमानत आवेदन") && !p.slots.includes("दाखिल"));
+// the official glossary: a term whose official equivalent is missing is suggested
+const G = JSON.parse(fs.readFileSync(path.join(__dirname, "../app/src/main/assets/www/legal-glossary.json"), "utf8"));
+assert.ok(G.terms.length > 2000 && G.source.url.startsWith("https://"));
+Tr.useGlossary(G.terms);
+let h = Tr.glossaryHints("It is a punishable offence.", "यह सज़ा योग्य अपराध है।", "en-hi");
+assert.ok(h.length && h[0].includes("दंडनीय अपराध"), JSON.stringify(h));
+assert.deepEqual(Tr.glossaryHints("It is a punishable offence.", "यह दंडनीय अपराध है।", "en-hi"), []);
 
 // formal English
 assert.equal(Tr.formalEnglish("the accused can't flee. honourable court may grant bail ."), "The accused cannot flee. Hon'ble Court may grant bail.");
@@ -45,13 +38,4 @@ assert.equal(Tr.formalEnglish("the accused can't flee. honourable court may gran
 const parts = Tr.pieces("a\n\n" + "Sentence one. ".repeat(200));
 assert.ok(parts.filter(x => x.text).every(x => x.text.length <= 1500));
 assert.ok(parts.some(x => x.keep === "\n\n"));
-// the real official glossary: fixed noun phrases are locked, verbs and prepositions are not
-const G = JSON.parse(require("node:fs").readFileSync(path.join(__dirname, "../app/src/main/assets/www/legal-glossary.json"), "utf8"));
-assert.ok(G.terms.length > 2000 && G.source.url.startsWith("https://"));
-Tr.useGlossary(G.terms);
-p = Tr.protect("It is a punishable offence and he must abide by the order in accordance with law.", "en-hi");
-assert.ok(p.slots.includes("दंडनीय अपराध"), JSON.stringify(p.slots));
-assert.ok(!p.slots.some(s => /पालन करना|के अनुसार/.test(s)), JSON.stringify(p.slots));
-p = Tr.protect("यह दंडनीय अपराध है।", "hi-en");
-assert.ok(p.slots.includes("punishable offence"), JSON.stringify(p.slots));
 console.log("Translate regression PASS");
