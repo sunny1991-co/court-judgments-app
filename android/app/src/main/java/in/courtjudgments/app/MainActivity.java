@@ -479,6 +479,55 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** PDF tools: open the made file in another app ("open") or send it ("share"). json = [{name, mime, b64}].
+         *  Files go to cache/share (old ones removed first) and other apps get read access to just these URIs. */
+        @JavascriptInterface
+        public void shareFiles(String id, String json, String mode) {
+            new Thread(() -> {
+                JSONObject o = new JSONObject();
+                try {
+                    if (json == null || json.length() > 120_000_000) throw new IllegalArgumentException("file bahut badi");
+                    org.json.JSONArray arr = new org.json.JSONArray(json);
+                    if (arr.length() == 0 || arr.length() > 200) throw new IllegalArgumentException("files");
+                    File dir = ShareProvider.dir(MainActivity.this);
+                    if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("cache");
+                    File[] old = dir.listFiles();
+                    if (old != null) for (File f : old) f.delete();
+                    final java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+                    String type = null;
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject f = arr.getJSONObject(i);
+                        String safe = f.optString("name", "file").replaceAll("[^A-Za-z0-9._-]", "_").replaceAll("^\\.+", "");
+                        if (safe.isEmpty()) safe = "file";
+                        if (safe.length() > 120) safe = safe.substring(safe.length() - 120);
+                        try (OutputStream os = new FileOutputStream(new File(dir, safe))) { os.write(android.util.Base64.decode(f.getString("b64"), android.util.Base64.DEFAULT)); }
+                        uris.add(Uri.parse("content://" + ShareProvider.AUTHORITY + "/" + safe));
+                        String m = f.optString("mime", "application/octet-stream");
+                        type = type == null || type.equals(m) ? m : "*/*";
+                    }
+                    final String t = type;
+                    runOnUiThread(() -> {
+                        try {
+                            Intent i;
+                            if ("open".equals(mode)) i = new Intent(Intent.ACTION_VIEW).setDataAndType(uris.get(0), t);
+                            else if (uris.size() == 1) i = new Intent(Intent.ACTION_SEND).setType(t).putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                            else i = new Intent(Intent.ACTION_SEND_MULTIPLE).setType(t).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            if (uris.size() > 1) i.setClipData(android.content.ClipData.newRawUri("", uris.get(0)));
+                            if (uris.size() > 1) for (int k = 1; k < uris.size(); k++) i.getClipData().addItem(new android.content.ClipData.Item(uris.get(k)));
+                            startActivity(Intent.createChooser(i, "open".equals(mode) ? "Kholein" : "Bhejein").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                        } catch (android.content.ActivityNotFoundException e) {
+                            Toast.makeText(MainActivity.this, "Koi app nahi mila", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                    o.put("ok", true);
+                } catch (Exception e) {
+                    try { o.put("ok", false); o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                cb(id, o);
+            }).start();
+        }
+
         @JavascriptInterface
         public void share(String text) {
             runOnUiThread(() -> {
