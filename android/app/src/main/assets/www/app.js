@@ -567,15 +567,6 @@ function showDhara() {
 
 function showHome() {
   $("#view").innerHTML = $("#tpl-home").innerHTML;
-  const go = where => {
-    const q = $("#hq").value.trim();
-    if (!q) { $("#hq").focus(); return; }
-    sessionStorage.setItem(where === "sc" ? "scQuery" : "kQuery", q);
-    location.hash = "#" + where;
-  };
-  $("#hk").onclick = () => go("kanoon");
-  $("#hf").onclick = () => go("sc");
-  $("#hq").addEventListener("keydown", e => { if (e.key === "Enter") go("kanoon"); });
   document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", e => {
     if (t.dataset.soon) { e.preventDefault(); openSoon(t.dataset.soon); }
     if (t.dataset.state) sessionStorage.setItem("kFocus", "state");
@@ -595,7 +586,6 @@ function route() {
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
   window.scrollTo(0, 0);
-  $("#topbar").hidden = !["sc", "hc", "kanoon", "fir", "saved", "dhara", "draft"].includes(tab);  // home has its own big title
   if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if (tab === "draft") Draft.render(); else showHome();
 }
 
