@@ -284,29 +284,56 @@ def put_big(path, data: bytes, message, tok):
         raise RuntimeError(f"commit {path}: HTTP {s}")
 
 
-GLOSSARY_PAGE = "https://lddashboard.legislative.gov.in/legal-glossary"
+# Official Legal Glossary (Legislative Department, Ministry of Law & Justice). The index page is slow or
+# down at times, so the known PDF files are also tried directly, on each official host.
+GLOSSARY_PAGES = ["https://lddashboard.legislative.gov.in/legal-glossary",
+                  "https://legislative.gov.in/legal-glossary/"]
+GLOSSARY_PDFS = [
+    # Tri-lingual Legal Glossary (Regional Language Unit, Official Languages Wing): English term, Act reference, Hindi
+    "https://cdnbbsr.s3waas.gov.in/s380537a945c7aaa788ccfcdf1b99b5d8f/uploads/2023/01/2023011068.pdf",   # English-Marathi-Hindi
+    "https://cdnbbsr.s3waas.gov.in/s380537a945c7aaa788ccfcdf1b99b5d8f/uploads/2023/01/2023011895.pdf",   # English-Tamil-Hindi
+    "https://www.legislative.gov.in/static/uploads/2025/06/fe9fbab04f30640ba7ad085a99bd4eae.pdf",        # English-Tamil-Hindi
+    # Legal Glossary, Part One (English-Hindi)
+    "https://lddashboard.legislative.gov.in/sites/default/files/legal-glossary/T%20to%20Z.pdf",
+    "https://lddashboard.legislative.gov.in/sites/default/files/legal-glossary/c.pdf",
+]
 
 
-def glossary(dry=False):
-    """The Legislative Department's official Legal Glossary (Vidhi Shabdavali) PDFs, for the app's
-    Legal Dictionary and the translator's fixed legal terms. Saved as they come; parsed on GitHub."""
+def glossary(dry=False, save_dir=None):
+    """The Legislative Department's official Legal Glossary PDFs, for the app's Legal Dictionary and the
+    translator's fixed legal terms. Saved as they come (to GitHub, or to save_dir); parsed on GitHub."""
     global MAX_BYTES
     MAX_BYTES = 60_000_000
-    r = fetch(GLOSSARY_PAGE)
-    html = r["body"].decode("utf-8", "replace")
-    print("Glossary page:", r["status"] or r["error"], len(r["body"]), "bytes", flush=True)
-    links = sorted({urllib.parse.urljoin(r["final"], h) for h in re.findall(r'href=["\']([^"\']+\.pdf)["\']', html, re.I)})
+    links, files = list(GLOSSARY_PDFS), {}
+    for page_url in GLOSSARY_PAGES:
+        r = fetch(page_url)
+        print("Glossary page:", page_url, r["status"] or r["error"], len(r["body"]), "bytes", flush=True)
+        if r["body"]:
+            files[re.sub(r"[^A-Za-z0-9]", "_", page_url)[-40:] + ".html"] = r["body"]
+            html = r["body"].decode("utf-8", "replace")
+            links += [urllib.parse.urljoin(r["final"], h) for h in re.findall(r'href=["\']([^"\']+\.pdf)["\']', html, re.I)]
+    links = list(dict.fromkeys(u.replace(" ", "%20") for u in links))
     print(len(links), "PDF links", flush=True)
-    files = {"page.html": r["body"]}
     for u in links:
-        d = fetch(u.replace(" ", "%20"))
+        d = fetch(u)
         name = re.sub(r"[^A-Za-z0-9._-]", "_", urllib.parse.unquote(u.rsplit("/", 1)[-1]))
         ok = d["status"] == 200 and d["body"][:4] == b"%PDF"
         print(("OK " if ok else "XX ") + name, d["status"] or d["error"], len(d["body"]), flush=True)
         if ok:
             files[name] = d["body"]
+    pdfs = [n for n in files if n.endswith(".pdf")]
+    if not pdfs:
+        print("Koi PDF nahi mili. Sarkari site abhi nahi khul rahi: thodi der baad ya Wi-Fi/mobile data badal kar dobara chalayein.")
     if dry:
-        return
+        return files
+    if save_dir:
+        os.makedirs(save_dir, exist_ok=True)
+        for name, body in files.items():
+            Path(save_dir, name).write_bytes(body)
+        Path(save_dir, "links.json").write_text(json.dumps(links, indent=1))
+        return files
+    if not pdfs:
+        return files
     tok = token()
     ensure_branch(tok)
     for name, body in files.items():
@@ -315,11 +342,15 @@ def glossary(dry=False):
         except RuntimeError as e:
             print("XX", e, flush=True)
     put_file("glossary/links.json", json.dumps(links, ensure_ascii=False, indent=1).encode(), "collector glossary: links", tok)
-    print("Ho gaya. GitHub branch:", BRANCH, "/glossary/")
+    print(f"Ho gaya: {len(pdfs)} PDF bheji. GitHub branch: {BRANCH}/glossary/")
+    return files
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
     if not args or args[0] not in ("samples", "acts", "glossary"):
         print(__doc__); sys.exit(1)
-    {"samples": samples, "acts": acts, "glossary": glossary}[args[0]](dry="--dry-run" in args)
+    if args[0] == "glossary" and "--save-dir" in args:
+        glossary(save_dir=args[args.index("--save-dir") + 1])
+    else:
+        {"samples": samples, "acts": acts, "glossary": glossary}[args[0]](dry="--dry-run" in args)

@@ -1,0 +1,28 @@
+name: Legal glossary source
+# Try the official Legal Glossary PDFs from GitHub too (the same list the phone collector uses);
+# whatever opens is kept on branch glossary-src for building the app's Legal Dictionary.
+on:
+  workflow_dispatch:
+  push:
+    branches: [offline-translate]
+    paths: [".github/workflows/glossary-src.yml", "collector/kanoon_collect.py"]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils > /dev/null
+      - run: python collector/kanoon_collect.py glossary --save-dir g
+      - name: Text of each PDF
+        run: for f in g/*.pdf; do [ -e "$f" ] && pdftotext -layout "$f" "${f%.pdf}.txt" || true; done; ls -la g
+      - name: Save on branch glossary-src
+        run: |
+          ls g/*.pdf >/dev/null 2>&1 || { echo "no PDF opened from GitHub"; exit 0; }
+          git config user.name "glossary"; git config user.email "glossary@users.noreply.github.com"
+          git checkout --orphan glossary-src
+          git rm -rqf --cached . ; git add -f g
+          git commit -qm "Official legal glossary $(date -u +%F)"
+          git push -qf origin glossary-src
