@@ -227,8 +227,15 @@ const AI = (() => {
   async function pageText(page) {
     const tc = await page.getTextContent();
     const lines = [];
+    // footnote marks (appellant¹, 1860³) are small digits: written as superscripts and joined to the word before,
+    // so they are not mistaken for numbers of the text
+    const hs = tc.items.filter(it => it.str && it.str.trim()).map(it => it.height || 0).filter(h => h > 0).sort((a, b) => a - b);
+    const mh = hs[Math.floor(hs.length / 2)] || 0;
+    const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
     for (const it of tc.items) {
       if (!it.str) continue;
+      const last0 = lines[lines.length - 1];
+      if (mh && last0 && it.height && it.height < mh * 0.75 && /^\s*\d{1,3}\s*$/.test(it.str)) { last0.t = last0.t.replace(/\s+$/, "") + it.str.trim().replace(/\d/g, d => SUP[d]); continue; }
       const y = Math.round(it.transform[5]);
       const last = lines[lines.length - 1];
       if (last && Math.abs(last.y - y) < 3) last.t += (it.str.startsWith(" ") || last.t.endsWith(" ") ? "" : " ") + it.str;
@@ -243,7 +250,7 @@ const AI = (() => {
   }
 
   async function run(item, lang, mode) {
-    const ck = "ai:" + mode + ":" + lang + ":" + item.id;
+    const ck = "ai:" + (mode === 3 ? "3b" : mode) + ":" + lang + ":" + item.id;   // 3b: offline translation with inline originals
     const title = (mode === 1 ? "📝 Saransh" : "📄 Anuvaad") + " — " + (mode === 3 ? "हिंदी (ऑफ़लाइन)" : lang);
     const o = overlay(`<div class="row" style="justify-content:space-between"><b>${title}</b><button class="btn" id="aix">✕</button></div>
       <p class="meta">${esc(item.title)}</p>
@@ -289,13 +296,13 @@ const AI = (() => {
           const src = await pageText(await doc.getPage(n));
           if (!src) continue;
           any = true;
-          const r = await Tr.translate(src, "en-hi");
+          const r = await Tr.translate(src, "en-hi", { inlineSource: true });
           text += (text ? "\n\n" : "") + `### पृष्ठ ${n}\n\n` + r.text.replace(/\n/g, "\n\n");
-          r.flags.filter(f => f.startsWith("❗")).forEach(f => warn.push(`पृष्ठ ${n}: ${f.replace(/^❗\s*/, "")}`));
+          if (r.marked) warn.push(`पृष्ठ ${n}: ${r.marked} वाक्य`);
           show(text);
         }
         if (!any) throw new Error("इस PDF में टेक्स्ट नहीं है (स्कैन की हुई है) — ऑफ़लाइन अनुवाद संभव नहीं");
-        if (warn.length) text += "\n\n---\n❗ **जाँचें (अंक/धारा मूल से अलग):**\n" + warn.slice(0, 30).map(w => "- " + w).join("\n");
+        if (warn.length) text += "\n\n---\n❗ **इन वाक्यों में अंक/तारीख मूल से अलग आए** — उनके ठीक बाद ❗[मूल: …] में अंग्रेज़ी मूल दिया है, वही मानें: " + warn.slice(0, 40).join(" · ");
         text += "\n\n---\n_मशीन अनुवाद (फोन पर, ऑफ़लाइन)। कोर्ट में असली English judgment ही मान्य है।_";
         show(text);
         ls.set(ck, text.slice(0, 400000));

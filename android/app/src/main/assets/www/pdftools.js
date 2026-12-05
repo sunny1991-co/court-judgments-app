@@ -113,7 +113,7 @@ const PdfTools = (() => {
         page.drawImage(jpg, { x: (pw - c.width * s) / 2, y: (ph - c.height * s) / 2, width: c.width * s, height: c.height * s });
       }
       const out = await doc.save();
-      return [await save(`${base(files[0].name)}${files.length > 1 ? "_" + files.length + "photos" : ""}.pdf`, "application/pdf", out), kb(out.length)];
+      return [await save(`${base(files[0].name)}${files.length > 1 ? "_" + files.length + "photos" : ""}.pdf`, "application/pdf", out), kb(out.length), { pdf: out }];
     },
 
     async word2pdf([file], say) {
@@ -122,7 +122,7 @@ const PdfTools = (() => {
       await load("lib/mammoth.browser.min.js");
       const r = await window.mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
       printHtml(base(file.name), r.value);
-      return ["प्रिंट विंडो में “Save as PDF” चुनें", ""];
+      return ["प्रिंट विंडो में “Save as PDF” चुनें", "", { html: r.value, title: base(file.name) }];
     },
 
     async excel2pdf([file], say) {
@@ -134,23 +134,28 @@ const PdfTools = (() => {
         return `<div class="sheet">${wb.SheetNames.length > 1 ? `<h3>${h(n)}</h3>` : ""}${html}</div>`;
       }).join("");
       printHtml(base(file.name), body);
-      return ["प्रिंट विंडो में “Save as PDF” चुनें", ""];
+      return ["प्रिंट विंडो में “Save as PDF” चुनें", "", { html: body, title: base(file.name) }];
     },
 
     async compress([file], say) {
       const { PDFDocument } = await pdflib();
       const src = await openPdf(file);
-      const doc = await PDFDocument.create();
-      for (let n = 1; n <= src.numPages; n++) {
-        say(`पेज ${n}/${src.numPages}…`);
-        const page = await src.getPage(n), vp = page.getViewport({ scale: 1 });
-        const c = await renderPage(page, 1.4);                    // about 100 dpi
-        const jpg = await doc.embedJpg(await canvasBytes(c, 0.6));
-        doc.addPage([vp.width, vp.height]).drawImage(jpg, { x: 0, y: 0, width: vp.width, height: vp.height });
+      // normal first (about 100 dpi, readable); if that is not smaller, once more at lower quality
+      let out = null;
+      for (const [scale, q, label] of [[1.4, 0.6, ""], [1.0, 0.45, " (ज़्यादा दबाव)"]]) {
+        const doc = await PDFDocument.create();
+        for (let n = 1; n <= src.numPages; n++) {
+          say(`पेज ${n}/${src.numPages}${label}…`);
+          const page = await src.getPage(n), vp = page.getViewport({ scale: 1 });
+          const c = await renderPage(page, scale);
+          const jpg = await doc.embedJpg(await canvasBytes(c, q));
+          doc.addPage([vp.width, vp.height]).drawImage(jpg, { x: 0, y: 0, width: vp.width, height: vp.height });
+        }
+        out = await doc.save();
+        if (out.length < file.size * 0.95) break;
       }
-      const out = await doc.save();
-      if (out.length >= file.size) throw new Error(`यह PDF पहले से छोटी है (${kb(file.size)}) — और छोटी नहीं हुई`);
-      return [await save(base(file.name) + "_chhoti.pdf", "application/pdf", out), `${kb(file.size)} → ${kb(out.length)} · टेक्स्ट अब चुना/कॉपी नहीं होगा`];
+      if (out.length >= file.size * 0.95) throw new Error(`यह PDF पहले से छोटी है (${kb(file.size)}) — और छोटी नहीं हुई`);
+      return [await save(base(file.name) + "_chhoti.pdf", "application/pdf", out), `${kb(file.size)} → ${kb(out.length)} · टेक्स्ट अब चुना/कॉपी नहीं होगा`, { pdf: out }];
     },
 
     async pdf2word([file], say) {
@@ -173,7 +178,7 @@ const PdfTools = (() => {
       if (!any) throw new Error("इस PDF में टेक्स्ट नहीं है (स्कैन की हुई है) — Word में नहीं बदल सकती");
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${h(base(file.name))}</title><style>body{font-family:"Times New Roman",serif;font-size:12pt}p{margin:0 0 8pt}</style></head><body>${body}</body></html>`;
       const bytes = new TextEncoder().encode("﻿" + doc);
-      return [await save(base(file.name) + ".doc", "application/msword", bytes), "सिर्फ टेक्स्ट — टेबल/डिज़ाइन Word में ठीक करें"];
+      return [await save(base(file.name) + ".doc", "application/msword", bytes), "सिर्फ टेक्स्ट — टेबल/डिज़ाइन Word में ठीक करें", { html: body, title: base(file.name) }];
     },
 
     async pdf2excel([file], say) {
@@ -211,26 +216,56 @@ const PdfTools = (() => {
       }
       if (!any) throw new Error("इस PDF में टेक्स्ट नहीं है (स्कैन की हुई है) — Excel में नहीं बदल सकती");
       const out = new Uint8Array(window.XLSX.write(wb, { type: "array", bookType: "xlsx" }));
-      return [await save(base(file.name) + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", out), "हर पेज अलग शीट में · कॉलम जाँच लें"];
+      const first = wb.SheetNames.slice(0, 3).map(n => `<h3>${h(n)}</h3>` + window.XLSX.utils.sheet_to_html(wb.Sheets[n], { header: "", footer: "" })).join("");
+      return [await save(base(file.name) + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", out), "हर पेज अलग शीट में · कॉलम जाँच लें", { html: first + (wb.SheetNames.length > 3 ? `<p>… और ${wb.SheetNames.length - 3} शीट</p>` : ""), title: base(file.name) }];
     },
 
     async pdf2jpg([file], say) {
       const src = await openPdf(file);
-      const names = [];
+      const names = [], imgs = [];
       for (let n = 1; n <= src.numPages; n++) {
         say(`पेज ${n}/${src.numPages}…`);
         const c = await renderPage(await src.getPage(n), 2);       // about 144 dpi
-        names.push(await save(`${base(file.name)}_page${n}.jpg`, "image/jpeg", await canvasBytes(c, 0.9)));
+        const jpg = await canvasBytes(c, 0.9);
+        names.push(await save(`${base(file.name)}_page${n}.jpg`, "image/jpeg", jpg));
+        if (imgs.length < 30) imgs.push(jpg);
       }
-      return [names.length === 1 ? names[0] : `${names.length} फोटो — ${names[0].replace(/[^/]+$/, "")}`, ""];
+      return [names.length === 1 ? names[0] : `${names.length} फोटो — ${names[0].replace(/[^/]+$/, "")}`, "", { images: imgs }];
     },
   };
+
+  // the made file is shown right here, below the result (PDF pages, photos, or the text/table)
+  const urls = [];
+  function clearPreview() { urls.splice(0).forEach(u => URL.revokeObjectURL(u)); const b = $("#pt-preview"); if (b) b.innerHTML = ""; }
+  async function preview(box, pv) {
+    if (!pv || !box) return;
+    if (pv.pdf) {
+      const lib = await pdfjs();
+      const doc = await lib.getDocument({ data: pv.pdf.slice(), isEvalSupported: false }).promise;
+      const shown = Math.min(doc.numPages, 30);
+      box.innerHTML = `<p class="hint">👁️ बनी हुई PDF (${doc.numPages} पेज${doc.numPages > shown ? `, पहले ${shown} दिखाए` : ""}):</p>`;
+      const w = Math.max(280, box.clientWidth || 360);
+      for (let n = 1; n <= shown; n++) {
+        if (!box.isConnected) return;
+        const page = await doc.getPage(n), vp1 = page.getViewport({ scale: 1 });
+        const c = await renderPage(page, Math.min(2.5, (w * (window.devicePixelRatio || 1)) / vp1.width));
+        c.className = "pt-page"; c.setAttribute("aria-label", "पेज " + n); box.appendChild(c);
+      }
+    } else if (pv.images) {
+      box.innerHTML = `<p class="hint">👁️ बनी हुई फोटो:</p>`;
+      for (const b of pv.images) { const u = URL.createObjectURL(new Blob([b], { type: "image/jpeg" })); urls.push(u); const i = new Image(); i.src = u; i.className = "pt-page"; i.alt = "पेज"; box.appendChild(i); }
+    } else if (pv.html) {
+      // shown in a sandboxed frame: the file's own content can run nothing
+      box.innerHTML = `<p class="hint">👁️ ${h(pv.title || "")} — पूर्वावलोकन:</p><iframe class="pt-frame" sandbox="" title="पूर्वावलोकन"></iframe>`;
+      box.querySelector("iframe").srcdoc = `<!doctype html><meta charset="utf-8"><style>body{font-family:"Noto Sans Devanagari","Noto Sans",sans-serif;font-size:14px;line-height:1.5;color:#000;background:#fff;margin:10px}table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #999;padding:2px 4px}img{max-width:100%}</style>${pv.html}`;
+    }
+  }
 
   function render() {
     $("#view").innerHTML = `<section class="panel"><h1>📑 PDF टूल्स</h1>
       <p class="hint">सब कुछ फोन पर ही — फाइल किसी सर्वर पर नहीं जाती। बनी फाइल Downloads/Advocate में सेव होती है।</p></section>
       <div class="tiles">${TOOLS.map(t => `<a class="tile" href="#" data-tool="${t.id}"><span>${t.icon}</span><b>${h(t.name)}</b><small>${h(t.sub)}</small></a>`).join("")}</div>
-      <section class="panel" id="pt-out" hidden><b id="pt-title"></b><p id="pt-status" class="hint" role="status"></p></section>
+      <section class="panel" id="pt-out" hidden><b id="pt-title"></b><p id="pt-status" class="hint" role="status"></p><div id="pt-preview"></div></section>
       <input type="file" id="pt-file" hidden>
       <p class="hint center">Word/Excel से PDF: फोन की प्रिंट विंडो खुलेगी — वहाँ “Save as PDF” चुनें। PDF छोटी करने पर पेज फोटो बन जाते हैं।</p>`;
     const input = $("#pt-file");
@@ -249,10 +284,11 @@ const PdfTools = (() => {
       out.hidden = false; $("#pt-title").textContent = `${tool.icon} ${tool.name}`;
       const big = files.find(f => f.size > MAX);
       if (big) { st.textContent = `❌ फाइल बहुत बड़ी है (${kb(big.size)}) — 40 MB तक`; return; }
-      busy = true;
+      busy = true; clearPreview();
       try {
-        const [where, note] = await run[tool.id](files, m => { st.textContent = "⏳ " + m; });
+        const [where, note, pv] = await run[tool.id](files, m => { st.textContent = "⏳ " + m; });
         st.innerHTML = `✅ ${h(where)}${note ? "<br>" + h(note) : ""}`;
+        try { await preview($("#pt-preview"), pv); } catch (e) { $("#pt-preview").textContent = "पूर्वावलोकन नहीं दिखा (फाइल सेव हो गई है)"; }
       } catch (e) {
         st.textContent = "❌ " + (e.message || e);
       } finally { busy = false; out.scrollIntoView({ behavior: "smooth", block: "nearest" }); }

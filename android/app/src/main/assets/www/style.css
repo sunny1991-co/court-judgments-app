@@ -118,3 +118,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 
 .dict-row{padding:6px 0;border-bottom:1px solid var(--line)}
 .state-box{margin:10px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}.state-box select{margin-left:6px;min-height:36px}.mt{font-style:italic}
+
+.pt-page{display:block;width:100%;height:auto;margin:8px 0;background:#fff;border:1px solid var(--line);border-radius:4px}
+.pt-frame{width:100%;height:60vh;border:1px solid var(--line);border-radius:4px;background:#fff}
