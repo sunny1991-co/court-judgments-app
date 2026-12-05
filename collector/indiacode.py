@@ -9,7 +9,8 @@ import html as htmllib
 import re
 from urllib.parse import urljoin
 
-BASE = "https://www.indiacode.nic.in/"
+import os
+BASE = os.environ.get("INDIACODE_BASE", "https://indiacode.gov.in/")  # moved from www.indiacode.nic.in in 2026
 HANDLE = re.compile(r"handle/123456789/(\d+)")
 DATE = re.compile(r"\b(\d{1,2}[-/ ](?:\d{1,2}|[A-Za-z]{3,9})[-/ ]\d{4}|\d{4}-\d{2}-\d{2})\b")
 STATES = {

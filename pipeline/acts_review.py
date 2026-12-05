@@ -19,7 +19,7 @@ STATES = ["central", "up", "mp", "rj", "dl"]
 NAME = {"central": "केंद्र", "up": "उत्तर प्रदेश", "mp": "मध्य प्रदेश", "rj": "राजस्थान", "dl": "दिल्ली"}
 SHRINK = 0.7
 OFFICIAL = re.compile(r"^https://(?:[a-z0-9-]+\.)*(?:gov\.in|nic\.in)(?:/|$)")
-IC = re.compile(r"^https://www\.indiacode\.nic\.in/")
+IC = re.compile(r"^https://(?:www\.indiacode\.nic\.in|indiacode\.gov\.in)/")
 IST = timezone(timedelta(hours=5, minutes=30))
 
 

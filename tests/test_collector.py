@@ -12,7 +12,7 @@ def test_parse_browse_rows():
     assert [r["id"] for r in rows] == ["16570", "15247", "21595"]
     r = rows[0]
     assert r["date"] == "7-Aug-2019" and r["no"] == "28" and "Ground Water" in r["title"]
-    assert r["url"] == "https://www.indiacode.nic.in/handle/123456789/16570"
+    assert r["url"] == "https://indiacode.gov.in/handle/123456789/16570"
     assert rows[1]["no"] == "11 of 1995"
     assert ic.year_of(rows[2]["title"], rows[2]["date"]) == "1896"
 
@@ -26,7 +26,7 @@ def test_discover_and_match():
 
 
 def test_parse_act():
-    a = ic.parse_act((F / "act_page.html").read_text(), "https://www.indiacode.nic.in/handle/123456789/16570")
+    a = ic.parse_act((F / "act_page.html").read_text(), "https://indiacode.gov.in/handle/123456789/16570")
     assert a["pdf_en"].endswith("/bitstream/123456789/16570/1/a2019-28.pdf")
     assert a["pdf_hi"].endswith("a2019-28_hindi.pdf")
     assert any("Amendment" in t for t, _ in a["amend"]) and any("Notification" in t for t, _ in a["amend"])
@@ -60,3 +60,24 @@ def test_acts_run_with_shrink_guard(monkeypatch):
     assert row["pdf_en"].endswith(".pdf") and row["state"] == "central" and row["year"] == "2019"
     assert rep["states"]["mp"]["state"] == "NOT_FOUND"
     assert "acts/report.json" in sent and "acts/checked.json" in sent
+
+
+def test_ssl_legacy_retry(monkeypatch):
+    import ssl, urllib.error
+    calls = []
+
+    class Resp:
+        status = 200
+        headers = {"Content-Type": "text/html"}
+        def geturl(self): return "https://citizen.mppolice.gov.in/"
+        def read(self, n): return b"<html>ok</html>"
+
+    def fake_urlopen(req, timeout, context):
+        legacy = bool(context.options & getattr(ssl, "OP_LEGACY_SERVER_CONNECT", 0x4))
+        calls.append(legacy)
+        if not legacy:
+            raise urllib.error.URLError(ssl.SSLError(1, "[SSL: UNSAFE_LEGACY_RENEGOTIATION_DISABLED] unsafe legacy renegotiation disabled"))
+        return Resp()
+    monkeypatch.setattr(kc.urllib.request, "urlopen", fake_urlopen)
+    r = kc.fetch("https://citizen.mppolice.gov.in/")
+    assert r["status"] == 200 and r["ssl_legacy"] is True and calls == [False, True]

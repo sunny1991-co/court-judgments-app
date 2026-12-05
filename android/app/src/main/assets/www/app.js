@@ -374,13 +374,15 @@ async function showHC() {
 }
 
 // --- Kanoon (acts) and FIR: official links only ---
-const IC = "https://www.indiacode.nic.in/";
+const IC = "https://indiacode.gov.in/";  // India Code moved here from www.indiacode.nic.in (2026)
+// The new India Code site's search paths are not known yet: search its pages through Google, limited to the official site.
+const icSearchUrl = q => "https://www.google.com/search?q=" + encodeURIComponent("site:indiacode.gov.in " + q);
 const ACT_LINKS = [
-  ["🇮🇳 Kendriya adhiniyam (Central Acts)", IC + "handle/123456789/1362/browse?type=shorttitle"],
-  ["Uttar Pradesh ke adhiniyam", IC + "simple-search?query=" + encodeURIComponent("Uttar Pradesh")],
-  ["Madhya Pradesh ke adhiniyam", IC + "simple-search?query=" + encodeURIComponent("Madhya Pradesh")],
-  ["Rajasthan ke adhiniyam", IC + "simple-search?query=" + encodeURIComponent("Rajasthan")],
-  ["Delhi ke adhiniyam", IC + "simple-search?query=" + encodeURIComponent("Delhi")],
+  ["🇮🇳 India Code (Kendra + sabhi rajya)", IC],
+  ["Uttar Pradesh ke adhiniyam", icSearchUrl("Uttar Pradesh Act")],
+  ["Madhya Pradesh ke adhiniyam", icSearchUrl("Madhya Pradesh Act")],
+  ["Rajasthan ke adhiniyam", icSearchUrl("Rajasthan Act")],
+  ["Delhi ke adhiniyam", icSearchUrl("Delhi Act")],
   ["📰 Gazette (Bharat ka Rajpatra) — naye notification", "https://egazette.gov.in/"],
 ];
 const FIR_LINKS = [
@@ -388,7 +390,7 @@ const FIR_LINKS = [
   ["Madhya Pradesh", "https://citizen.mppolice.gov.in/", "Citizen Portal → login → View FIR"],
   ["Rajasthan", "https://police.rajasthan.gov.in/", "CCTNS Citizen Portal → View FIR (ya RajCop Citizen app)"],
   ["Delhi", "https://delhipolice.gov.in/viewfir", "Saal chuno → zila, thana, FIR no. bharo"],
-  ["Sabhi rajya (National portal)", "https://digitalpolicecitizenservices.gov.in/", "Rajya chuno → FIR search"],
+  ["Digital Police Portal (NCRB)", "https://digitalpolice.gov.in/", "Sabhi rajyon ke citizen portal ki suchi — FIR copy apne rajya ke portal par milti hai"],
 ];
 function linkList(list) {
   return list.map(([t, u, n]) => `<a class="btn wide" style="text-align:left;text-decoration:none" href="${esc(u)}">${esc(t)} ↗${n ? `<br><small class="hint">${esc(n)}</small>` : ""}</a>`).join("");
@@ -423,7 +425,7 @@ function showKanoon() {
     const st = $("#kstate").value;
     const q = [$("#kq").value.trim(), st && st !== "central" ? STATE_NAME[st] : ""].filter(Boolean).join(" ");
     if (!q) { $("#kq").focus(); return; }
-    location.href = IC + "simple-search?query=" + encodeURIComponent(q);
+    location.href = icSearchUrl(q);
   };
   $("#kgo").onclick = icSearch;
   const box = $("#kresults");
