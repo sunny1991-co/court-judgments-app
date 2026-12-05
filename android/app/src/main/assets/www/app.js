@@ -616,7 +616,6 @@ function showSettings() {
 }
 function showHome() {
   $("#view").innerHTML = $("#tpl-home").innerHTML;
-  $("#home-search").onsubmit = e => {e.preventDefault();searchRoute($("#home-q").value,"auto");};
   showRecent("#home-recent");
   document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", e => {
     if (t.dataset.soon) { e.preventDefault(); openSoon(t.dataset.soon); }

@@ -22,10 +22,8 @@
 <main id="view"></main>
 
 <template id="tpl-home">
-  <section class="panel home-intro"><h1>आपकी कानूनी सहायता</h1><p>नीचे अपनी जरूरत की सेवा चुनें।</p><form id="home-search"><label for="home-q">धारा, कानून या फैसला</label><input id="home-q" class="search" type="search" placeholder="जैसे BNS 103, IPC 420, जमानत" required><button class="btn primary wide" type="submit">🔍 खोजें</button></form><a class="btn primary wide fir-action" href="#fir">FIR खोजें और डाउनलोड करें →</a></section>
-  <section id="home-recent" class="panel" hidden></section>
+  <a class="home-fir tile" href="#fir"><span aria-hidden="true">📄</span><div><b>FIR डाउनलोड</b><small>दिल्ली · मध्य प्रदेश · उत्तर प्रदेश · राजस्थान</small></div><span class="home-fir-arrow" aria-hidden="true">›</span></a>
   <div class="tiles">
-    <a class="tile" href="#fir"><span>📄</span><b>FIR डाउनलोड</b><small>दिल्ली · MP · UP · राजस्थान</small></a>
     <a class="tile" href="#sc"><span>🏛️</span><b>न्यायालय के फैसले</b><small>Supreme Court · High Court</small></a>
     <a class="tile" href="#dhara"><span>⚖️</span><b>धारा सर्च</b><small>BNS · BNSS · BSA</small></a>
     <a class="tile" href="#dhara" data-ipc="1"><span>⇄</span><b>IPC ↔ BNS</b><small>CrPC ↔ BNSS · IEA ↔ BSA</small></a>
@@ -35,6 +33,7 @@
     <a class="tile" href="#draft"><span>✍️</span><b>AI ड्राफ्ट बनाएं</b><small>Bail · Notice · Complaint…</small></a>
   </div>
   <div class="tiles"><a class="tile" href="#saved"><span>⭐</span><b>सेव किए फैसले</b><small>फोन में सेव सूची</small></a><a class="tile" href="#settings"><span>⚙️</span><b>सेटिंग</b><small>थीम · अक्षर · पसंदीदा राज्य</small></a></div>
+  <section id="home-recent" class="panel" hidden></section>
   <p class="hint center">For Legal Information &amp; Practice Only · Ye sarkari app nahi hai · Zaroori kaam se pehle official source se milaan karein.</p>
 </template>
 
