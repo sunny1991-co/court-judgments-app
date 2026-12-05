@@ -453,7 +453,7 @@ function showKanoon() {
   getJSON("acts_changes.json").then(d => {
     const ch = (d.changes || []).slice(0, 25);
     if (!ch.length) return;
-    const lab = { new: "🆕 Naya", amend: "✏️ Sanshodhan", changed: "🔄 Badla", removed: "❌ Hata" };
+    const lab = { new: "🆕 नया", amend: "✏️ Sanshodhan", changed: "🔄 Badla", removed: "❌ Hata" };
     const sec = $("#kchanges"); sec.hidden = false;
     sec.innerHTML = "<b>🆕 Naye badlaav</b>" + ch.map(c => `<div class="hint">${lab[c.type] || ""} · ${esc(STATE_NAME[c.state] || "")} · ${esc(c.seen)}<br><a href="${esc(c.url)}">${esc(c.title)} ↗</a></div>`).join("");
   }).catch(() => {});
@@ -492,23 +492,56 @@ async function loadLaw(law) {
   Object.assign(d,SectionSearch.index(d));
   lawData[law] = d; return d;
 }
-const COG = { yes: ["🔴 संज्ञेय (Cognizable)"], non: ["🟢 असंज्ञेय (Non-cognizable)"], depends: ["⚪ Mool apradh ke anusaar"] };
-const BAIL = { yes: ["🟢 जमानतीय (Bailable)"], non: ["🔴 अजमानतीय (Non-bailable)"], depends: ["⚪ Mool apradh ke anusaar"] };
-function sectionCard(law, s, why) {
-  const sch = s.schedule || [];
+const LAW_HI={
+"BNS:103":["हत्या का दंड","(1) हत्या करने पर मृत्यु दंड या आजीवन कारावास और जुर्माना। (2) पाँच या अधिक व्यक्तियों का समूह मिलकर नस्ल, जाति, समुदाय, लिंग, जन्मस्थान, भाषा, व्यक्तिगत विश्वास या इसी तरह के आधार पर हत्या करे तो प्रत्येक सदस्य को मृत्यु दंड या आजीवन कारावास और जुर्माना।"],
+"BNS:115":["स्वेच्छा से चोट पहुँचाना","जानबूझकर या चोट लगने की संभावना जानते हुए चोट पहुँचाना। उपधारा (2) में धारा 122(1) के अपवाद के अधीन अधिकतम एक वर्ष का कारावास या दस हजार रुपये तक जुर्माना या दोनों।"],
+"BNS:318":["छल / धोखाधड़ी","धोखे से बेईमानी या कपटपूर्वक संपत्ति देने या रखने की सहमति दिलाना, या ऐसा कार्य या चूक कराना जिससे हानि हो या होने की संभावना हो। दंड उपधारा के अनुसार अलग है।"],
+"BNS:351":["आपराधिक धमकी","व्यक्ति, प्रतिष्ठा या संपत्ति आदि को क्षति की धमकी देकर भय पैदा करना या किसी कार्य या चूक के लिए विवश करना। दंड उपधारा के अनुसार अलग है।"],
+"BNS:352":["शांति भंग कराने के आशय से अपमान","जानबूझकर ऐसा अपमान करना जिससे लोक शांति भंग या अन्य अपराध होने की संभावना हो और ऐसा आशय या ज्ञान हो। अधिकतम दो वर्ष का कारावास या जुर्माना या दोनों।"],
+"BNS:85":["पति या उसके रिश्तेदार द्वारा क्रूरता","महिला के पति या उसके रिश्तेदार द्वारा क्रूरता करने पर अधिकतम तीन वर्ष का कारावास और जुर्माना। क्रूरता की परिभाषा के लिए धारा 86 देखें।"]
+};
+function exactSchedule(s,no){const all=(s.schedule||[]).filter(e=>!e.heading);return String(no).includes("(")?all.filter(e=>SectionSearch.key(e.section)===SectionSearch.key(no)):all;}
+function hiCourt(t){return ({"Court of Session.":"सत्र न्यायालय","Magistrate of the first class.":"प्रथम श्रेणी मजिस्ट्रेट","Any Magistrate.":"कोई भी मजिस्ट्रेट","High Court.":"उच्च न्यायालय"})[t]||"हिंदी विवरण उपलब्ध नहीं";}
+function hiPunishment(t){
+  if(/^Death or (?:with )?imprisonment for life and fine\.?$/i.test(t))return "मृत्यु दंड या आजीवन कारावास और जुर्माना";
+  if(/^Imprisonment for \d+ years? and fine\.?$/i.test(t))return t.match(/\d+/)[0]+" वर्ष का कारावास और जुर्माना (सटीक सीमा मूल धारा में देखें)";
+  if(/^Imprisonment for \d+ years?, or fine, or both\.?$/i.test(t))return t.match(/\d+/)[0]+" वर्ष का कारावास या जुर्माना या दोनों (सटीक सीमा मूल धारा में देखें)";
+  if(t==="Imprisonment for 1 year or fine of 10,000 rupees, or both.")return "अधिकतम एक वर्ष का कारावास या 10,000 रुपये तक जुर्माना या दोनों";
+  return "सटीक हिंदी दंड विवरण के लिए मूल अनुसूची या हिंदी AI व्याख्या देखें।";
+}
+async function legalHindi(button,source,combined=false){
+  const target=button.nextElementSibling;
+  if(!AI.hasKey()){AI.keyScreen(()=>{AI.close();if(button.isConnected)legalHindi(button,source,combined);});return;}
+  if(!confirm("केवल सार्वजनिक कानूनी पाठ हिंदी व्याख्या के लिए Gemini को भेजें? निजी केस जानकारी नहीं भेजी जाएगी।"))return;
+  button.disabled=true;target.textContent="हिंदी व्याख्या तैयार हो रही है…";
+  try{const t=await AI.generate([{text:JSON.stringify(source)}],combined?
+    "केवल दिए गए सार्वजनिक वैधानिक पाठ और अनुसूची से सभी चुनी धाराओं का संयुक्त विश्लेषण सरल देवनागरी हिंदी में लिखें। हर कानून/उपधारा अलग पहचानें; अपराध के तत्व, सजा, संज्ञेयता, जमानत, न्यायालय, विशेष कानून की प्रक्रिया, आपसी संबंध और जांच योग्य बिंदु लिखें। अनुपलब्ध डेटा स्पष्ट लिखें। पुरानी धारा का मिलान मूल पुराना पाठ नहीं है। कोई काल्पनिक तथ्य, फैसला, निश्चित गिरफ्तारी, कुल सजा या जमानत का परिणाम न बताएं।":
+    "केवल दिए सार्वजनिक वैधानिक पाठ और अनुसूची की सरल देवनागरी हिंदी व्याख्या करें। धारा/उपधारा, आवश्यक तत्व, सजा, जमानत, संज्ञेयता और न्यायालय जहां स्रोत में उपलब्ध हों बताएं। संख्याएं व अपवाद सुरक्षित रखें। अनुपलब्ध जानकारी स्पष्ट लिखें। कोई तथ्य, फैसला या नियम न गढ़ें।");
+    if(target.isConnected){target.textContent="AI हिंदी व्याख्या — आधिकारिक अनुवाद नहीं; मूल स्रोत से मिलान करें।\n\n"+t;target.style.whiteSpace="pre-wrap";}
+  }catch(e){if(target.isConnected)target.textContent="हिंदी AI व्याख्या उपलब्ध नहीं हो सकी। इंटरनेट, AI कुंजी या सीमा जाँचें। मूल पाठ सुरक्षित है।";}
+  finally{if(button.isConnected)button.disabled=false;}
+}
+function attachHindi(out){out.querySelectorAll("[data-law-hindi]").forEach(b=>b.onclick=()=>{try{legalHindi(b,JSON.parse(b.dataset.lawHindi),b.hasAttribute("data-combined"));}catch(_){b.nextElementSibling.textContent="स्रोत उपलब्ध नहीं।";}});}
+const COG = { yes: ["🔴 संज्ञेय (Cognizable)"], non: ["🟢 असंज्ञेय (Non-cognizable)"], depends: ["⚪ मूल अपराध के अनुसार"] };
+const BAIL = { yes: ["🟢 जमानतीय (Bailable)"], non: ["🔴 अजमानतीय (Non-bailable)"], depends: ["⚪ मूल अपराध के अनुसार"] };
+function sectionCard(law, s, why, requested=s.no) {
+  const local=LAW_HI[law+":"+s.no];
+  const sch=exactSchedule(s,requested);
   const rows = sch.map(e => e.heading ? `<div class="hint"><b>${esc(e.offence)}</b></div>` :
-    `<div class="sch"><div><b>${esc(e.section)}</b> · ${esc(e.offence)}</div>
-      <div>⚖️ <b>Saza:</b> ${esc(e.punishment)}</div>
-      <div class="chips"><span class="chip">${esc((COG[e.cog] || ["?"])[0])}</span><span class="chip">${esc((BAIL[e.bail] || ["?"])[0])}</span><span class="chip">🏛️ ${esc(e.court)}</span></div></div>`).join("");
+    `<div class="sch"><div><b>${esc(e.section)}</b></div>
+      <div>⚖️ <b>सजा:</b> ${esc(hiPunishment(e.punishment))}</div>
+      <div class="chips"><span class="chip">${esc((COG[e.cog] || ["?"])[0])}</span><span class="chip">${esc((BAIL[e.bail] || ["?"])[0])}</span><span class="chip">🏛️ ${esc(hiCourt(e.court))}</span></div></div>`).join("");
   const oldL = LAWS[law].old;
-  const old = (s.old || []).length ? `<div class="hint">⇄ Purani ${oldL} dhara: <b>${s.old.map(esc).join(", ")}</b></div>` : `<div class="hint">⇄ ${oldL} का मिलान उपलब्ध तालिका में नहीं मिला</div>`;
+  const old = (s.old || []).length ? `<div class="hint">⇄ पुरानी ${oldL} धारा: <b>${s.old.map(esc).join(", ")}</b></div>` : `<div class="hint">⇄ ${oldL} का मिलान उपलब्ध तालिका में नहीं मिला</div>`;
   const none = law === "BNS" ? '<div class="hint">इस धारा का दंड / वर्गीकरण उपलब्ध तालिका में नहीं मिला। मूल कानून देखें।</div>' : "";
-  return `<article class="card"><div class="hint">${esc(s.chapter)} ${esc(s.chapter_title || "")}${s.change === "new" ? " · 🆕 Naya" : s.change === "changed" ? " · ✏️ Badla" : ""}${why ? " · " + esc(why) : ""}</div>
-    <b style="font-size:16px">${law} dhara ${esc(s.no)} — ${esc(s.title || ((sch[0] || {}).offence) || "")}</b>
+  return `<article class="card"><div class="hint">${esc(s.chapter)} ${esc(s.chapter_title || "")}${s.change === "new" ? " · 🆕 नया" : s.change === "changed" ? " · ✏️ संशोधित" : ""}${why ? " · " + esc(why) : ""}</div>
+    <b style="font-size:16px">${law} धारा ${esc(requested)} — ${esc(local?local[0]:"कानूनी प्रावधान")}</b>
+    ${local?`<p><b>सरल हिंदी विश्लेषण:</b> ${esc(local[1])}</p>`:`<p class="hint">इस धारा का स्थानीय हिंदी सारांश अभी उपलब्ध नहीं। नीचे हिंदी AI व्याख्या चुनें।</p>`}
     ${rows || none}
+    <button class="btn wide" data-law-hindi="${esc(JSON.stringify({law,requested,why,text:s.text,schedule:sch}))}">विस्तृत हिंदी व्याख्या</button><div class="hint" aria-live="polite"></div>
     ${old}
     <div class="section-actions"><button class="btn" data-section-action="judgment" data-law-id="${esc(law)}" data-no="${esc(s.no)}" data-title="${esc(s.title || "")}">संबंधित फैसले खोजें</button><button class="btn" data-section-action="draft" data-law-id="${esc(law)}" data-no="${esc(s.no)}">ड्राफ्ट बनाएं</button><a class="btn fir-action" href="https://indiacode.gov.in/">आधिकारिक कानून ↗</a></div>
-    <details open><summary class="hint">📜 मूल धारा (अंग्रेजी, संकलित पाठ)</summary><div class="lawtext">${esc(s.text).replace(/\n/g, "<br>")}</div></details>
+    <details><summary class="hint">📜 मूल धारा और अनुसूची (अंग्रेजी)</summary><div class="lawtext">${esc(s.title)}<br>${esc(s.text).replace(/\n/g, "<br>")}</div>${sch.map(e=>`<p>${esc(e.section)} — ${esc(e.offence)} · ${esc(e.punishment)} · ${esc(e.court)}</p>`).join("")}</details>
   </article>`;
 }
 const HG = { hatya: "murder", qatl: "murder", katl: "murder", chori: "theft", dhokha: "cheating", dhokhadhadi: "cheating", balatkar: "rape",
@@ -521,6 +554,7 @@ const HG = { hatya: "murder", qatl: "murder", katl: "murder", chori: "theft", dh
 async function showCaseAnalysis() {
   $("#view").innerHTML=$("#tpl-case-analysis").innerHTML;
   const input=$("#case-input"),out=$("#case-results"),stat=$("#case-status"),sel=$("#special-act"),num=$("#special-no"),go=$("#case-go");
+  const handed=sessionStorage.getItem("caseQuery"),defaultLaw=sessionStorage.getItem("caseDefault");sessionStorage.removeItem("caseQuery");sessionStorage.removeItem("caseDefault");if(handed)input.value=handed;if(defaultLaw)$("#case-law").value=defaultLaw;
   let data;
   try {const res=await fetch("special-laws.json");if(!res.ok)throw Error();data=await res.json();}catch(_){stat.textContent="विशेष कानून का डेटा नहीं खुला। मुख्य धारा खोज उपलब्ध है।";data={acts:{}};}
   if(!out.isConnected)return;
@@ -536,23 +570,24 @@ async function showCaseAnalysis() {
   const runSpecial=()=>{token++;go.disabled=false;const n=num.value.trim().replace(/[०-९]/g,d=>String("०१२३४५६७८९".indexOf(d)));if(!/^\d{1,3}[A-Z]{0,2}(?:\([A-Z0-9]+\))*$/i.test(n)){stat.textContent="सही धारा नंबर लिखें।";return;}stat.textContent="विशेष कानून";out.innerHTML=specialCard(sel.value,n);out.scrollIntoView({block:"start"});};
   sel.onchange=()=>{num.value="";examples();};$("#special-go").onclick=runSpecial;examples();
   go.onclick=async()=>{
-    const rows=CaseAnalysis.split(input.value,$("#case-law").value);
+    const rows=CaseAnalysis.unique(CaseAnalysis.split(input.value,$("#case-law").value));
     if(!rows.length||rows.length>40){stat.textContent="एक बार में 1 से 40 धाराएँ लिखें।";return;}
     const id=++token;go.disabled=true;stat.textContent="विश्लेषण हो रहा है…";out.innerHTML="";
-    let parts=[],found=0;
+    let parts=[],found=0, sources=[], flags=[];
     try{for(const item of rows){
       if(!out.isConnected||id!==token)return;
       if(item.error){parts.push(`<article class="card"><b>${esc(item.raw)}</b><p>${esc(item.error)}</p></article>`);continue;}
       const p=CaseAnalysis.primary[item.law];
-      if(!p){if(CaseAnalysis.findSpecial(data,item.law,item.no)?.row)found++;parts.push(specialCard(item.law,item.no));continue;}
+      if(!p){const hit=CaseAnalysis.findSpecial(data,item.law,item.no);if(hit?.row){found++;sources.push({law:item.law,no:item.no,parent:hit.parent,summary:hit.row,rule:hit.act.rule,source:hit.act.source});}flags.push({label:item.law+" "+item.no,note:"विशेष कानून की शर्तें अलग से जाँचें"});parts.push(specialCard(item.law,item.no));continue;}
       try{const d=await loadLaw(p[0]), parsed=SectionSearch.parse(item.no,p[0],p[1]),hits=SectionSearch.numeric(d,parsed);
       if(!hits.length){parts.push(`<article class="card"><b>${esc(item.law)} ${esc(item.no)}</b><p>उपलब्ध डेटा में रिकॉर्ड/मिलान नहीं मिला।</p><a href="https://indiacode.gov.in/">आधिकारिक स्रोत ↗</a></article>`);continue;}
-      found++;parts.push(`<div class="case-section"><h3>${esc(item.law)} ${esc(item.no)}</h3>${parsed.number!==parsed.base?'<p class="hint">मूल धारा दिखाई जा रही है; उपधारा का अलग सत्यापन जरूरी।</p>':""}${hits.map(h=>sectionCard(p[0],h.section,p[1]==="old"?item.law+" "+item.no+" → "+p[0]+" "+h.refs.join(", ")+" (तालिका)":"")).join("")}</div>`);
+      found++;for(const h of hits){const sch=exactSchedule(h.section,p[1]==="old"?h.section.no:item.no);sources.push({law:item.law,no:item.no,mapped:p[1]==="old",newLaw:p[0],newNo:h.section.no,text:h.section.text,schedule:sch});flags.push({label:item.law+" "+item.no,note:p[1]==="old"?"केवल पुरानी-नई धारा का मिलान":sch.length?Array.from(new Set(sch.map(e=>(COG[e.cog]||["अज्ञात"])[0]+" · "+(BAIL[e.bail]||["अज्ञात"])[0]))).join(" / "):"वर्गीकरण की पुष्टि जरूरी"});}parts.push(`<div class="case-section"><h3>${esc(item.law)} ${esc(item.no)}</h3>${parsed.number!==parsed.base?'<p class="hint">मूल धारा दिखाई जा रही है; उपधारा का अलग सत्यापन जरूरी।</p>':""}${hits.map(h=>sectionCard(p[0],h.section,p[1]==="old"?item.law+" "+item.no+" → "+p[0]+" "+h.refs.join(", ")+" (तालिका)":"",p[1]==="old"?h.section.no:item.no)).join("")}</div>`);
       }catch(_){parts.push(`<article class="card">${esc(item.raw)} — स्थानीय डेटा नहीं खुला।</article>`);}
     }
-    if(!out.isConnected||id!==token)return;out.innerHTML=parts.join("");stat.textContent=found+" / "+rows.length+" प्रविष्टियों का स्थानीय रिकॉर्ड या मिलान मिला।";
+    if(!out.isConnected||id!==token)return;out.innerHTML=`<article class="card"><h3>सभी धाराओं की संयुक्त रिपोर्ट</h3><p>कुल ${rows.length} · उपलब्ध ${found} · अनुपलब्ध ${rows.length-found}</p><p>कानून: ${esc([...new Set(rows.filter(x=>!x.error).map(x=>x.law))].join(", "))}</p>${flags.map(f=>`<p><b>${esc(f.label)}</b> — ${esc(f.note)}</p>`).join("")}<p class="hint">सजाएँ जोड़कर कुल सजा तय नहीं की जा सकती। विशेष कानून, आरोप, उपधारा, तारीख और न्यायालय के आदेश से संयुक्त जमानत/गिरफ्तारी की स्थिति की पुष्टि करें।</p>${sources.length?`<button class="btn wide" data-combined data-law-hindi="${esc(JSON.stringify(sources))}">सभी धाराओं का संयुक्त हिंदी AI विश्लेषण</button><div class="hint" aria-live="polite"></div>`:""}</article>`+parts.join("");attachHindi(out);stat.textContent=found+" / "+rows.length+" प्रविष्टियों का स्थानीय रिकॉर्ड या मिलान मिला।";
     }finally{if(out.isConnected&&id===token)go.disabled=false;}
   };
+  if(handed)go.click();
   out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,sectionAction}=b.dataset;if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
 }
 function showDhara() {
@@ -567,6 +602,7 @@ function showDhara() {
   const run=async()=>{
     const raw=input.value.trim(),request=++seq;
     if(!raw){input.focus();return;}
+    const multi=CaseAnalysis.split(raw,sel.value);if(multi.length>1||multi.some(x=>!x.error&&!CaseAnalysis.primary[x.law])){handoff("case-analysis",{caseQuery:raw,caseDefault:sel.value});return;}
     const p=SectionSearch.parse(raw,newIds[sel.value]||sel.value,newIds[sel.value]?"old":"new");
     if(p.explicit){sel.value=p.mode==="old"?oldIds[p.law]:p.law;examples();}
     out.innerHTML="";stat.textContent="धारा खोज रहे हैं…";btn.disabled=true;
@@ -580,7 +616,7 @@ function showDhara() {
         if(!hits.length){stat.textContent=label+" "+p.number+" का "+(p.mode==="old"?"मिलान उपलब्ध तालिका में":"रिकॉर्ड उपलब्ध डेटा में")+" नहीं मिला। आधिकारिक कानून से जाँच करें।";return;}
         stat.textContent=label+" "+p.number+" — "+hits.length+" परिणाम";
         const note=p.number!==p.base?'<p class="hint">उपधारा खोजी गई है; नीचे पूरी मूल धारा या उसके आधार पर उपलब्ध पुराना-नया मिलान है। उपधारा का अलग सटीक मिलान सुनिश्चित नहीं है।</p>':"";
-        out.innerHTML=note+hits.map(h=>sectionCard(p.law,h.section,p.mode==="old"?label+" "+p.number+" → "+p.law+" "+h.refs.join(", ")+" (तालिका के अनुसार)":"")).join("");
+        out.innerHTML=note+hits.map(h=>sectionCard(p.law,h.section,p.mode==="old"?label+" "+p.number+" → "+p.law+" "+h.refs.join(", ")+" (तालिका के अनुसार)":"",p.mode==="old"?h.section.no:p.number)).join("");attachHindi(out);
         if(hits.length===1)rememberSection(p.law,String(hits[0].section.no));return;
       }
       if(p.mode==="old"){stat.textContent="पुरानी धारा के मिलान के लिए नंबर लिखें। विषय से सर्च करने के लिए नया कानून चुनें।";return;}
@@ -589,7 +625,7 @@ function showDhara() {
       const head=s=>({text:norm([s.title,(s.schedule||[]).map(e=>e.offence).join(" ")].join(" "))});
       const hits=d.sections.filter(s=>ok({text:s.text_n})).map(s=>[s,(ok(head(s))?2:0)+((s.schedule||[]).length?1:0)]).sort((a,b)=>b[1]-a[1]).slice(0,40);
       stat.textContent=hits.length?hits.length+" परिणाम (अधिकतम 40)":"कोई परिणाम नहीं। धारा नंबर या दूसरा शब्द लिखें।";
-      out.innerHTML=hits.map(([s])=>sectionCard(p.law,s,"")).join("");
+      out.innerHTML=hits.map(([s])=>sectionCard(p.law,s,"")).join("");attachHindi(out);
     }catch(e){if(out.isConnected&&request===seq)stat.textContent="कानून का स्थानीय डेटा नहीं खुला। ऐप अपडेट करें या आधिकारिक कानून खोलें।";}
     finally{if(out.isConnected&&request===seq)btn.disabled=false;}
   };
@@ -618,6 +654,7 @@ function handoff(tab, values) {
 function searchRoute(q,kind){
   q=q.trim();if(!q)return;
   const p=SectionSearch.parse(q,"BNS","new");
+  if((kind==="auto"||kind==="dhara")&&CaseAnalysis.split(q,"BNS").some(x=>!x.error)&&(CaseAnalysis.split(q,"BNS").length>1||CaseAnalysis.split(q,"BNS").some(x=>!x.error&&!CaseAnalysis.primary[x.law]))){handoff("case-analysis",{caseQuery:q,caseDefault:"BNS"});return;}
   if(kind==="auto")kind=p.number||p.explicit?"dhara":/\b(act|adhiniyam)\b|अधिनियम|कानून/i.test(q)?"kanoon":"sc";
   if(kind==="judgment-section"){openJudgmentSection(q,"");return;}
   if(kind==="dhara")handoff("dhara",{dLaw:p.law,dMode:p.mode,dQuery:q});
