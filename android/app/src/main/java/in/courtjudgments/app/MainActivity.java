@@ -54,6 +54,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private WebView printView;
     private android.print.PrintJob activePrint;
+    private android.webkit.ValueCallback<Uri[]> fileCb;
+    private static final int PICK_FILE = 41;
     private final Map<String, com.google.mlkit.nl.translate.Translator> translators = new HashMap<>();
 
     static boolean allowed(String url) {
@@ -75,7 +77,28 @@ public class MainActivity extends Activity {
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            // <input type="file"> for the PDF tools: the phone's own file picker (no storage permission needed)
+            @Override
+            public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE);
+                String[] types = params.getAcceptTypes();
+                java.util.List<String> mimes = new java.util.ArrayList<>();
+                if (types != null) for (String t : types) if (t != null && t.contains("/")) mimes.add(t);
+                i.setType(mimes.size() == 1 ? mimes.get(0) : "*/*");
+                if (mimes.size() > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
+                if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                try {
+                    startActivityForResult(Intent.createChooser(i, "File chunein"), PICK_FILE);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
@@ -158,6 +181,26 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Is link ko kholne wala app nahi mila", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == PICK_FILE && fileCb != null) {
+            Uri[] out = null;
+            if (res == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    out = new Uri[n];
+                    for (int k = 0; k < n; k++) out[k] = data.getClipData().getItemAt(k).getUri();
+                } else if (data.getData() != null) {
+                    out = new Uri[]{data.getData()};
+                }
+            }
+            fileCb.onReceiveValue(out);
+            fileCb = null;
+            return;
+        }
+        super.onActivityResult(req, res, data);
     }
 
     @Override
@@ -296,6 +339,60 @@ public class MainActivity extends Activity {
                 try { o.put("ok", ok); } catch (Exception ignored) { }
                 cb(id, o);
             }).start();
+        }
+
+        /** Save a binary file made on the phone (PDF tools) to Downloads/Advocate; data is base64, max 60 MB. */
+        @JavascriptInterface
+        public void saveB64(String id, String name, String mime, String b64) {
+            new Thread(() -> {
+                boolean ok = false;
+                String err = "";
+                try {
+                    if (b64 == null || b64.length() > 80_000_000) throw new IllegalArgumentException("file bahut badi");
+                    String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+                    String type = (mime == null || mime.isEmpty()) ? "application/octet-stream" : mime;
+                    byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        android.content.ContentValues cv = new android.content.ContentValues();
+                        cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                        cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, type);
+                        cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Advocate");
+                        Uri u = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                        if (u != null) try (OutputStream os = getContentResolver().openOutputStream(u)) { os.write(bytes); ok = true; }
+                    } else {
+                        File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Advocate");
+                        if (dir.exists() || dir.mkdirs()) try (OutputStream os = new FileOutputStream(new File(dir, safe))) { os.write(bytes); ok = true; }
+                    }
+                } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+                JSONObject o = new JSONObject();
+                try { o.put("ok", ok); o.put("error", err); } catch (Exception ignored) { }
+                cb(id, o);
+            }).start();
+        }
+
+        /** Print HTML made on the phone from the user's own Word / Excel file (Save as PDF in the print dialog).
+         *  Scripts off and network blocked in the print view; images only as data: URIs. */
+        @JavascriptInterface
+        public void printHtml(String title, String html) {
+            if (html == null || html.length() > 30_000_000) return;
+            runOnUiThread(() -> {
+                try {
+                    if (activePrint != null && !activePrint.isCompleted() && !activePrint.isCancelled() && !activePrint.isFailed()) { Toast.makeText(MainActivity.this, "Pehle print poora karein", Toast.LENGTH_SHORT).show(); return; }
+                    if (printView != null) printView.destroy();
+                    final WebView pv = new WebView(MainActivity.this); printView = pv;
+                    pv.getSettings().setJavaScriptEnabled(false); pv.getSettings().setBlockNetworkLoads(true); pv.getSettings().setAllowFileAccess(false); pv.getSettings().setAllowContentAccess(false);
+                    final String safeTitle = title == null ? "Advocate PDF" : title.replaceAll("[^A-Za-z0-9._ -]", "_");
+                    pv.setWebViewClient(new WebViewClient() {
+                        boolean started = false;
+                        @Override public void onPageFinished(WebView v, String url) {
+                            if (started || printView != pv) return; started = true;
+                            android.print.PrintManager pm = (android.print.PrintManager) getSystemService(Context.PRINT_SERVICE);
+                            if (pm != null) activePrint = pm.print(safeTitle, pv.createPrintDocumentAdapter(safeTitle), new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build());
+                        }
+                    });
+                    pv.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+                } catch (Exception e) { Toast.makeText(MainActivity.this, "Print nahi khula", Toast.LENGTH_SHORT).show(); }
+            });
         }
 
         @JavascriptInterface
