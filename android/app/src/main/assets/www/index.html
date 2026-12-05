@@ -23,15 +23,15 @@
 
 <template id="tpl-home">
   <a class="home-fir tile" href="#fir"><span aria-hidden="true">📄</span><div><b>FIR डाउनलोड</b></div><span class="home-fir-arrow" aria-hidden="true">›</span></a>
-  <a class="tile case-analysis-tile" href="#case-analysis"><span aria-hidden="true">⚖️</span><div><b>धाराओं का सार</b></div></a>
+  <a class="tile case-analysis-tile" href="#case-analysis"><span aria-hidden="true">⚖️</span><div><b>कई धाराओं का विश्लेषण</b></div></a>
   <div class="tiles">
-    <a class="tile" href="#sc"><span>🏛️</span><b>न्यायालय के फैसले</b></a>
+    <a class="tile" href="#sc"><span>🏛️</span><b>कोर्ट के फैसले</b></a>
     <a class="tile" href="#dhara"><span>⚖️</span><b>धारा खोजें</b></a>
     <a class="tile" href="#dhara" data-ipc="1"><span>⇄</span><b>IPC ↔ BNS</b></a>
-    <a class="tile" href="#kanoon"><span>📚</span><b>कानून की लाइब्रेरी</b></a>
+    <a class="tile" href="#kanoon"><span>📚</span><b>कानून की किताबें</b></a>
     <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>राज्य के कानून</b></a>
     <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>कानूनी अपडेट</b></a>
-    <a class="tile" href="#draft"><span>✍️</span><b>ड्राफ्ट</b></a>
+    <a class="tile" href="#draft"><span>✍️</span><b>सेव ड्राफ्ट</b></a>
     <a class="tile" href="#anuvad"><span>⇄</span><b>अनुवाद</b></a>
     <a class="tile" href="#pdf"><span>📑</span><b>PDF टूल्स</b></a>
   </div>
@@ -40,14 +40,14 @@
 </template>
 
 <template id="tpl-judgment-section">
-  <section class="panel"><h1>धारा से न्यायालय के फैसले खोजें</h1>
+  <section class="panel"><h1>धारा से कोर्ट पोर्टल पर खोजें</h1>
     
     <label for="js-law">कानून</label><select id="js-law"><option value="IPC">IPC — भारतीय दंड संहिता</option><option value="BNS">BNS — भारतीय न्याय संहिता</option><option value="CRPC">CrPC — दंड प्रक्रिया संहिता</option><option value="BNSS">BNSS — भारतीय नागरिक सुरक्षा संहिता</option><option value="IEA">IEA — Indian Evidence Act</option><option value="BSA">BSA — भारतीय साक्ष्य अधिनियम</option><option value="NI">Negotiable Instruments Act</option><option value="NDPS">NDPS Act</option><option value="OTHER">अन्य कानून</option></select>
     <label for="js-other" id="js-other-label" hidden>कानून का अंग्रेजी नाम</label><input id="js-other" class="search" hidden placeholder="जैसे Code of Civil Procedure">
     <label for="js-no">धारा / उपधारा</label><input id="js-no" class="search" placeholder="जैसे 302, 498A, 318(4)" autocomplete="off">
     <label for="js-query">सरकारी पोर्टल में डालने के लिए खोज शब्द</label><input id="js-query" class="search" readonly>
     <button id="js-copy" class="btn wide">📋 खोज शब्द कॉपी करें</button><p id="js-status" class="hint" role="status"></p>
-    <p class="hint">कॉपी → कोर्ट चुनें → Keyword में Paste → CAPTCHA → Search</p>
+    <p class="hint">खोज शब्द कॉपी करें → कोर्ट पोर्टल खोलें → Keyword में पेस्ट करके खोजें। CAPTCHA आवश्यक हो सकता है।</p>
     <a class="btn primary wide fir-action" href="https://scr.sci.gov.in/scrsearch/">Supreme Court — e-SCR ↗</a>
     <a class="btn primary wide fir-action" href="https://judgments.ecourts.gov.in/pdfsearch/index.php">High Court — Judgment Search ↗</a>
     
@@ -58,7 +58,7 @@
 <template id="tpl-search">
   <section class="panel"><h1>कानूनी सर्च</h1><form id="legal-search">
   <label for="legal-q">क्या खोजना है?</label><input class="search" type="search" id="legal-q" placeholder="धारा, कानून, फैसला" required>
-  <label for="legal-kind">कहाँ खोजें?</label><select id="legal-kind"><option value="auto">अपने आप पहचानें</option><option value="dhara">धारा / पुरानी-नई धारा</option><option value="kanoon">कानून / अधिनियम</option><option value="judgment-section">धारा से न्यायालय के फैसले</option><option value="sc">Supreme Court फैसले</option><option value="hc">High Court फैसले</option></select>
+  <label for="legal-kind">कहाँ खोजें?</label><select id="legal-kind"><option value="auto">अपने आप पहचानें</option><option value="dhara">धारा / पुरानी-नई धारा</option><option value="kanoon">कानून / अधिनियम</option><option value="judgment-section">धारा से कोर्ट पोर्टल पर खोजें</option><option value="sc">Supreme Court फैसले</option><option value="hc">High Court फैसले</option></select>
   <button class="btn primary wide">खोजें</button></form></section>
   <section id="search-recent" class="panel" hidden></section>
 </template>
@@ -70,7 +70,7 @@
     
     <label class="pref-check"><input type="checkbox" id="pref-history"> हाल में देखी धाराएँ केवल इस फोन पर रखें</label>
     <button class="btn wide" id="clear-history">धारा खोज का इतिहास हटाएँ</button><p id="pref-status" role="status" class="hint"></p>
-    <p class="hint">🔒 पेड सदस्यता अभी उपलब्ध नहीं है।</p>
+    <p class="hint">🔒 Paid Subscription (पेड सदस्यता) — अभी उपलब्ध नहीं है।</p>
   </section>
 </template>
 
@@ -92,7 +92,7 @@
 <template id="tpl-sc">
   <div class="seg"><a href="#sc" class="on">🏛️ Supreme Court</a><a href="#hc" class="">⚖️ High Court</a></div>
   <section class="panel">
-    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से फैसले खोजें (आधिकारिक)</a><div class="modes"><button data-mode="name" class="on">🔍 नाम / विषय</button><button data-mode="date">📅 तारीख</button><button data-mode="cnr">🆔 CNR</button></div>
+    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से कोर्ट पोर्टल पर खोजें</a><div class="modes"><button data-mode="name" class="on">🔍 नाम / विषय</button><button data-mode="date">📅 तारीख</button><button data-mode="cnr">🆔 CNR</button></div>
     <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)" autocomplete="off">
     <div class="row" data-show="name">
       <select id="from" aria-label="Se saal"></select>
