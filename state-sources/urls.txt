@@ -17,3 +17,9 @@ icq_NI|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.titl
 icp_NI|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Negotiable%20Instruments%20Act%2C%201881&dsoType=ITEM&size=5
 icq_UPG|https://indiacode.gov.in/server/api/discover/search/objects?query=dc.title%3A%22The%20Uttar%20Pradesh%20Gangsters%20and%20Anti-Social%20Activities%20%28Prevention%29%20Act%201986%22&dsoType=ITEM&size=5
 icp_UPG|https://indiacode.gov.in/server/api/discover/search/objects?query=The%20Uttar%20Pradesh%20Gangsters%20and%20Anti-Social%20Activities%20%28Prevention%29%20Act%2C%201986&dsoType=ITEM&size=5
+ai_or_models|https://openrouter.ai/api/v1/models
+ai_or_limits|https://openrouter.ai/docs/api-reference/limits
+ai_or_chat|https://openrouter.ai/docs/api-reference/chat-completion
+ai_groq_models|https://console.groq.com/docs/models
+ai_groq_limits|https://console.groq.com/docs/rate-limits
+ai_groq_api|https://console.groq.com/docs/api-reference
