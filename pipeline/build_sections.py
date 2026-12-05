@@ -112,7 +112,12 @@ def bns_sections(pdf: Path):
     for s in secs.values():
         s["text"] = re.sub(r"[ \t]+", " ", s["text"]).strip()
     # small capitals come out as "O F OFFENCES": join a lone capital with the capital word after it
-    chapters = {k: re.sub(r"\b([A-Z]) (?=[A-Z]{2,}\b)", r"\1", v) for k, v in chapters.items()}
+    def tidy(v):
+        v = re.sub(r"\b([A-Z])((?: [A-Z]\b)+)", lambda m: m.group(1) + m.group(2).replace(" ", ""), v)  # "O F" → "OF"
+        v = re.sub(r"\b([A-HJ-NP-Z]) ([A-Z]{2,})", r"\1\2", v)  # "G ENERAL" → "GENERAL" (I, O can be words)
+        v = re.sub(r"\s+-\s+", "-", v)
+        return re.sub(r"\s+([,.;:])", r"\1", v)
+    chapters = {k: tidy(v) for k, v in chapters.items()}
     return secs, chapters
 
 
