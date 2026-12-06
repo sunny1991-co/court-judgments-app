@@ -1,0 +1,57 @@
+{
+ "collected_at_ist": "2026-12-06T11:45:39+05:30",
+ "states": {
+  "central": {
+   "collection": null,
+   "acts": 0,
+   "before": 0,
+   "new_or_changed": 0,
+   "with_pdf": 0,
+   "state": "NOT_FOUND"
+  },
+  "up": {
+   "collection": null,
+   "acts": 0,
+   "before": 0,
+   "new_or_changed": 0,
+   "with_pdf": 0,
+   "state": "NOT_FOUND"
+  },
+  "mp": {
+   "collection": null,
+   "acts": 0,
+   "before": 0,
+   "new_or_changed": 0,
+   "with_pdf": 0,
+   "state": "NOT_FOUND"
+  },
+  "rj": {
+   "collection": null,
+   "acts": 0,
+   "before": 0,
+   "new_or_changed": 0,
+   "with_pdf": 0,
+   "state": "NOT_FOUND"
+  },
+  "dl": {
+   "collection": null,
+   "acts": 0,
+   "before": 0,
+   "new_or_changed": 0,
+   "with_pdf": 0,
+   "state": "NOT_FOUND"
+  }
+ },
+ "handles_found": {
+  "central": [
+   "1362"
+  ],
+  "up": [
+   "2510",
+   "2511"
+  ],
+  "mp": [],
+  "rj": [],
+  "dl": []
+ }
+}
