@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="hi" data-critters-container>
+
+<head>
+  <meta charset="UTF-8">
+  <base href="/">
+  <title>India Code</title>
+  <meta name="viewport" content="width=device-width,minimum-scale=1">
+  <meta http-equiv="cache-control" content="no-store">
+  <script>
+    // When this DSpace instance is embedded inside another DSpace frontend's iframe,
+    // report every URL change to the parent window via postMessage so the parent can log it.
+    (function () {
+      if (window.parent === window) {
+        return; // Not inside an iframe; do nothing on the parent site.
+      }
+
+      var parentWindow = window.parent;
+      var parentOrigin = '*';
+      try {
+        if (document.referrer) {
+          parentOrigin = new URL(document.referrer).origin;
+        }
+      } catch (e) {
+        parentOrigin = '*';
+      }
+
+      function notifyParent(url) {
+        var target = parentWindow;
+        var origin = parentOrigin;
+        if (target && typeof target.postMessage === 'function') {
+          target.postMessage(
+            { type: 'iframe-url-change', url: url },
+            origin
+          );
+        }
+      }
+
+      function notifyCurrentUrl() {
+        // Defer reading location.href so Angular Router and the browser have finished updating it.
+        setTimeout(function () {
+          notifyParent(location.href);
+        }, 0);
+      }
+
+      var originalPushState = history.pushState;
+      history.pushState = function () {
+        originalPushState.apply(this, arguments);
+        notifyCurrentUrl();
+      };
+
+      var originalReplaceState = history.replaceState;
+      history.replaceState = function () {
+        originalReplaceState.apply(this, arguments);
+        notifyCurrentUrl();
+      };
+
+      window.addEventListener('popstate', function () {
+        notifyCurrentUrl();
+      });
+
+      window.addEventListener('hashchange', function () {
+        notifyCurrentUrl();
+      });
+
+      // Respond when the parent explicitly asks for the current URL (handles race on initial load).
+      window.addEventListener('message', function (event) {
+        if (event.data && event.data.type === 'request-url') {
+          // Capture the real parent window/origin from the request event so all future
+          // notifications go to the right place regardless of document.referrer.
+          parentWindow = event.source;
+          parentOrigin = event.origin || parentOrigin;
+          notifyParent(location.href);
+        }
+      });
+
+      // Re-report URL after a BFCache restore so the parent does not lose it.
+      window.addEventListener('pageshow', function () {
+        notifyParent(location.href);
+      });
+
+      function getAnchor(target) {
+        return target && target.closest ? target.closest('a[href]') : null;
+      }
+
+      function navigateAnchorInFrame(event) {
+        var anchor = getAnchor(event.target);
+        if (!anchor) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        location.assign(anchor.href);
+      }
+
+      document.addEventListener('click', function (event) {
+        var anchor = getAnchor(event.target);
+        if (!anchor) {
+          return;
+        }
+
+        if (anchor.target && anchor.target.toLowerCase() === '_blank') {
+          anchor.target = '_self';
+        }
+
+        if (event.ctrlKey || event.metaKey || event.shiftKey) {
+          navigateAnchorInFrame(event);
+        }
+      }, true);
+
+      document.addEventListener('auxclick', function (event) {
+        if (event.button === 1) {
+          navigateAnchorInFrame(event);
+        }
+      }, true);
+
+      document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (form && form.target && form.target.toLowerCase() === '_blank') {
+          form.target = '_self';
+        }
+      }, true);
+
+      window.open = function (url) {
+        if (url) {
+          location.assign(String(url));
+        }
+        return window;
+      };
+
+      document.addEventListener('contextmenu', function (event) {
+        event.preventDefault();
+      }, true);
+
+      document.addEventListener('keydown', function (event) {
+        var key = String(event.key || '').toLowerCase();
+        var blocked = event.key === 'F12'
+          || ((event.ctrlKey || event.metaKey) && event.shiftKey && (key === 'i' || key === 'j' || key === 'c'))
+          || ((event.ctrlKey || event.metaKey) && key === 'u');
+
+        if (blocked) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      }, true);
+
+      // Report the initial URL as soon as the iframe loads.
+      notifyParent(location.href);
+    })();
+  </script>
+<style>*,:before,:after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / .5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }*,:before,:after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}:before,:after{--tw-content:""}html{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji",Segoe UI Symbol,"Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}</style><link rel="stylesheet" href="styles.a962d48f539dcdb2.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="styles.a962d48f539dcdb2.css"></noscript></head>
+
+<body>
+  <ds-app></ds-app>
+<script src="runtime.e2fac8ada5fd52db.js" type="module"></script><script src="polyfills.5941495919f25b2b.js" type="module"></script><script src="main.3b934241d68362cb.js" type="module"></script></body>
+
+<!-- do not include client bundle, it is injected with Zone already loaded -->
+
+</html>
