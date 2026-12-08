@@ -88,7 +88,7 @@ jobs:
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/sitemap.xml | grep -q 'fir-download/'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/robots.txt | grep -q 'Sitemap:'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/fir-download/ | grep -q 'पहले क्या तैयार रखें'
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/ | grep -q 'KaagazKit Advocate'
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/about/ | grep -q 'हमारे बारे में'
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/ | grep -F 'KaagazKit Advocate' >/dev/null
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/about/ | grep -F 'हमारे बारे में' >/dev/null
 
           curl --retry 3 --retry-delay 10 -fsSL https://kaagazkit-faisla.pages.dev/advocate/googlea75b5e9c238084dc.html | grep -Fx 'google-site-verification: googlea75b5e9c238084dc.html'
