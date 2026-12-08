@@ -1,17 +1,89 @@
+import json
+import re
+from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree
-from pipeline.build_seo import build, BASE, PAGES
+from pipeline.build_seo import build, BASE, BRAND, PAGES
+
+
+class Head(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.title, self.h1, self.meta, self.ld, self._in = "", "", {}, [], None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "meta" and (a.get("property") or a.get("name")):
+            self.meta[a.get("property") or a.get("name")] = a.get("content")
+        self._in = "ld" if tag == "script" and a.get("type") == "application/ld+json" else tag
+
+    def handle_endtag(self, tag):
+        self._in = None
+
+    def handle_data(self, data):
+        if self._in == "title":
+            self.title += data
+        elif self._in == "h1":
+            self.h1 += data
+        elif self._in == "ld":
+            self.ld.append(data)
+
+
+def parse(path):
+    p = Head()
+    p.feed(path.read_text())
+    return p
+
 
 def test_public_guides(tmp_path):
     out = tmp_path / "advocate"
     out.mkdir()
-    (out/"index.html").write_text("<title>Advocate</title><main id=\"view\"></main>")
+    (out/"index.html").write_text("<title>KaagazKit Advocate</title><main id=\"view\"></main>")
     build(out)
     urls = [n.text for n in ElementTree.parse(out/"sitemap.xml").getroot().iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
     assert urls == [BASE] + [BASE+s+"/" for s in PAGES]
+    assert len(urls) == 9 and BASE + "about/" in urls
     for slug in PAGES:
         html = (out/slug/"index.html").read_text()
         assert f'href="{BASE}{slug}/"' in html and "<h1>" in html
         assert "सरकारी ऐप नहीं" in html
+        page = parse(out/slug/"index.html")
+        assert BRAND in page.title and page.title.count(BRAND) == 1
+        assert page.meta["og:site_name"] == BRAND and page.meta["og:url"] == BASE + slug + "/"
     assert "X-Robots-Tag: noindex" in (tmp_path/"_headers").read_text()
     assert BASE+"sitemap.xml" in (tmp_path/"robots.txt").read_text()
+
+
+def test_home_names_the_brand_for_search(tmp_path):
+    out = tmp_path / "advocate"
+    out.mkdir()
+    (out/"index.html").write_text("<head><title>KaagazKit Advocate</title></head><main id=\"view\"></main>")
+    build(out)
+    home = parse(out/"index.html")
+    assert home.title.startswith(BRAND + " — ")
+    assert home.meta["description"].startswith(BRAND + ":")
+    assert home.meta["og:site_name"] == BRAND
+    assert BRAND in home.h1
+    data = json.loads("".join(home.ld).replace("<\\/", "</"))
+    names = {d["@type"]: d for d in data}
+    assert names["WebSite"]["name"] == BRAND and "KaagazKit" in names["WebSite"]["alternateName"]
+    assert names["WebApplication"]["url"] == BASE
+    assert not any("offers" in d or "author" in d or "publisher" in d for d in data)
+    assert len(re.findall("<title>", (out/"index.html").read_text())) == 1
+
+
+def test_about_page_says_what_it_is_not(tmp_path):
+    out = tmp_path / "advocate"
+    out.mkdir()
+    (out/"index.html").write_text("<title>x</title><main id=\"view\"></main>")
+    build(out)
+    about = (out/"about"/"index.html").read_text()
+    for text in ("हमारे बारे में", "सरकारी ऐप या सरकारी सेवा नहीं", "कानूनी सलाह नहीं", "CC BY 4.0", "India Code"):
+        assert text in about
+    assert "@" not in re.sub(r"<[^>]+>", "", about)  # no email or personal contact
+
+
+def test_app_shell_uses_brand():
+    root = Path(__file__).resolve().parents[1]
+    assert "<title>KaagazKit Advocate</title>" in (root/"android/app/src/main/assets/www/index.html").read_text()
+    assert 'android:label="KaagazKit Advocate"' in (root/"android/app/src/main/AndroidManifest.xml").read_text()

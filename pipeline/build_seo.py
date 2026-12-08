@@ -2,11 +2,16 @@
 from pathlib import Path
 from html import escape
 from xml.etree.ElementTree import Element, SubElement, tostring
+import json
 import re
 import sys
 
 ORIGIN = "https://kaagazkit-faisla.pages.dev"
 BASE = ORIGIN + "/advocate/"
+BRAND = "KaagazKit Advocate"
+HOME_TITLE = BRAND + " — FIR, धारा खोज और न्यायालय के फैसले"
+HOME_DESC = (BRAND + ": सरकारी FIR लिंक, BNS/BNSS/BSA धारा खोज, IPC-BNS मिलान और उपलब्ध Supreme Court व "
+             "High Court फैसले। स्वतंत्र कानूनी सूचना सेवा, सरकारी ऐप नहीं।")
 PAGES = {
     "fir-download": (
         "FIR डाउनलोड कैसे करें — UP, MP, राजस्थान और दिल्ली",
@@ -71,18 +76,46 @@ PAGES = {
             ("नवीनतम डेटा", "ऐप सार्वजनिक संग्रह की जाँच करता है। नई सामग्री तभी दिखेगी जब स्रोत पर मिले और प्रकाशन सफल हो। महत्वपूर्ण मुकदमे में संबंधित High Court की वेबसाइट से मूल आदेश जाँचें।"),
         ], "#hc", "High Court खोज खोलें", [("eCourts Judgment Search", "https://judgments.ecourts.gov.in/pdfsearch/index.php")]
     ),
+    "about": (
+        "हमारे बारे में — KaagazKit Advocate",
+        "KaagazKit Advocate क्या है, क्या कर सकता है, डेटा कहाँ से आता है और यह क्या नहीं है।",
+        [
+            ("यह क्या है?", "KaagazKit Advocate हिंदी में स्वतंत्र कानूनी सूचना और खोज का साधन है। यह वेबसाइट kaagazkit-faisla.pages.dev/advocate पर और Android ऐप के रूप में उपलब्ध है। इसका उद्देश्य सरकारी पोर्टल, मूल कानून और उपलब्ध न्यायालय के फैसलों तक पहुँच आसान करना है।"),
+            ("क्या कर सकते हैं?", "चार राज्यों के सरकारी FIR पोर्टल के लिंक, BNS, BNSS और BSA की धारा खोज, IPC और CrPC से नई विधियों का मिलान, कई धाराओं का संयुक्त सार, तथा उपलब्ध Supreme Court और High Court फैसलों की खोज।"),
+            ("डेटा कहाँ से आता है?", "FIR के लिए संबंधित राज्य पुलिस के सरकारी पोर्टल, कानून के मूल पाठ के लिए India Code, और फैसलों के लिए AWS Open Data Registry पर उपलब्ध खुला संग्रह (Pradeep Vanga / Dattam Labs, CC BY 4.0)। उपलब्धता स्रोत पर निर्भर है।"),
+            ("यह क्या नहीं है?", "यह सरकारी ऐप या सरकारी सेवा नहीं है। यह किसी वकील या लॉ फर्म की सेवा नहीं है और व्यक्तिगत कानूनी सलाह नहीं देता। FIR जारी नहीं करता और सरकारी लॉगिन या CAPTCHA को बायपास नहीं करता।"),
+            ("त्रुटि की सूचना", "किसी तकनीकी त्रुटि या गलत जानकारी की सूचना परियोजना के सार्वजनिक GitHub पेज पर दें। वहाँ FIR, निजी मुकदमे के तथ्य, लॉगिन या पहचान संबंधी जानकारी न लिखें।"),
+        ], "#home", BRAND + " होम खोलें", [("परियोजना की समस्या रिपोर्ट करें", "https://github.com/sunny1991-co/court-judgments-app/issues"), ("India Code", "https://indiacode.gov.in/")]
+    ),
     "privacy": (
-        "Advocate — गोपनीयता और डेटा उपयोग",
+        "KaagazKit Advocate — गोपनीयता और डेटा उपयोग",
         "वेबसाइट के डेटा उपयोग, स्थानीय सेटिंग, बाहरी पोर्टल और गोपनीय जानकारी संबंधी सूचना।",
         [
-            ("इस वेबसाइट का उद्देश्य", "Advocate स्वतंत्र कानूनी सूचना और अध्ययन का साधन है। यह सरकारी सेवा नहीं है और व्यक्तिगत कानूनी सलाह नहीं देता।"),
+            ("इस वेबसाइट का उद्देश्य", "KaagazKit Advocate स्वतंत्र कानूनी सूचना और अध्ययन का साधन है। यह सरकारी सेवा नहीं है और व्यक्तिगत कानूनी सलाह नहीं देता।"),
             ("ब्राउज़र में जानकारी", "वेब संस्करण में खोज सार्वजनिक डेटा की डाउनलोड की गई सूचियों पर ब्राउज़र में होती है। सेटिंग, सहेजे गए फैसले और वैकल्पिक खोज इतिहास ब्राउज़र की स्थानीय स्टोरेज में रह सकते हैं। साझा कंप्यूटर पर निजी विवरण न डालें। ब्राउज़र की साइट स्टोरेज साफ करके इन्हें हटाया जा सकता है।"),
             ("होस्टिंग और बाहरी लिंक", "वेबसाइट Cloudflare Pages पर होस्ट है और फैसलों के खुले संग्रह से डेटा लेती है। होस्टिंग तथा बाहरी वेबसाइटों पर IP, अनुरोध या सामान्य तकनीकी लॉग उनकी अपनी नीतियों के अनुसार संसाधित हो सकते हैं। सरकारी पोर्टल की लॉगिन जानकारी उसी पोर्टल पर भरें।"),
             ("विज्ञापन और भुगतान", "इस संस्करण में विज्ञापन, भुगतान और व्यक्तिगत AI सेवा सक्रिय नहीं हैं। Android के कुछ फोन-आधारित फीचर वेब पर उपलब्ध नहीं हैं।"),
             ("सुधार या समस्या", "नीचे दिए गए परियोजना के सार्वजनिक GitHub लिंक पर तकनीकी त्रुटि की सूचना दें। वहाँ FIR, निजी मुकदमे के तथ्य, लॉगिन या पहचान संबंधी जानकारी न लिखें।"),
-        ], "#home", "Advocate होम खोलें", [("परियोजना की समस्या रिपोर्ट करें", "https://github.com/sunny1991-co/court-judgments-app/issues"), ("Cloudflare Privacy Policy", "https://www.cloudflare.com/privacypolicy/")]
+        ], "#home", BRAND + " होम खोलें", [("परियोजना की समस्या रिपोर्ट करें", "https://github.com/sunny1991-co/court-judgments-app/issues"), ("Cloudflare Privacy Policy", "https://www.cloudflare.com/privacypolicy/")]
     ),
 }
+
+def og(title, desc, url):
+    tags = {"og:site_name": BRAND, "og:title": title, "og:description": desc, "og:url": url,
+            "og:type": "website", "og:locale": "hi_IN"}
+    return "".join(f'<meta property="{k}" content="{escape(v, quote=True)}">' for k, v in tags.items())
+
+
+def json_ld():
+    data = [
+        {"@context": "https://schema.org", "@type": "WebSite", "name": BRAND,
+         "alternateName": ["KaagazKit", "Advocate"], "url": BASE, "inLanguage": "hi"},
+        {"@context": "https://schema.org", "@type": "WebApplication", "name": BRAND, "url": BASE,
+         "applicationCategory": "ReferenceApplication", "operatingSystem": "Web, Android",
+         "inLanguage": "hi", "description": HOME_DESC},
+    ]
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
 
 def nav():
     return '<nav aria-label="कानूनी मार्गदर्शिका"><ul>' + "".join(
@@ -93,23 +126,26 @@ def build(out):
     out = Path(out)
     index = out / "index.html"
     html = index.read_text()
-    desc = "Advocate: सरकारी FIR लिंक, BNS/BNSS/BSA धारा खोज, IPC-BNS मिलान और उपलब्ध Supreme Court व High Court फैसले। स्वतंत्र कानूनी सूचना सेवा।"
-    html = html.replace("<title>Advocate</title>", f'<title>Advocate — FIR, धारा खोज और न्यायालय के फैसले</title>\n<meta name="description" content="{escape(desc, quote=True)}">\n<link rel="canonical" href="{BASE}">')
-    html = html.replace('<main id="view"></main>', '<main id="view"></main><section class="panel seo-guides"><h1>Advocate — कानूनी सूचना और खोज</h1><p>सरकारी FIR लिंक, मूल कानून और उपलब्ध न्यायालय के फैसले खोजें। यह स्वतंत्र सेवा है, सरकारी ऐप नहीं।</p>' + nav() + '</section>')
+    head = (f"<title>{escape(HOME_TITLE)}</title>\n<meta name=\"description\" content=\"{escape(HOME_DESC, quote=True)}\">\n"
+            f'<link rel="canonical" href="{BASE}">\n' + og(HOME_TITLE, HOME_DESC, BASE) + "\n" + json_ld())
+    html, count = re.subn(r"<title>[^<]*</title>", lambda m: head, html, count=1)
+    assert count == 1, "index.html has no <title>"
+    html = html.replace('<main id="view"></main>', '<main id="view"></main><section class="panel seo-guides"><h1>' + BRAND + ' — कानूनी सूचना और खोज</h1><p>सरकारी FIR लिंक, मूल कानून और उपलब्ध न्यायालय के फैसले खोजें। यह स्वतंत्र सेवा है, सरकारी ऐप नहीं।</p>' + nav() + '</section>')
     index.write_text(html)
     for slug,(title,desc,sections,route,cta,links) in PAGES.items():
         directory=out/slug
         directory.mkdir(exist_ok=True)
+        full_title = title if BRAND in title else f"{title} | {BRAND}"
         content="".join(f"<section><h2>{escape(h)}</h2><p>{escape(t)}</p></section>" for h,t in sections)
         sources="".join(f'<li><a href="{escape(u,quote=True)}">{escape(label)}</a></li>' for label,u in links)
         page=f'''<!doctype html><html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{escape(title)} | Advocate</title><meta name="description" content="{escape(desc,quote=True)}">
-<link rel="canonical" href="{BASE}{slug}/"><link rel="stylesheet" href="../style.css"></head>
-<body><main class="panel seo-guide"><a href="{BASE}">← Advocate होम</a><h1>{escape(title)}</h1><p>{escape(desc)}</p>
+<title>{escape(full_title)}</title><meta name="description" content="{escape(desc,quote=True)}">
+<link rel="canonical" href="{BASE}{slug}/">{og(full_title, desc, BASE + slug + "/")}<link rel="stylesheet" href="../style.css"></head>
+<body><main class="panel seo-guide"><a href="{BASE}">← {BRAND} होम</a><h1>{escape(title)}</h1><p>{escape(desc)}</p>
 <a class="btn primary wide fir-action" href="{BASE}{route}">{escape(cta)}</a>{content}
 <h2>मूल स्रोत और उपयोगी लिंक</h2><ul>{sources}</ul>
-<p class="hint">स्वतंत्र सूचना सेवा, सरकारी ऐप नहीं। कानूनी सलाह नहीं। मूल कानून और निर्णय से पुष्टि करें।</p>
+<p class="hint">{BRAND}: स्वतंत्र सूचना सेवा, सरकारी ऐप नहीं। कानूनी सलाह नहीं। मूल कानून और निर्णय से पुष्टि करें।</p>
 <p class="hint">फैसलों का संग्रह: Pradeep Vanga / Dattam Labs, AWS Open Data Registry (CC BY 4.0)।</p>
 <h2>अन्य सुविधाएँ</h2>{nav()}</main></body></html>'''
         (directory/"index.html").write_text(page)

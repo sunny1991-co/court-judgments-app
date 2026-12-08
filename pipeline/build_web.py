@@ -10,7 +10,7 @@ for p in src.iterdir():
     if p.is_file() and p.suffix in {".js", ".html", ".css", ".json"}:
         shutil.copy2(p, out / p.name)
 html = (out / "index.html").read_text()
-html = html.replace('<main id="view"></main>', '<p class="practice web-notice">Advocate — लैपटॉप संस्करण · फैसले, FIR लिंक और कानून खोजें। फोन वाले अनुवाद/PDF टूल्स अभी यहाँ उपलब्ध नहीं हैं।</p><main id="view"></main>')
+html = html.replace('<main id="view"></main>', '<p class="practice web-notice">KaagazKit Advocate — लैपटॉप संस्करण · फैसले, FIR लिंक और कानून खोजें। फोन वाले अनुवाद/PDF टूल्स अभी यहाँ उपलब्ध नहीं हैं।</p><main id="view"></main>')
 html = html.replace('<script src="app.js"></script>', '').replace('</body>', '<script src="app.js"></script>\n</body>')
 (out / "index.html").write_text(html)
 app = (out / "app.js").read_text()

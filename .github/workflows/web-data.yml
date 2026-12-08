@@ -68,7 +68,7 @@ jobs:
           python3 pipeline/build_web.py web/advocate
           python3 pipeline/build_seo.py web/advocate
           cp pipeline/site-verification/google*.html web/advocate/
-          python3 -c 'import xml.etree.ElementTree as E; assert len(E.parse("web/advocate/sitemap.xml").getroot()) == 8'
+          python3 -c 'import xml.etree.ElementTree as E; assert len(E.parse("web/advocate/sitemap.xml").getroot()) == 9'
           node --check web/advocate/app.js
           test -f web/advocate/index.html
       - name: Deploy to Cloudflare Pages (kaagazkit-faisla)
@@ -88,5 +88,7 @@ jobs:
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/sitemap.xml | grep -q 'fir-download/'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/robots.txt | grep -q 'Sitemap:'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/fir-download/ | grep -q 'पहले क्या तैयार रखें'
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/ | grep -q 'KaagazKit Advocate'
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/about/ | grep -q 'हमारे बारे में'
 
           curl --retry 3 --retry-delay 10 -fsSL https://kaagazkit-faisla.pages.dev/advocate/googlea75b5e9c238084dc.html | grep -Fx 'google-site-verification: googlea75b5e9c238084dc.html'
