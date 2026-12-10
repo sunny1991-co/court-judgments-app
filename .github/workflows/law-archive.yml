@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/law-archive.yml','pipeline/law_archive.py']
+    paths: ['.github/workflows/law-archive.yml','pipeline/law_archive.py','pipeline/restore_law_state.py']
 permissions:
   contents: write
   actions: write
@@ -26,9 +26,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p archive-work
-          for f in acts.json gazette_updates.json law_archive.json; do
-            gh release download data-latest -p "$f" -D archive-work || true
-          done
+          python -m pipeline.restore_law_state archive-work archive
           python -m pipeline.law_archive archive-work
           gh release upload data-latest archive-work/law_archive.json --clobber
           gh workflow run web-data.yml --ref main

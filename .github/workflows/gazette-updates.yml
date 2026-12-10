@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/gazette-updates.yml', 'pipeline/gazette_updates.py']
+    paths: ['.github/workflows/gazette-updates.yml', 'pipeline/gazette_updates.py','pipeline/restore_law_state.py']
 permissions:
   contents: write
   actions: write
@@ -25,7 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p previous
-          gh release download data-latest -p gazette_updates.json -D previous || true
+          python -m pipeline.restore_law_state previous gazette
           python pipeline/gazette_updates.py gazette_updates.json previous/gazette_updates.json
           gh release upload data-latest gazette_updates.json --clobber
           gh workflow run web-data.yml --ref main
