@@ -15,7 +15,7 @@ html = html.replace('<script src="app.js"></script>', '').replace('</body>', '<s
 # Optional web-only analytics; never transmit legal inputs or document contents.
 import os
 import re
-measurement_id = os.environ.get("ADVOCATE_GA_ID", "").strip()
+measurement_id = os.environ.get("ADVOCATE_GA_ID", "G-P1TCY15RB4").strip()
 if measurement_id and not re.fullmatch(r"G-[A-Z0-9]+", measurement_id):
     raise ValueError("Invalid ADVOCATE_GA_ID")
 if measurement_id:
