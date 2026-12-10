@@ -428,57 +428,77 @@ async function loadActs() {
 function faisleQuery(t) {
   return String(t).replace(/\([^)]*\)/g, " ").replace(/^\s*the\s+/i, "").replace(/,?\s*\d{4}\s*$/, "").replace(/\s+act\s*$/i, "").replace(/\s+/g, " ").trim();
 }
+const BOOK_TOPICS={
+  crime:{hi:"अपराध / पुलिस",words:["penal","nyaya sanhita","nagarik suraksha","criminal procedure","police","evidence","sakshya","narcotic","protection of children from sexual offences"]},
+  property:{hi:"जमीन / किराया",words:["land","tenancy","rent","property","registration","stamp","revenue"]},
+  family:{hi:"विवाह / परिवार",words:["marriage","divorce","maintenance","succession","guardians","adoption","domestic violence","family courts"]},
+  consumer:{hi:"उपभोक्ता",words:["consumer protection","consumer"]},
+  cyber:{hi:"साइबर / IT",words:["information technology","digital personal data","telecommunication"]},
+  labour:{hi:"नौकरी / मजदूरी",words:["labour","labor","wages","employment","industrial disputes","factories","social security"]}
+};
+const BOOK_NAMES={
+  BNS:["bharatiya nyaya sanhita","bhartiya nyaya sanhita","भारतीय न्याय संहिता"],
+  BNSS:["bharatiya nagarik suraksha sanhita","bhartiya nagarik suraksha sanhita","भारतीय नागरिक सुरक्षा संहिता"],
+  BSA:["bharatiya sakshya adhiniyam","bhartiya sakshya adhiniyam","भारतीय साक्ष्य अधिनियम"],
+  IPC:["indian penal code","भारतीय दंड संहिता","भारतीय दण्ड संहिता"],
+  CRPC:["code of criminal procedure","criminal procedure code","दंड प्रक्रिया संहिता"],
+  CONSTITUTION:["constitution of india","भारत का संविधान"],
+  IEA:["indian evidence act"]
+};
+const BOOK_ALIASES={"जमीन":"property","भूमि":"property","किराया":"property","विवाह":"family","शादी":"family","परिवार":"family","तलाक":"family","अपराध":"crime","पुलिस":"crime","उपभोक्ता":"consumer","साइबर":"cyber","आईटी":"cyber","नौकरी":"labour","मजदूरी":"labour","संविधान":"CONSTITUTION","बीएनएस":"BNS","बीएनएसएस":"BNSS","बीएसए":"BSA","आईपीसी":"IPC","सीआरपीसी":"CRPC"};
 function actCard(a) {
-  const btn = (u, t) => u ? `<a class="btn" style="text-decoration:none" href="${esc(u)}">${t}</a>` : "";
-  const amend = (a.amend || []).length ? `<details><summary class="hint">✏️ Sanshodhan / adhisuchna (${a.amend.length})</summary>${a.amend.map(([t, u]) => `<div><a href="${esc(u)}">${esc(t)} ↗</a></div>`).join("")}</details>` : "";
-  return `<article class="card"><b>${esc(a.title)}</b>
-    <div class="hint">${esc(STATE_NAME[a.state] || a.state)}${a.no ? " · Adhiniyam sankhya " + esc(a.no) : ""}${a.date ? " · " + esc(a.date) : ""}</div>
-    ${amend}
-    <div class="actions">${btn(a.pdf_en, "📄 PDF")}${btn(a.pdf_hi, "📄 हिन्दी")}${btn(a.url, "🔗 India Code")}
-    <button class="btn" data-faisle="${esc(faisleQuery(a.title))}">⚖️ Is kanoon par faisle</button></div></article>`;
+  const btn=(u,t)=>u?`<a class="btn" style="text-decoration:none" href="${esc(u)}">${t} ↗</a>`:"";
+  const amend=(a.amend||[]).length?`<details><summary class="hint">संशोधन / अधिसूचना (${a.amend.length})</summary>${a.amend.map(([t,u])=>`<div><a href="${esc(u)}">${esc(t)} ↗</a></div>`).join("")}</details>`:"";
+  const name={central:"केंद्र",up:"उत्तर प्रदेश",mp:"मध्य प्रदेश",rj:"राजस्थान",dl:"दिल्ली"}[a.state]||a.state||"";
+  return `<article class="card"><b>${esc(a.title)}</b><div class="hint">${esc(name)}${a.no?" · अधिनियम संख्या "+esc(a.no):""}${a.date?" · "+esc(a.date):""}</div>
+  <div class="actions">${btn(a.pdf_hi,"हिंदी PDF")}${btn(a.pdf_en,"अंग्रेजी PDF")}${!a.pdf_hi&&!a.pdf_en?btn(a.url,"मूल कानून खोलें"):""}</div>
+  ${!a.pdf_hi?'<p class="hint">हिंदी PDF स्थानीय सूची में उपलब्ध नहीं है।</p>':""}
+  <details class="compact-detail"><summary>मूल स्रोत, संशोधन और फैसले</summary>${btn(a.url,"India Code")}${amend}<button class="btn" data-faisle="${esc(faisleQuery(a.title))}">इस कानून पर फैसले</button></details></article>`;
 }
 function showKanoon() {
-  $("#view").innerHTML = $("#tpl-kanoon").innerHTML;
-  $("#klinks").innerHTML = "<b>Seedhe kholo</b>" + linkList(ACT_LINKS);
-  const icSearch = () => {
-    const st = $("#kstate").value;
-    const q = [$("#kq").value.trim(), st && st !== "central" ? STATE_NAME[st] : ""].filter(Boolean).join(" ");
-    if (!q) { $("#kq").focus(); return; }
-    location.href = icSearchUrl(q);
+  $("#view").innerHTML=$("#tpl-kanoon").innerHTML;
+  const input=$("#kq"),state=$("#kstate"),box=$("#kresults"),stat=$("#kstatus"),findBtn=$("#kfind"),more=$("#kmore"),changes=$("#kchanges"),external=$("#kexternal");
+  const links=ACT_LINKS.map((x,i)=>[[ "केंद्रीय अधिनियम","उत्तर प्रदेश के कानून","मध्य प्रदेश के कानून","राजस्थान के कानून","दिल्ली के कानून","भारत का राजपत्र"][i]||x[0],x[1],x[2]]);
+  $("#klinks").innerHTML=linkList(links);
+  let seq=0,topic="",visible=20,hits=[];
+  const render=()=>{box.innerHTML=hits.length?hits.slice(0,visible).map(actCard).join(""):'<section class="panel"><p class="hint">स्थानीय सूची में कानून नहीं मिला। सरकारी स्रोत से खोजें।</p></section>';more.hidden=visible>=hits.length;};
+  const find=async()=>{
+    const id=++seq,q=input.value.trim(),st=state.value;
+    visible=20;hits=[];box.innerHTML="";more.hidden=true;stat.textContent="कानून खोज रहे हैं…";findBtn.disabled=true;
+    try {
+      const list=await loadActs();if(!box.isConnected||id!==seq)return;
+      const alias=BOOK_ALIASES[q]||q.toUpperCase(),words=BOOK_TOPICS[topic||BOOK_ALIASES[q]]?.words||BOOK_NAMES[alias];
+      const ok=words?(a=>words.some(w=>norm(a.title||"").includes(norm(w)))):q?matcher(q):()=>true;
+      hits=list.filter(a=>(!st||a.state===st)&&ok(a));
+      stat.textContent=hits.length?"उपलब्ध सूची में "+hits.length+" कानून मिले।":"स्थानीय सूची में कोई परिणाम नहीं।";
+      render();if(!hits.length)external.open=true;
+    }catch(_){if(box.isConnected&&id===seq){stat.textContent="कानूनों की स्थानीय सूची नहीं खुली। सरकारी India Code से खोज सकते हैं।";external.open=true;}}
+    finally{if(box.isConnected&&id===seq)findBtn.disabled=false;}
   };
-  $("#kgo").onclick = icSearch;
-  const box = $("#kresults");
-  box.addEventListener("click", e => {
-    const b = e.target.closest("[data-faisle]");
-    if (b) { sessionStorage.setItem("scQuery", b.dataset.faisle); location.hash = "#sc"; }
-  });
-  const handed = sessionStorage.getItem("kQuery"), focus = sessionStorage.getItem("kFocus");
-  sessionStorage.removeItem("kQuery"); sessionStorage.removeItem("kFocus");
-  if (handed) $("#kq").value = handed;
-  if (focus === "state") setTimeout(() => $("#kstate").focus(), 50);
-  if (focus === "updates") setTimeout(() => { const c = $("#kchanges"); (c && !c.hidden ? c : $("#klinks")).scrollIntoView(); }, 600);
-  loadActs().then(list => {
-    $("#kfind").hidden = false;
-    if (handed) setTimeout(() => $("#kfind").click(), 0);
-    $("#kstatus").textContent = `📜 App mein ${list.length.toLocaleString("en-IN")} adhiniyam (India Code se, jaanch ke baad)${list.updated ? " · " + list.updated : ""}. Na mile to 🌐 India Code par dhoondho.`;
-    const find = () => {
-      const q = $("#kq").value.trim(), st = $("#kstate").value, ok = q ? matcher(q) : () => true;
-      const hits = list.filter(a => (!st || a.state === st) && ok(a)).slice(0, 200);
-      box.innerHTML = hits.length ? hits.map(actCard).join("") : `<section class="panel"><p class="hint">App mein nahi mila — 🌐 India Code par dhoondho.</p></section>`;
-    };
-    $("#kfind").onclick = find;
-    $("#kq").addEventListener("keydown", e => { if (e.key === "Enter") find(); });
-    $("#kstate").onchange = () => { if ($("#kq").value.trim()) find(); };
-  }).catch(() => {
-    $("#kq").addEventListener("keydown", e => { if (e.key === "Enter") icSearch(); });
-  });
-  getJSON("acts_changes.json").then(d => {
-    const ch = (d.changes || []).slice(0, 25);
-    if (!ch.length) return;
-    const lab = { new: "🆕 नया", amend: "✏️ Sanshodhan", changed: "🔄 Badla", removed: "❌ Hata" };
-    const sec = $("#kchanges"); sec.hidden = false;
-    sec.innerHTML = "<b>🆕 Naye badlaav</b>" + ch.map(c => `<div class="hint">${lab[c.type] || ""} · ${esc(STATE_NAME[c.state] || "")} · ${esc(c.seen)}<br><a href="${esc(c.url)}">${esc(c.title)} ↗</a></div>`).join("");
-  }).catch(() => {});
+  const clear=()=>{seq++;topic="";hits=[];input.value="";state.value="";box.innerHTML="";stat.textContent="";more.hidden=true;findBtn.disabled=false;input.focus();};
+  $("#kgo").onclick=()=>{
+    const st=state.value,word=topic?BOOK_TOPICS[topic].words[0]:input.value.trim();
+    const key=BOOK_ALIASES[word]||word.toUpperCase();
+    const q=[BOOK_NAMES[key]?.[0]||word,st&&st!=="central"?STATE_NAME[st]:""].filter(Boolean).join(" ");
+    if(!q){location.href=ACT_LINKS[0][1];return;}location.href=icSearchUrl(q);
+  };
+  findBtn.onclick=()=>{topic="";find();};$("#kreset").onclick=clear;
+  input.oninput=()=>{topic="";seq++;findBtn.disabled=false;hits=[];box.innerHTML="";stat.textContent="";more.hidden=true;};
+  input.onkeydown=e=>{if(e.key==="Enter"){topic="";find();}};
+  state.onchange=find;
+  more.onclick=()=>{visible+=20;const scroll=window.scrollY;render();window.scrollTo(0,scroll);};
+  $("#ktopics").onclick=e=>{const b=e.target.closest("[data-topic]");if(!b)return;topic=b.dataset.topic;input.value=BOOK_TOPICS[topic].hi;find();};
+  $("#kpopular").onclick=e=>{const b=e.target.closest("[data-book]");if(!b)return;topic="";input.value=b.dataset.book==="constitution"?"संविधान":b.dataset.book;find();};
+  box.onclick=e=>{const b=e.target.closest("[data-faisle]");if(b)handoff("sc",{scQuery:b.dataset.faisle});};
+  const handed=sessionStorage.getItem("kQuery"),focus=sessionStorage.getItem("kFocus");
+  sessionStorage.removeItem("kQuery");sessionStorage.removeItem("kFocus");
+  if(handed){input.value=handed;find();}else if(focus==="state")state.focus();
+  getJSON("acts_changes.json").then(d=>{
+    if(!changes.isConnected)return;
+    const ch=(d.changes||[]).slice(0,25);
+    if(ch.length){changes.hidden=false;const lab={new:"नया",amend:"संशोधन",changed:"बदलाव",removed:"हटाया गया"};changes.innerHTML="<details><summary>नए कानूनी अपडेट ("+ch.length+")</summary>"+ch.map(x=>`<p class="hint">${esc(lab[x.type]||"")} · ${esc(x.seen||"")}<br><a href="${esc(x.url)}">${esc(x.title)} ↗</a></p>`).join("")+"</details>";if(focus==="updates"){changes.querySelector("details").open=true;changes.scrollIntoView();}}
+    else if(focus==="updates"){changes.hidden=false;changes.textContent="स्थानीय सूची में नया अपडेट उपलब्ध नहीं है।";}
+  }).catch(()=>{if(changes.isConnected&&focus==="updates"){changes.hidden=false;changes.textContent="कानूनी अपडेट की सूची नहीं खुली। सरकारी राजपत्र देखें।";external.open=true;}});
 }
 function showFIR() {
   $("#view").innerHTML = $("#tpl-fir").innerHTML;
