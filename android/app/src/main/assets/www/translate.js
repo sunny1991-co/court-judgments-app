@@ -34,9 +34,35 @@ const Tr = (() => {
     return t;
   }
 
+  // Conservative Hindi corrections: apply only when the exact English legal phrase occurs.
+  // Never change the legal outcome, negation, party names, dates or numbers by guessing.
+  const HINDI_PHRASES = [
+    [/\banticipatory bail\b/i, /पूर्वानुमानित जमानत|प्रत्याशित जमानत/g, "अग्रिम जमानत"],
+    [/\bjudicial custody\b/i, /न्यायिक कस्टडी/g, "न्यायिक हिरासत"],
+    [/\bpolice custody\b/i, /पुलिस कस्टडी/g, "पुलिस हिरासत"],
+    [/\bimpugned (?:judgment|judgement)\b/i, /विवादित निर्णय|चुनौतीपूर्ण निर्णय/g, "आक्षेपित निर्णय"],
+    [/\bimpugned order\b/i, /चुनौतीपूर्ण आदेश/g, "आक्षेपित आदेश"],
+    [/\bpunishable offence\b/i, /सजा योग्य अपराध|सज़ा योग्य अपराध/g, "दंडनीय अपराध"],
+    [/\bcognizable offence\b/i, /संज्ञान योग्य अपराध/g, "संज्ञेय अपराध"],
+    [/\bnon-cognizable offence\b/i, /गैर-संज्ञान योग्य अपराध/g, "असंज्ञेय अपराध"],
+    [/\bnon-bailable offence\b/i, /गैर-जमानती अपराध/g, "अजमानतीय अपराध"],
+    [/\bcharge sheet\b|\bcharge-sheet\b/i, /चार्ज शीट|चार्जशीट/g, "आरोपपत्र"],
+    [/\bhigh court\b/i, /हाई कोर्ट/g, "उच्च न्यायालय"],
+    [/\bsupreme court\b/i, /सुप्रीम कोर्ट/g, "उच्चतम न्यायालय"],
+  ];
+  function hindiQuality(src, out) {
+    const t = String(out || "");
+    const prose = (String(src).match(/\b[a-zA-Z]{3,}\b/g)||[]).filter(w=>!(/^(?:IPC|BNS|BNSS|BSA|FIR|SCC|AIR|NDPS|POCSO|CPC|CrPC)$/i.test(w)));
+    if (prose.length >= 3 && !/[\u0904-\u0939]/.test(t)) return true;
+    if (/\uFFFD/.test(t)) return true;
+    // A missing negative word may reverse a legal order. Flag for review, not auto-rewrite.
+    if (/\b(?:not|never|neither|without)\b/i.test(src) && !/(?:नहीं|नही|न(?:\s|$)|बिना|रहित|कदापि|अभाव|अनुपस्थित|वर्जित|निषिद्ध|मनाही|अस्वीकार|खारिज)/.test(t)) return true;
+    return false;
+  }
+
   // repairs after translation; src is the source text, out the translation
   function repair(src, out, dir) {
-    let t = String(out);
+    let t = String(out).normalize("NFC");
     if (!/[०-९]/.test(src)) t = toAscii(t);                       // keep the source's digits
     const law = Object.keys(LAW_HI).sort((a, b) => b.length - a.length).map(esc).join("|");
     // section numbers the source itself gives as sections (so "Clause 5" or "Article 21" are left alone)
@@ -46,6 +72,8 @@ const Tr = (() => {
       for (const n of m[1].match(new RegExp(NUM, "g")) || []) secNos.add(toAscii(n).replace(/\s+/g, ""));
     const isSec = n => secNos.has(toAscii(n).replace(/\s+/g, ""));
     if (dir === "en-hi") {
+      for (const [source, wrong, right] of HINDI_PHRASES) if (source.test(src)) t = t.replace(wrong, right);
+      if (/\bcharge[- ]sheet\b/i.test(src)) t = t.replace(/आरोपपत्र (दाखिल|पेश|प्रस्तुत) की\b/g, "आरोपपत्र $1 किया").replace(/आरोपपत्र (दाखिल|पेश|प्रस्तुत) की(?=\s|[।,.!?]|$)/g, "आरोपपत्र $1 किया");
       t = t.replace(new RegExp(`(?:${law})`, "g"), m => LAW_HI[m]);
       // "Section 318(4)" comes out as अनुभाग / खंड / सेक्शन 318(4): the law's own word is धारा
       t = t.replace(new RegExp(`(?:अनुभागों|अनुभाग|खंडों|खंड|सेक्शन)\\s*(${NUM})`, "g"), (m, n) => isSec(n) ? "धारा " + n : m);
@@ -103,6 +131,7 @@ const Tr = (() => {
     const latin = (out.match(/[A-Za-z]{3,}/g) || []).filter(w => !/^(?:BNSS|BNS|BSA|IPC|CrPC|CRPC|IEA|CPC|NDPS|POCSO|SCC|AIR|FIR|OnLine|Act|Rs|INR)$/i.test(w));
     if (dir === "en-hi" && latin.length > 8) flags.push(`⚠️ कुछ अंग्रेज़ी शब्द अनुवाद नहीं हुए (${[...new Set(latin)].slice(0, 6).join(", ")}…) — जाँचें`);
     if (dir === "hi-en" && /[ऀ-ॿ]{2,}/.test(out)) flags.push("ℹ️ कुछ हिंदी शब्द (जैसे नाम) मूल लिपि में रखे गए हैं — चाहें तो अंग्रेज़ी में लिखें");
+    if (dir === "en-hi" && hindiQuality(src, out)) flags.push("❗ हिंदी पाठ या निषेधसूचक शब्द मूल से जाँचें।");
     flags.push("ℹ️ मशीन अनुवाद है: अर्थ, कानूनी शब्द और व्याकरण की अंतिम जाँच वकील करें।");
     return flags;
   }
@@ -143,7 +172,20 @@ const Tr = (() => {
       }
       if (buf) out.push({ text: buf });
     }
-    return out;
+    const bounded = [];
+    for (const p of out) {
+      if (!p.text || p.text.length <= 1500) { bounded.push(p); continue; }
+      let rest = p.text;
+      while (rest.length > 1500) {
+        let cut = rest.lastIndexOf(" ", 1500);
+        if (cut < 1) cut = 1500;
+        bounded.push({text:rest.slice(0,cut)}, {keep:" "});
+        rest = rest.slice(cut).trimStart();
+      }
+      if (rest) bounded.push({text:rest});
+    }
+    // Sentence chunks of the same paragraph must not run into each other.
+    return bounded.flatMap((p,i)=>i && p.text && bounded[i-1].text ? [{keep:" "},p] : [p]);
   }
 
   async function ready() { if (!native()) return false; try { return !!(await ncall("trStatus")).ready; } catch (_) { return false; } }
@@ -153,7 +195,7 @@ const Tr = (() => {
   const sameNumbers = (a, b) => { const x = numbers(a), y = numbers(b); const k = Object.keys(x); return k.length === Object.keys(y).length && k.every(n => x[n] === y[n]) && lawNames(a) === lawNames(b); };
   async function one(src, tgt, text, dir) {
     const r = await ncall("translate", src, tgt, prepare(text, dir));
-    if (r.error) throw new Error("अनुवाद नहीं हुआ: " + r.error);
+    if (r.error || typeof r.text !== "string" || !r.text.trim()) throw new Error("अनुवाद नहीं हुआ: " + (r.error || "खाली उत्तर"));
     return repair(text, r.text, dir);
   }
   // sentences (an abbreviation's full stop is not an end: prepare() has already written those out)
@@ -180,13 +222,13 @@ const Tr = (() => {
       if (!p.text) { outText += p.keep; continue; }
       let t = await one(src, tgt, p.text, dir);
       // a number dropped or changed: translate the paragraph again sentence by sentence (shorter input = fewer slips)
-      if (!sameNumbers(p.text, t)) {
+      if (!sameNumbers(p.text, t) || (dir === "en-hi" && hindiQuality(p.text, t))) {
         const ss = sentences(p.text);
         if (ss.length > 1 || opts.inlineSource) {
           const outS = [];
           for (const x of ss) {
             const y = await one(src, tgt, x, dir);
-            if (!sameNumbers(x, y) && opts.inlineSource) { marked++; outS.push(y + " ❗[मूल: " + x.trim() + "]"); } else outS.push(y);
+            if ((!sameNumbers(x, y) || (dir === "en-hi" && hindiQuality(x, y))) && opts.inlineSource) { marked++; outS.push(y + " ❗[मूल: " + x.trim() + "]"); } else outS.push(y);
           }
           t = outS.join(" ");
         }
@@ -196,13 +238,13 @@ const Tr = (() => {
     }
     if (tgt === "en") outText = formalEnglish(outText);
     // with inlineSource the original is already beside each doubtful sentence: count those instead of listing numbers
-    const flags = opts.inlineSource ? (marked ? [`❗ ${marked} वाक्य में अंक/तारीख मूल से अलग — वहीं ❗[मूल: …] में अंग्रेज़ी मूल दिया है`] : [])
+    const flags = opts.inlineSource ? (marked ? [`❗ ${marked} वाक्य में अंक/तारीख या हिंदी की जाँच आवश्यक — वहीं ❗[मूल: …] में अंग्रेज़ी मूल दिया है`] : [])
       : check(text, outText, dir, opts);
     return { text: outText, marked, flags: [...flags, ...glossaryHints(text, outText, dir)] };
   }
 
   const useGlossary = rows => { GLOSSARY = rows; };   // for tests
-  return { translate, prepare, repair, glossaryHints, check, formalEnglish, ready, download, available: () => !!native(), loadGlossary, pieces, useGlossary };
+  return { translate, prepare, repair, glossaryHints, check, formalEnglish, ready, download, available: () => !!native(), loadGlossary, pieces, useGlossary, hindiQuality };
 })();
 // ---- the "अनुवाद" screen: translate, check, edit, copy / PDF / share; and the Legal Dictionary search ----
 Tr.render = function () {
@@ -366,7 +408,7 @@ Tr.bindDocument = function(root) {
       }
       const complete=!missing.length;
       showResult(translated.join("\n\n"),sources.join("\n\n"),complete,file.name);
-      say(complete?"सभी "+total+" पृष्ठों का पाठ अनुवादित। "+(warn?warn+" वाक्यों के अंक जाँचें। ":"")+"OCR/कानूनी अर्थ मूल से मिलाएँ।":"अधूरा: पृष्ठ "+missing.join(", ")+" में पाठ नहीं मिला।");
+      say(complete?"सभी "+total+" पृष्ठों का पाठ अनुवादित। "+(warn?warn+" वाक्यों के अंक या हिंदी जाँचें। ":"")+"OCR/कानूनी अर्थ मूल से मिलाएँ।":"अधूरा: पृष्ठ "+missing.join(", ")+" में पाठ नहीं मिला।");
     }catch(e){if(root.isConnected&&active===token){if(translated.length)showResult(translated.join("\n\n"),sources.join("\n\n"),false,file.name);say("अधूरा: "+(e.message||e));}}
     finally{if(doc)await doc.destroy().catch(()=>{});if(active===token){go.disabled=input.disabled=false;stop.hidden=true;active=null;}}
   };
