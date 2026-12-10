@@ -68,7 +68,7 @@ jobs:
           python3 pipeline/build_web.py web/advocate
           python3 pipeline/build_seo.py web/advocate
           cp pipeline/site-verification/google*.html web/advocate/
-          python3 -c 'import xml.etree.ElementTree as E; assert len(E.parse("web/advocate/sitemap.xml").getroot()) == 9'
+          python3 -c 'import xml.etree.ElementTree as E; assert len(E.parse("web/advocate/sitemap.xml").getroot()) == 10'
           node --check web/advocate/app.js
           test -f web/advocate/index.html
           python3 -c 'import os,pathlib; p=pathlib.Path("web/advocate/index.html"); p.write_text(p.read_text().replace("</head>", "<meta name=\"advocate-build\" content=\"" + os.environ["GITHUB_SHA"] + "\"></head>", 1))'
@@ -115,6 +115,8 @@ jobs:
           assert not re.search(r'<p class="practice web-notice">', html)
           PY
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/sitemap.xml | grep -q 'fir-download/'
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/sitemap.xml | grep -q 'law-pdf-library/'
+          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/law-pdf-library/ | grep -F 'कानून की किताबें और अधिनियम PDF' >/dev/null
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/robots.txt | grep -q 'Sitemap:'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/fir-download/ | grep -q 'पहले क्या तैयार रखें'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/ | grep -F 'KaagazKit Advocate' >/dev/null
