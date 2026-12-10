@@ -131,7 +131,7 @@ def build(out):
             f'<link rel="canonical" href="{BASE}">\n' + og(HOME_TITLE, HOME_DESC, BASE) + "\n" + json_ld())
     html, count = re.subn(r"<title>[^<]*</title>", lambda m: head, html, count=1)
     assert count == 1, "index.html has no <title>"
-    html = html.replace('<main id="view"></main>', '<main id="view"></main><details class="panel seo-guides compact-detail"><summary>कानूनी जानकारी एवं सहायता</summary><p class="hint">स्वतंत्र कानूनी सूचना सेवा, सरकारी ऐप नहीं।</p>' + nav() + '</details>')
+    html = html.replace('<main id="view"></main>', '<main id="view"></main><details class="panel seo-guides compact-detail"><summary>कानूनी जानकारी एवं सहायता</summary><h1 style="font-size:1rem">' + BRAND + '</h1><p class="hint">स्वतंत्र कानूनी सूचना सेवा, सरकारी ऐप नहीं।</p>' + nav() + '</details>')
     index.write_text(html)
     for slug,(title,desc,sections,route,cta,links) in PAGES.items():
         directory=out/slug
