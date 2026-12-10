@@ -424,24 +424,27 @@ const BOOK_STARTER = [
     "Bharatiya Nyaya Sanhita, 2023",
     "भारतीय न्याय संहिता",
     "BNS",
-    "https://www.indiacode.nic.in/indiacode/handle/123456789/20062",
-    "crime"
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/20062?col=123456789%2F1362&view_type=search",
+    "crime",
+    ""
   ],
   [
     "central",
     "Bharatiya Nagarik Suraksha Sanhita, 2023",
     "भारतीय नागरिक सुरक्षा संहिता",
     "BNSS",
-    "https://www.indiacode.nic.in/indiacode/handle/123456789/20099",
-    "crime"
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/20099?view_type=browse",
+    "crime",
+    ""
   ],
   [
     "central",
     "Bharatiya Sakshya Adhiniyam, 2023",
     "भारतीय साक्ष्य अधिनियम",
     "BSA",
-    "https://www.indiacode.nic.in/indiacode/handle/123456789/20063",
-    "crime"
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/20063?col=123456789%2F1362&view_type=search",
+    "crime",
+    ""
   ],
   [
     "central",
@@ -457,7 +460,7 @@ const BOOK_STARTER = [
     "Code of Criminal Procedure, 1973",
     "दंड प्रक्रिया संहिता (पुराना कानून)",
     "CRPC",
-    "https://www.indiacode.nic.in/bitstream/123456789/15269/1/crpc.pdf",
+    "https://www.indiacode.nic.in/bitstream/123456789/13624/1/the_code_of_criminal_procedure%2C_1973.pdf",
     "crime",
     "en"
   ],
@@ -468,14 +471,14 @@ const BOOK_STARTER = [
     "CONSTITUTION",
     "https://www.legislative.gov.in/static/uploads/2025/08/b9a933fb88c0a5afba254256bc55a3f0.pdf",
     "",
-    "hi"
+    "both"
   ],
   [
     "central",
     "Transfer of Property Act, 1882",
     "संपत्ति अंतरण अधिनियम",
     "TPA",
-    "https://www.indiacode.nic.in/bitstream/123456789/2338/1/A1882-04.pdf",
+    "https://indiacode.gov.in/server/api/core/bitstreams/df9f8770-4efe-4cf9-85ba-1ea884649679/content",
     "property",
     "en"
   ],
@@ -484,32 +487,36 @@ const BOOK_STARTER = [
     "Hindu Marriage Act, 1955",
     "हिन्दू विवाह अधिनियम",
     "HMA",
-    "https://www.indiacode.nic.in/indiacode/handle/123456789/1560",
-    "family"
+    "https://www.indiacode.nic.in/bitstream/123456789/1560/1/A1955-25Eng.pdf",
+    "family",
+    "en"
   ],
   [
     "central",
     "Consumer Protection Act, 2019",
     "उपभोक्ता संरक्षण अधिनियम",
     "CPA",
-    "https://www.indiacode.nic.in/indiacode/handle/123456789/15256",
-    "consumer"
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/15256?sam_handle=123456789%2F1362&view_type=browse",
+    "consumer",
+    ""
   ],
   [
     "central",
     "Information Technology Act, 2000",
     "सूचना प्रौद्योगिकी अधिनियम",
     "IT",
-    "https://www.indiacode.nic.in/indiacode/handle/123456789/1999",
-    "cyber"
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/1999?locale=en",
+    "cyber",
+    ""
   ],
   [
     "central",
     "Code on Wages, 2019",
     "मजदूरी संहिता",
     "WAGES",
-    "https://www.indiacode.nic.in/indiacode/handle/123456789/15793",
-    "labour"
+    "https://www.indiacode.nic.in/bitstream/123456789/15793/1/aA2019-29.pdf?v=20260519104426",
+    "labour",
+    "en"
   ],
   [
     "mp",
@@ -525,7 +532,7 @@ const BOOK_STARTER = [
     "Uttar Pradesh Revenue Code, 2006",
     "उत्तर प्रदेश राजस्व संहिता, 2006",
     "UPRC",
-    "https://www.indiacode.nic.in/bitstream/123456789/17001/3/pradesh_revenue_code_2006.pdf",
+    "https://indiacode.gov.in/server/api/core/bitstreams/f50138e5-b801-4ade-b326-73043132a9e5/content",
     "property",
     "en"
   ],
@@ -556,7 +563,7 @@ const BOOK_STARTER = [
     "property",
     "en"
   ]
-].map(([state,title,hi,key,url,topic,lang])=>({state,title,hi,key,url,topic,pdf_hi:lang==="hi"?url:"",pdf_en:lang==="en"?url:"",text:norm([title,hi,key,STATE_NAME[state]].join(" "))}));
+].map(([state,title,hi,key,url,topic,lang])=>({state,title,hi,key,url,topic,pdf_hi:lang==="hi"||lang==="both"?url:"",pdf_en:lang==="en"||lang==="both"?url:"",text:norm([title,hi,key,STATE_NAME[state]].join(" "))}));
 let acts = null;
 async function loadActs() {
   if (acts) return acts;
@@ -599,6 +606,14 @@ function actCard(a) {
   ${!a.pdf_hi?'<p class="hint">हिंदी PDF के लिए मूल सरकारी स्रोत देखें।</p>':""}
   <details class="compact-detail"><summary>मूल स्रोत, संशोधन और फैसले</summary>${btn(a.url,"India Code")}${amend}<button class="btn" data-faisle="${esc(faisleQuery(a.title))}">इस कानून पर फैसले</button></details></article>`;
 }
+function filterBooks(list,q,st,topic="") {
+  q=String(q||"").trim();
+  const alias=BOOK_ALIASES[q]||q.toUpperCase();
+  const selected=topic||BOOK_ALIASES[q]||Object.keys(BOOK_TOPICS).find(k=>BOOK_TOPICS[k].hi===q);
+  const words=BOOK_TOPICS[selected]?.words||BOOK_NAMES[alias];
+  const ok=words?(a=>(Boolean(BOOK_TOPICS[selected])&&a.topic===selected)||a.key===alias||words.some(w=>norm(a.title||"").includes(norm(w)))):q?matcher(q):()=>true;
+  return list.filter(a=>(!st||a.state===st)&&ok(a));
+}
 function showKanoon() {
   $("#view").innerHTML=$("#tpl-kanoon").innerHTML;
   const input=$("#kq"),state=$("#kstate"),box=$("#kresults"),stat=$("#kstatus"),findBtn=$("#kfind"),more=$("#kmore"),changes=$("#kchanges"),external=$("#kexternal");
@@ -611,9 +626,7 @@ function showKanoon() {
     visible=20;hits=[];box.innerHTML="";more.hidden=true;stat.textContent="कानून खोज रहे हैं…";findBtn.disabled=true;
     try {
       const list=await loadActs();if(!box.isConnected||id!==seq)return;
-      const alias=BOOK_ALIASES[q]||q.toUpperCase(),selected=topic||BOOK_ALIASES[q]||Object.keys(BOOK_TOPICS).find(k=>BOOK_TOPICS[k].hi===q),words=BOOK_TOPICS[selected]?.words||BOOK_NAMES[alias];
-      const ok=words?(a=>a.topic===selected||a.key===alias||words.some(w=>norm(a.title||"").includes(norm(w)))):q?matcher(q):()=>true;
-      hits=list.filter(a=>(!st||a.state===st)&&ok(a));
+      hits=filterBooks(list,q,st,topic);
       stat.textContent=hits.length?(list.starterOnly?"प्रमुख सरकारी स्रोतों की सूची: ":"उपलब्ध सूची: ")+hits.length+" कानून मिले।": "इस सूची में कानून नहीं मिला। नीचे सरकारी स्रोत से खोजें।";
       render();if(!hits.length)external.open=true;
     }catch(_){if(box.isConnected&&id===seq){stat.textContent="कानूनों की स्थानीय सूची नहीं खुली। सरकारी India Code से खोज सकते हैं।";external.open=true;}}
