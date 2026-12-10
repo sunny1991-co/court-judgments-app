@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/law-archive.yml','pipeline/law_archive.py','pipeline/restore_law_state.py']
+    paths: ['.github/workflows/law-archive.yml','pipeline/law_archive.py','pipeline/restore_law_state.py','pipeline/indiacode_catalogue.py']
 permissions:
   contents: write
   actions: write
