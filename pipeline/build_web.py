@@ -12,6 +12,51 @@ for p in src.iterdir():
 html = (out / "index.html").read_text()
 html = html.replace('<main id="view"></main>', '<p class="practice web-notice">KaagazKit Advocate — लैपटॉप संस्करण · फैसले, FIR लिंक और कानून खोजें। फोन वाले अनुवाद/PDF टूल्स अभी यहाँ उपलब्ध नहीं हैं।</p><main id="view"></main>')
 html = html.replace('<script src="app.js"></script>', '').replace('</body>', '<script src="app.js"></script>\n</body>')
+# Optional web-only analytics; never transmit legal inputs or document contents.
+import os
+import re
+measurement_id = os.environ.get("ADVOCATE_GA_ID", "").strip()
+if measurement_id and not re.fullmatch(r"G-[A-Z0-9]+", measurement_id):
+    raise ValueError("Invalid ADVOCATE_GA_ID")
+if measurement_id:
+    analytics = r"""<script>
+(() => {
+  const id = "__GA_ID__";
+  const routes = new Set(["home","fir","dhara","case-analysis","sc","hc","search","kanoon","draft","anuvad","pdf","saved","settings","judgment-section"]);
+  const base = location.origin + "/advocate/";
+  let enabled = false;
+  const send = () => {
+    if (!enabled) return;
+    const raw = location.hash.slice(1);
+    const feature = routes.has(raw) ? raw : "other";
+    window.gtag("event","feature_open",{feature_name:feature,page_location:base,page_title:"Advocate",page_referrer:""});
+  };
+  const button = document.createElement("button");
+  button.type = "button"; button.className = "link";
+  const start = () => {
+    if (enabled) return;
+    enabled = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function(){window.dataLayer.push(arguments);};
+    window.gtag("js",new Date());
+    window.gtag("config",id,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:base,page_title:"Advocate",page_referrer:""});
+    const script = document.createElement("script");
+    script.async = true; script.referrerPolicy = "no-referrer";
+    script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+    document.head.appendChild(script);
+    send();
+  };
+  const update = () => {button.textContent = enabled ? "उपयोग आँकड़े बंद करें" : "अनाम उपयोग आँकड़े साझा करें";};
+  button.onclick = () => {
+    if (enabled) {window["ga-disable-"+id]=true;localStorage.removeItem("advocate_analytics");location.reload();return;}
+    localStorage.setItem("advocate_analytics","yes");start();update();
+  };
+  document.querySelector("footer").appendChild(button);
+  if (localStorage.getItem("advocate_analytics")==="yes") start();
+  update();window.addEventListener("hashchange",send);
+})();
+</script>""".replace("__GA_ID__", measurement_id)
+    html = html.replace("</body>", analytics + "\n</body>")
 (out / "index.html").write_text(html)
 app = (out / "app.js").read_text()
 old = '  if (cache[name] && !fresh) return cache[name];'
