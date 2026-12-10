@@ -142,3 +142,15 @@ def test_document_translation_in_existing_translation_screen():
     assert 'recognizeEnglish' in js and 'recognizeEnglish' in java
     assert 'doc.numPages' in js and 'missing.length' in js
     assert 'Native.printDraft' in js and 'inlineSource:true' in js
+
+
+def test_law_library_starter_and_source_layout():
+    root = Path(__file__).resolve().parents[1]
+    www = root/"android/app/src/main/assets/www"
+    js = (www/"app.js").read_text()
+    css = (www/"style.css").read_text()
+    assert 'BOOK_STARTER' in js and 'acts=BOOK_STARTER.slice()' in js
+    assert 'Madhya Pradesh Land Revenue Code, 1959' in js
+    assert 'land_revenue.pdf' in js
+    assert 'findBtn.onclick=find' in js
+    assert '#klinks{display:grid' in css

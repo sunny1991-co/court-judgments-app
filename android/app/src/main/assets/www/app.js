@@ -417,13 +417,143 @@ function linkList(list) {
   return list.map(([t, u, n]) => `<a class="btn wide" style="text-align:left;text-decoration:none" href="${esc(u)}">${esc(t)} ↗${n ? `<br><small class="hint">${esc(n)}</small>` : ""}</a>`).join("");
 }
 const STATE_NAME = { central: "Kendra", up: "Uttar Pradesh", mp: "Madhya Pradesh", rj: "Rajasthan", dl: "Delhi" };
-let acts = null;  // in-app act list (approved data from the phone collector), null = not published yet
+// Curated official-source starter catalogue, available even if acts.json is absent.
+const BOOK_STARTER = [
+  [
+    "central",
+    "Bharatiya Nyaya Sanhita, 2023",
+    "भारतीय न्याय संहिता",
+    "BNS",
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/20062",
+    "crime"
+  ],
+  [
+    "central",
+    "Bharatiya Nagarik Suraksha Sanhita, 2023",
+    "भारतीय नागरिक सुरक्षा संहिता",
+    "BNSS",
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/20099",
+    "crime"
+  ],
+  [
+    "central",
+    "Bharatiya Sakshya Adhiniyam, 2023",
+    "भारतीय साक्ष्य अधिनियम",
+    "BSA",
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/20063",
+    "crime"
+  ],
+  [
+    "central",
+    "Indian Penal Code, 1860",
+    "भारतीय दंड संहिता (पुराना कानून)",
+    "IPC",
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/15407",
+    "crime"
+  ],
+  [
+    "central",
+    "Code of Criminal Procedure, 1973",
+    "दंड प्रक्रिया संहिता (पुराना कानून)",
+    "CRPC",
+    "https://www.indiacode.nic.in/handle/123456789/15247",
+    "crime"
+  ],
+  [
+    "central",
+    "Constitution of India",
+    "भारत का संविधान",
+    "CONSTITUTION",
+    "https://www.legislative.gov.in/static/uploads/2025/07/c9fe9c9b6840524844316f74bb1c556c.pdf",
+    "",
+    "hi"
+  ],
+  [
+    "central",
+    "Transfer of Property Act, 1882",
+    "संपत्ति अंतरण अधिनियम",
+    "TPA",
+    "https://www.indiacode.nic.in/bitstream/123456789/14648/1/tpa.pdf",
+    "property",
+    "en"
+  ],
+  [
+    "central",
+    "Hindu Marriage Act, 1955",
+    "हिन्दू विवाह अधिनियम",
+    "HMA",
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/1560",
+    "family"
+  ],
+  [
+    "central",
+    "Consumer Protection Act, 2019",
+    "उपभोक्ता संरक्षण अधिनियम",
+    "CPA",
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/15256",
+    "consumer"
+  ],
+  [
+    "central",
+    "Information Technology Act, 2000",
+    "सूचना प्रौद्योगिकी अधिनियम",
+    "IT",
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/1999",
+    "cyber"
+  ],
+  [
+    "central",
+    "Code on Wages, 2019",
+    "मजदूरी संहिता",
+    "WAGES",
+    "https://www.indiacode.nic.in/indiacode/handle/123456789/15793",
+    "labour"
+  ],
+  [
+    "mp",
+    "Madhya Pradesh Land Revenue Code, 1959",
+    "मध्य प्रदेश भू-राजस्व संहिता, 1959",
+    "MPLRC",
+    "https://www.indiacode.nic.in/bitstream/123456789/12752/3/land_revenue.pdf",
+    "property",
+    "en"
+  ],
+  [
+    "up",
+    "Uttar Pradesh Revenue Code, 2006",
+    "उत्तर प्रदेश राजस्व संहिता, 2006",
+    "UPRC",
+    "https://www.indiacode.nic.in/bitstream/123456789/17001/1/revcodeenglish.pdf",
+    "property",
+    "en"
+  ],
+  [
+    "up",
+    "Uttar Pradesh Regulation of Urban Premises Tenancy Act, 2021",
+    "उत्तर प्रदेश नगरीय परिसर किरायेदारी विनियमन अधिनियम, 2021",
+    "UPTENANCY",
+    "https://www.indiacode.nic.in/handle/123456789/21157",
+    "property"
+  ],
+  [
+    "dl",
+    "Delhi Rent Control Act, 1958",
+    "दिल्ली किराया नियंत्रण अधिनियम, 1958",
+    "DRC",
+    "https://www.indiacode.nic.in/bitstream/123456789/19223/1/a1958-59.pdf",
+    "property",
+    "en"
+  ]
+].map(([state,title,hi,key,url,topic,lang])=>({state,title,hi,key,url,topic,pdf_hi:lang==="hi"?url:"",pdf_en:lang==="en"?url:"",text:norm([title,hi,key,STATE_NAME[state]].join(" "))}));
+let acts = null;
 async function loadActs() {
   if (acts) return acts;
-  const d = await getJSON("acts.json");
-  const cols = d.cols;
-  acts = d.rows.map(r => { const a = {}; cols.forEach((c, i) => { a[c] = r[i]; }); a.text = norm([a.title, a.no, a.year, STATE_NAME[a.state]].join(" ")); return a; });
-  acts.updated = d.updated || "";
+  try {
+    const d = await getJSON("acts.json");
+    if (!Array.isArray(d.cols)||!Array.isArray(d.rows)) throw Error("invalid acts");
+    const remote=d.rows.map(r=>{const a={};d.cols.forEach((k,i)=>{a[k]=r[i];});a.text=norm([a.title,a.no,a.year,STATE_NAME[a.state]].join(" "));return a;});
+    acts=[...BOOK_STARTER,...remote.filter(a=>!BOOK_STARTER.some(b=>b.url===a.url))];acts.updated=d.updated||"";acts.starterOnly=false;
+  } catch (_) { acts=BOOK_STARTER.slice();acts.starterOnly=true; }
   return acts;
 }
 // Judgment search words for an act: drop "The", "(...)", the year and a trailing "Act".
@@ -452,9 +582,9 @@ function actCard(a) {
   const btn=(u,t)=>u?`<a class="btn" style="text-decoration:none" href="${esc(u)}">${t} ↗</a>`:"";
   const amend=(a.amend||[]).length?`<details><summary class="hint">संशोधन / अधिसूचना (${a.amend.length})</summary>${a.amend.map(([t,u])=>`<div><a href="${esc(u)}">${esc(t)} ↗</a></div>`).join("")}</details>`:"";
   const name={central:"केंद्र",up:"उत्तर प्रदेश",mp:"मध्य प्रदेश",rj:"राजस्थान",dl:"दिल्ली"}[a.state]||a.state||"";
-  return `<article class="card"><b>${esc(a.title)}</b><div class="hint">${esc(name)}${a.no?" · अधिनियम संख्या "+esc(a.no):""}${a.date?" · "+esc(a.date):""}</div>
+  return `<article class="card"><b>${esc(a.hi||a.title)}</b>${a.hi?`<div class="hint">${esc(a.title)}</div>`:""}<div class="hint">${esc(name)}${a.no?" · अधिनियम संख्या "+esc(a.no):""}${a.date?" · "+esc(a.date):""}</div>
   <div class="actions">${btn(a.pdf_hi,"हिंदी PDF")}${btn(a.pdf_en,"अंग्रेजी PDF")}${!a.pdf_hi&&!a.pdf_en?btn(a.url,"मूल कानून खोलें"):""}</div>
-  ${!a.pdf_hi?'<p class="hint">हिंदी PDF स्थानीय सूची में उपलब्ध नहीं है।</p>':""}
+  ${!a.pdf_hi?'<p class="hint">हिंदी PDF के लिए मूल सरकारी स्रोत देखें।</p>':""}
   <details class="compact-detail"><summary>मूल स्रोत, संशोधन और फैसले</summary>${btn(a.url,"India Code")}${amend}<button class="btn" data-faisle="${esc(faisleQuery(a.title))}">इस कानून पर फैसले</button></details></article>`;
 }
 function showKanoon() {
@@ -469,32 +599,32 @@ function showKanoon() {
     visible=20;hits=[];box.innerHTML="";more.hidden=true;stat.textContent="कानून खोज रहे हैं…";findBtn.disabled=true;
     try {
       const list=await loadActs();if(!box.isConnected||id!==seq)return;
-      const alias=BOOK_ALIASES[q]||q.toUpperCase(),words=BOOK_TOPICS[topic||BOOK_ALIASES[q]]?.words||BOOK_NAMES[alias];
-      const ok=words?(a=>words.some(w=>norm(a.title||"").includes(norm(w)))):q?matcher(q):()=>true;
+      const alias=BOOK_ALIASES[q]||q.toUpperCase(),selected=topic||BOOK_ALIASES[q]||Object.keys(BOOK_TOPICS).find(k=>BOOK_TOPICS[k].hi===q),words=BOOK_TOPICS[selected]?.words||BOOK_NAMES[alias];
+      const ok=words?(a=>a.topic===selected||a.key===alias||words.some(w=>norm(a.title||"").includes(norm(w)))):q?matcher(q):()=>true;
       hits=list.filter(a=>(!st||a.state===st)&&ok(a));
-      stat.textContent=hits.length?"उपलब्ध सूची में "+hits.length+" कानून मिले।":"स्थानीय सूची में कोई परिणाम नहीं।";
+      stat.textContent=hits.length?(list.starterOnly?"प्रमुख सरकारी स्रोतों की सूची: ":"उपलब्ध सूची: ")+hits.length+" कानून मिले।": "इस सूची में कानून नहीं मिला। नीचे सरकारी स्रोत से खोजें।";
       render();if(!hits.length)external.open=true;
     }catch(_){if(box.isConnected&&id===seq){stat.textContent="कानूनों की स्थानीय सूची नहीं खुली। सरकारी India Code से खोज सकते हैं।";external.open=true;}}
     finally{if(box.isConnected&&id===seq)findBtn.disabled=false;}
   };
   const clear=()=>{seq++;topic="";hits=[];input.value="";state.value="";box.innerHTML="";stat.textContent="";more.hidden=true;findBtn.disabled=false;input.focus();};
   $("#kgo").onclick=()=>{
-    const st=state.value,word=topic?BOOK_TOPICS[topic].words[0]:input.value.trim();
+    const st=state.value,raw=input.value.trim(),chosen=topic||BOOK_ALIASES[raw]||Object.keys(BOOK_TOPICS).find(k=>BOOK_TOPICS[k].hi===raw),word=BOOK_TOPICS[chosen]?.words[0]||raw;
     const key=BOOK_ALIASES[word]||word.toUpperCase();
     const q=[BOOK_NAMES[key]?.[0]||word,st&&st!=="central"?STATE_NAME[st]:""].filter(Boolean).join(" ");
     if(!q){location.href=ACT_LINKS[0][1];return;}location.href=icSearchUrl(q);
   };
-  findBtn.onclick=()=>{topic="";find();};$("#kreset").onclick=clear;
+  findBtn.onclick=find;$("#kreset").onclick=clear;
   input.oninput=()=>{topic="";seq++;findBtn.disabled=false;hits=[];box.innerHTML="";stat.textContent="";more.hidden=true;};
-  input.onkeydown=e=>{if(e.key==="Enter"){topic="";find();}};
+  input.onkeydown=e=>{if(e.key==="Enter"){find();}};
   state.onchange=find;
   more.onclick=()=>{visible+=20;const scroll=window.scrollY;render();window.scrollTo(0,scroll);};
   $("#ktopics").onclick=e=>{const b=e.target.closest("[data-topic]");if(!b)return;topic=b.dataset.topic;input.value=BOOK_TOPICS[topic].hi;find();};
-  $("#kpopular").onclick=e=>{const b=e.target.closest("[data-book]");if(!b)return;topic="";input.value=b.dataset.book==="constitution"?"संविधान":b.dataset.book;find();};
+  $("#kpopular").onclick=e=>{const b=e.target.closest("[data-book]");if(!b)return;topic="";state.value="central";input.value=b.dataset.book==="constitution"?"संविधान":b.dataset.book;find();};
   box.onclick=e=>{const b=e.target.closest("[data-faisle]");if(b)handoff("sc",{scQuery:b.dataset.faisle});};
   const handed=sessionStorage.getItem("kQuery"),focus=sessionStorage.getItem("kFocus");
   sessionStorage.removeItem("kQuery");sessionStorage.removeItem("kFocus");
-  if(handed){input.value=handed;find();}else if(focus==="state")state.focus();
+  if(handed){input.value=handed;find();}else {if(focus==="state")state.focus();find();}
   getJSON("acts_changes.json").then(d=>{
     if(!changes.isConnected)return;
     const ch=(d.changes||[]).slice(0,25);
