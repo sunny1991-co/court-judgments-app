@@ -170,7 +170,12 @@ def run(work):
         old=pending.get(url,{})
         pending[url]={**old,**item}
     # New/uncollected first; failures and old versions rotate rather than block the queue.
-    order=sorted(pending,key=lambda u:(pending[u].get("attempted",""),-int(year_of(pending[u].get("title",""),pending[u].get("date","")) or 0),u))
+    def year(u):
+        return int(year_of(pending[u].get("title",""),pending[u].get("date","")) or 0)
+    # Reserve some of each run for newly observed laws; rotate older backlog and rechecks.
+    newest=sorted((u for u in pending if not pending[u].get("attempted")),key=lambda u:(-year(u),u))[:12]
+    rotated=sorted(pending,key=lambda u:(pending[u].get("attempted",""),year(u),u))
+    order=list(dict.fromkeys(newest+rotated))
     done=0
     attempted=0
     for url in order:

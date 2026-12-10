@@ -602,7 +602,7 @@ function actCard(a) {
   const amend=(a.amend||[]).length?`<details><summary class="hint">संशोधन / अधिसूचना (${a.amend.length})</summary>${a.amend.map(([t,u])=>`<div><a href="${esc(u)}">${esc(t)} ↗</a></div>`).join("")}</details>`:"";
   const name={central:"केंद्र",up:"उत्तर प्रदेश",mp:"मध्य प्रदेश",rj:"राजस्थान",dl:"दिल्ली"}[a.state]||a.state||"";
   return `<article class="card"><b>${esc(a.hi||a.title)}</b>${a.hi?`<div class="hint">${esc(a.title)}</div>`:""}<div class="hint">${esc(name)}${a.no?" · अधिनियम संख्या "+esc(a.no):""}${a.date?" · "+esc(a.date):""}</div>
-  <div class="actions">${archivedLawLink(a.pdf_hi||a.pdf_en||a.url)}${btn(a.pdf_hi,"हिंदी PDF")}${btn(a.pdf_en,"अंग्रेजी PDF")}${!a.pdf_hi&&!a.pdf_en?btn(a.url,"मूल कानून खोलें"):""}</div>
+  <div class="actions">${archivedLawLink(a.url)}${a.pdf_hi&&a.pdf_hi!==a.url?archivedLawLink(a.pdf_hi):""}${a.pdf_en&&a.pdf_en!==a.url&&a.pdf_en!==a.pdf_hi?archivedLawLink(a.pdf_en):""}${btn(a.pdf_hi,"हिंदी PDF")}${btn(a.pdf_en,"अंग्रेजी PDF")}${!a.pdf_hi&&!a.pdf_en?btn(a.url,"मूल कानून खोलें"):""}</div>
   ${!a.pdf_hi?'<p class="hint">हिंदी PDF के लिए मूल सरकारी स्रोत देखें।</p>':""}
   <details class="compact-detail"><summary>मूल स्रोत, संशोधन और फैसले</summary>${btn(a.url,"India Code")}${amend}<button class="btn" data-faisle="${esc(faisleQuery(a.title))}">इस कानून पर फैसले</button></details></article>`;
 }
@@ -617,7 +617,7 @@ function filterBooks(list,q,st,topic="") {
 let lawArchive={entries:{}};
 function archivedLawLink(source,title="संग्रहित PDF डाउनलोड") {
   const rows=Object.values(lawArchive.entries||{}).filter(x=>x.source===source||x.catalogue_url===source);
-  const links=rows.flatMap(x=>(x.versions||[]).slice(0,1)).filter(v=>/^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/law-pdfs-[0-9a-f]{2}\/law-[0-9a-f]{64}\.pdf$/.test(v.url));
+  const links=rows.flatMap(x=>(x.versions||[]).filter(v=>v.sha256===x.latest_sha256)).filter(v=>/^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/law-pdfs-[0-9a-f]{2}\/law-[0-9a-f]{64}\.pdf$/.test(v.url));
   return [...new Map(links.map(v=>[v.url,v])).values()].map(v=>`<a class="btn primary" href="${esc(v.url)}">${esc(title)} ↗</a>`).join("");
 }
 function showLawUpdates(changes,focus) {
@@ -679,7 +679,21 @@ function showKanoon() {
   sessionStorage.removeItem("kQuery");sessionStorage.removeItem("kFocus");
   if(handed){input.value=handed;find();}else {if(focus==="state")state.focus();find();}
   showLawUpdates(changes,focus);
-  getJSON("law_archive.json").then(d=>{if(!box.isConnected)return;lawArchive=d;render();}).catch(()=>{});
+  getJSON("law_archive.json").then(async d=>{
+    if(!box.isConnected)return;lawArchive=d;
+    const base=await loadActs();if(!box.isConnected)return;
+    const seen=new Set(base.map(x=>x.url));
+    for(const r of Object.values(d.entries||{})){
+      if(!["act","act catalogue entry"].includes(r.type)||!r.catalogue_url||seen.has(r.catalogue_url)||!STATE_NAME[r.state])continue;
+      if(!archivedLawLink(r.catalogue_url))continue;
+      base.push({title:r.title,hi:r.hi,state:r.state,date:r.date,url:r.catalogue_url,text:norm([r.title,r.hi,r.date,STATE_NAME[r.state]].join(" "))});
+      seen.add(r.catalogue_url);
+    }
+    base.starterOnly=false;
+    if(!input.value&&!topic&&!hits.length&&stat.textContent==="")return;
+    await find();
+    if(box.isConnected)stat.textContent+=" · संग्रहित PDF: "+Number(d.last_run?.saved_sources||0);
+  }).catch(()=>{});
 }
 function showFIR() {
   $("#view").innerHTML = $("#tpl-fir").innerHTML;
