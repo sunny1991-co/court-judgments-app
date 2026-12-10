@@ -602,7 +602,7 @@ function actCard(a) {
   const amend=(a.amend||[]).length?`<details><summary class="hint">संशोधन / अधिसूचना (${a.amend.length})</summary>${a.amend.map(([t,u])=>`<div><a href="${esc(u)}">${esc(t)} ↗</a></div>`).join("")}</details>`:"";
   const name={central:"केंद्र",up:"उत्तर प्रदेश",mp:"मध्य प्रदेश",rj:"राजस्थान",dl:"दिल्ली"}[a.state]||a.state||"";
   return `<article class="card"><b>${esc(a.hi||a.title)}</b>${a.hi?`<div class="hint">${esc(a.title)}</div>`:""}<div class="hint">${esc(name)}${a.no?" · अधिनियम संख्या "+esc(a.no):""}${a.date?" · "+esc(a.date):""}</div>
-  <div class="actions">${btn(a.pdf_hi,"हिंदी PDF")}${btn(a.pdf_en,"अंग्रेजी PDF")}${!a.pdf_hi&&!a.pdf_en?btn(a.url,"मूल कानून खोलें"):""}</div>
+  <div class="actions">${archivedLawLink(a.url)}${a.pdf_hi&&a.pdf_hi!==a.url?archivedLawLink(a.pdf_hi):""}${a.pdf_en&&a.pdf_en!==a.url&&a.pdf_en!==a.pdf_hi?archivedLawLink(a.pdf_en):""}${btn(a.pdf_hi,"हिंदी PDF")}${btn(a.pdf_en,"अंग्रेजी PDF")}${!a.pdf_hi&&!a.pdf_en?btn(a.url,"मूल कानून खोलें"):""}</div>
   ${!a.pdf_hi?'<p class="hint">हिंदी PDF के लिए मूल सरकारी स्रोत देखें।</p>':""}
   <details class="compact-detail"><summary>मूल स्रोत, संशोधन और फैसले</summary>${btn(a.url,"India Code")}${amend}<button class="btn" data-faisle="${esc(faisleQuery(a.title))}">इस कानून पर फैसले</button></details></article>`;
 }
@@ -613,6 +613,34 @@ function filterBooks(list,q,st,topic="") {
   const words=BOOK_TOPICS[selected]?.words||BOOK_NAMES[alias];
   const ok=words?(a=>(Boolean(BOOK_TOPICS[selected])&&a.topic===selected)||a.key===alias||words.some(w=>norm(a.title||"").includes(norm(w)))):q?matcher(q):()=>true;
   return list.filter(a=>(!st||a.state===st)&&ok(a));
+}
+let lawArchive={entries:{}};
+function archivedLawLink(source,title="संग्रहित PDF डाउनलोड") {
+  const rows=Object.values(lawArchive.entries||{}).filter(x=>x.source===source||x.catalogue_url===source);
+  const links=rows.flatMap(x=>(x.versions||[]).filter(v=>v.sha256===x.latest_sha256)).filter(v=>/^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/law-pdfs-[0-9a-f]{2}\/law-[0-9a-f]{64}\.pdf$/.test(v.url));
+  return [...new Map(links.map(v=>[v.url,v])).values()].map(v=>`<a class="btn primary" href="${esc(v.url)}">${esc(title)} ↗</a>`).join("");
+}
+function showLawUpdates(changes,focus) {
+  changes.hidden=false;
+  changes.innerHTML=`<details id="law-news"><summary>🆕 नए कानून और संशोधन</summary>
+    <p class="hint">सरकारी PDF · प्रकाशन और लागू होने की तारीख अलग हैं।</p>
+    <label for="law-news-kind">प्रकार</label><select id="law-news-kind"><option value="">सभी दस्तावेज</option><option value="act">अधिनियम</option><option value="amendment">संशोधन</option><option value="bill">विधेयक</option><option value="gazette_listing">राजपत्र की नई प्रविष्टियाँ</option></select>
+    <div id="law-news-status" class="hint" role="status">सूची खोली जा रही है…</div><div id="law-news-list"></div>
+    <div id="law-news-sources"><a class="btn wide" href="https://egazette.gov.in/">भारत का ई-राजपत्र ↗</a><a class="btn wide" href="https://indiacode.gov.in/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6?spc.sf=dc.date.issued&amp;spc.sd=DESC">नए केंद्रीय कानून ↗</a></div>
+    <p class="hint">राज्यों के स्रोत नीचे सरकारी स्रोतों में हैं। सूची संपूर्ण नहीं है। राजपत्र प्रविष्टि अपने-आप लागू कानून नहीं होती।</p>
+    <div id="law-approved-changes"></div></details>`;
+  const root=changes.querySelector("#law-news"), list=changes.querySelector("#law-news-list"), status=changes.querySelector("#law-news-status"), kind=changes.querySelector("#law-news-kind");
+  if(focus==="updates"){root.open=true;changes.scrollIntoView();}
+  const safe=u=>{try{const x=new URL(u);return x.protocol==="https:"&&/(^|\.)(gov\.in|nic\.in)$/.test(x.hostname)?x.href:"";}catch(_){return "";}};
+  const labels={act:"अधिनियम",amendment:"संशोधन अधिनियम",bill:"प्रकाशित विधेयक",gazette_listing:"राजपत्र प्रविष्टि — प्रकार अपुष्ट"};
+  let entries=[];
+  function render(){const records=entries.filter(x=>!kind.value||x.type===kind.value).sort((a,b)=>String(b.published).localeCompare(String(a.published)));list.innerHTML=records.length?records.slice(0,100).map(x=>{const pdf=safe(x.pdf),url=safe(x.url)||"https://egazette.gov.in/",archived=archivedLawLink(x.pdf||x.url);return `<article class="card"><b>${esc(x.title)}</b><p class="hint">${esc(labels[x.type]||"सरकारी दस्तावेज")} · प्रकाशन: ${esc(x.published||"अज्ञात")}${x.number?" · "+esc(x.number):""}${x.id?" · "+esc(x.id):""}</p>${x.assent?`<p class="hint">स्वीकृति: ${esc(x.assent)}</p>`:""}<p class="hint">लागू होने की स्थिति: ${esc(x.commencement||"सत्यापित नहीं")}</p>${archived}<a class="btn wide" href="${esc(pdf||url)}">${pdf?"मूल सरकारी PDF":"राजपत्र ID से खोजें"} ↗</a></article>`;}).join(""):"<p class='hint'>इस प्रकार का दस्तावेज अभी सूची में नहीं है।</p>";}
+  kind.onchange=render;
+  getJSON("law_archive.json").then(d=>{if(changes.isConnected){lawArchive=d;render();}}).catch(()=>{});
+  Promise.allSettled([fetch("law-updates-seed.json").then(r=>{if(!r.ok)throw Error("seed");return r.json();}),getJSON("gazette_updates.json")]).then(([seed,feed])=>{
+    if(!changes.isConnected)return;entries=[...(seed.value?.entries||[]),...(feed.value?.entries||[])].filter(x=>x&&typeof x.title==="string");render();status.textContent=feed.status==="fulfilled"&&feed.value?.checked_at?"राजपत्र सूची की अंतिम स्वचालित जाँच: "+String(feed.value.checked_at).slice(0,10):"स्वचालित राजपत्र फ़ीड अभी उपलब्ध नहीं; नीचे चुनी हुई सरकारी PDF हैं।";
+  });
+  getJSON("acts_changes.json").then(d=>{if(!changes.isConnected)return;const ch=(d.changes||[]).filter(x=>x.type!=="removed"&&safe(x.url)).slice(0,25);if(ch.length)changes.querySelector("#law-approved-changes").innerHTML="<h3>समीक्षित सूची में बदलाव</h3>"+ch.map(x=>`<p class="hint">${esc(x.seen||"")} · <a href="${esc(safe(x.url))}">${esc(x.title)} ↗</a></p>`).join("");}).catch(()=>{});
 }
 function showKanoon() {
   $("#view").innerHTML=$("#tpl-kanoon").innerHTML;
@@ -650,12 +678,22 @@ function showKanoon() {
   const handed=sessionStorage.getItem("kQuery"),focus=sessionStorage.getItem("kFocus");
   sessionStorage.removeItem("kQuery");sessionStorage.removeItem("kFocus");
   if(handed){input.value=handed;find();}else {if(focus==="state")state.focus();find();}
-  getJSON("acts_changes.json").then(d=>{
-    if(!changes.isConnected)return;
-    const ch=(d.changes||[]).slice(0,25);
-    if(ch.length){changes.hidden=false;const lab={new:"नया",amend:"संशोधन",changed:"बदलाव",removed:"हटाया गया"};changes.innerHTML="<details><summary>नए कानूनी अपडेट ("+ch.length+")</summary>"+ch.map(x=>`<p class="hint">${esc(lab[x.type]||"")} · ${esc(x.seen||"")}<br><a href="${esc(x.url)}">${esc(x.title)} ↗</a></p>`).join("")+"</details>";if(focus==="updates"){changes.querySelector("details").open=true;changes.scrollIntoView();}}
-    else if(focus==="updates"){changes.hidden=false;changes.textContent="स्थानीय सूची में नया अपडेट उपलब्ध नहीं है।";}
-  }).catch(()=>{if(changes.isConnected&&focus==="updates"){changes.hidden=false;changes.textContent="कानूनी अपडेट की सूची नहीं खुली। सरकारी राजपत्र देखें।";external.open=true;}});
+  showLawUpdates(changes,focus);
+  getJSON("law_archive.json").then(async d=>{
+    if(!box.isConnected)return;lawArchive=d;
+    const base=await loadActs();if(!box.isConnected)return;
+    const seen=new Set(base.map(x=>x.url));
+    for(const r of Object.values(d.entries||{})){
+      if(!["act","act catalogue entry"].includes(r.type)||!r.catalogue_url||seen.has(r.catalogue_url)||!STATE_NAME[r.state])continue;
+      if(!archivedLawLink(r.catalogue_url))continue;
+      base.push({title:r.title,hi:r.hi,state:r.state,date:r.date,url:r.catalogue_url,text:norm([r.title,r.hi,r.date,STATE_NAME[r.state]].join(" "))});
+      seen.add(r.catalogue_url);
+    }
+    base.starterOnly=false;
+    if(!input.value&&!topic&&!hits.length&&stat.textContent==="")return;
+    await find();
+    if(box.isConnected)stat.textContent+=" · संग्रहित PDF: "+Number(d.last_run?.saved_sources||0);
+  }).catch(()=>{});
 }
 function showFIR() {
   $("#view").innerHTML = $("#tpl-fir").innerHTML;

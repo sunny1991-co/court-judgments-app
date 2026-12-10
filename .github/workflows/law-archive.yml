@@ -1,0 +1,34 @@
+name: Archive official law PDFs
+on:
+  schedule:
+    - cron: "45 2 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/law-archive.yml','pipeline/law_archive.py']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: data
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pymupdf
+      - name: Collect and store historical and new official PDFs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p archive-work
+          for f in acts.json gazette_updates.json law_archive.json; do
+            gh release download data-latest -p "$f" -D archive-work || true
+          done
+          python -m pipeline.law_archive archive-work
+          gh release upload data-latest archive-work/law_archive.json --clobber
+          gh workflow run web-data.yml --ref main

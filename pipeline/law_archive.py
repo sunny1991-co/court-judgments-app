@@ -1,0 +1,231 @@
+"""Incremental public-law archive. No auth/captcha bypass; HTTPS only.
+Archive PDFs contain the government pages and a separate original research note.
+Keep a version history, not a claim of a consolidated/current law.
+"""
+import hashlib
+import json
+import re
+import subprocess
+import time
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from urllib.parse import urlsplit, urljoin
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+
+import fitz
+from collector.indiacode import parse_browse, parse_act, collection_matches, year_of
+
+ROOT = Path(__file__).resolve().parents[1]
+WWW = ROOT / "android/app/src/main/assets/www"
+REPO = "sunny1991-co/court-judgments-app"
+OLD = "https://www.indiacode.nic.in/"
+HOSTS = {"indiacode.gov.in", "www.indiacode.nic.in", "upload.indiacode.nic.in",
+         "egazette.gov.in", "www.egazette.gov.in", "legislative.gov.in", "www.legislative.gov.in"}
+COLLECTIONS = {"central":"1362","up":"2510","mp":"2497","rj":"2505","dl":"2493"}
+LIMIT = 24 * 1024 * 1024
+TODAY = datetime.now(timezone.utc).date().isoformat()
+
+def official(url):
+    try:
+        u = urlsplit(url)
+        return u.scheme == "https" and u.hostname in HOSTS and not u.username and not u.password and u.port in (None,443)
+    except ValueError:
+        return False
+
+class SafeRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not official(newurl):
+            raise ValueError("unapproved redirect")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+def fetch(url, cap=LIMIT):
+    if not official(url):
+        raise ValueError("not an approved official HTTPS source")
+    time.sleep(1)
+    with build_opener(SafeRedirect()).open(Request(url, headers={"User-Agent":"KaagazKit public legal reference archive/1.0"}), timeout=30) as r:
+        if not official(r.geturl()):
+            raise ValueError("unapproved final URL")
+        raw = r.read(cap + 1)
+        if len(raw) > cap:
+            raise ValueError("size cap")
+        return raw, r.geturl()
+
+def read(path, default):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return default
+
+def checked_pdf(raw):
+    if not raw.startswith(b"%PDF-") or b"%%EOF" not in raw[-4096:]:
+        raise ValueError("not a complete PDF")
+    doc = fitz.open(stream=raw, filetype="pdf")
+    if doc.is_encrypted or doc.page_count < 1 or doc.is_repaired:
+        doc.close()
+        raise ValueError("PDF encrypted, empty or repaired")
+    return doc
+
+def archive_copy(raw, item, source):
+    """Preserve source page content; prepend separately identified original research matter."""
+    with checked_pdf(raw) as original, fitz.open() as result:
+        page = result.new_page(width=595, height=842)
+        title = str(item.get("title","Government legal document"))
+        title_ascii = title.encode("ascii","ignore").decode().strip() or "Government legal document (see original title in catalogue)"
+        note = ("KAAGAZKIT ADVOCATE | RESEARCH COPY\n\n" + title_ascii[:250] +
+                "\n\nJurisdiction: " + str(item.get("state","unknown")) +
+                "\nDocument classification: " + str(item.get("type","act catalogue entry")) +
+                "\nRecorded date (not necessarily commencement): " + str(item.get("date",item.get("published","unknown"))) +
+                "\nArchived: " + TODAY + "\n\nOfficial source:\n" + source +
+                "\n\nResearch note: This historical source copy is not a consolidated or certified statement of the law. "
+                "Before citing a provision, compare its text with later amendments, repeal and savings provisions. "
+                "For the relevant date and jurisdiction check the commencement clause and any separate commencement notification. "
+                "A bill or unclassified Gazette entry does not establish that a law is in force. "
+                "The following pages reproduce the source document; this first page is added by KaagazKit and is not part of the government text.\n\n"
+                "Original PDF SHA-256:\n" + hashlib.sha256(raw).hexdigest())
+        if page.insert_textbox(fitz.Rect(45,45,550,797),note,fontsize=10,fontname="helv",lineheight=1.3)<0:
+            raise ValueError("research note exceeds page")
+        result.insert_pdf(original)
+        data = result.tobytes(garbage=4,deflate=True)
+    with checked_pdf(data) as check:
+        if check.page_count < 2:
+            raise ValueError("archive copy missing source pages")
+    if len(data) > LIMIT:
+        raise ValueError("archive size cap")
+    return data
+
+def candidates(work):
+    app = (WWW/"app.js").read_text()
+    raw = app.split("const BOOK_STARTER = ",1)[1].split(".map(([state,title,hi,key,url,topic,lang])",1)[0]
+    for row in json.loads(raw):
+        state,title,hi,key,url,topic,*lang = row
+        yield {"title":title,"hi":hi,"state":state,"date":year_of(title),"type":"act","url":url,
+               "pdfs":[url] if lang and lang[0] in ("en","hi","both") else []}
+    for x in read(WWW/"law-updates-seed.json",{}).get("entries",[]):
+        yield dict(x,url=x["pdf"],pdfs=[x["pdf"]])
+    for x in read(work/"gazette_updates.json",{}).get("entries",[]):
+        if x.get("pdf"):
+            yield dict(x,url=x["pdf"],pdfs=[x["pdf"]])
+    table=read(work/"acts.json",{})
+    for row in table.get("rows",[]):
+        x=dict(zip(table.get("cols",[]),row))
+        yield dict(x,pdfs=[x[k] for k in ("pdf_en","pdf_hi") if x.get(k)])
+
+def discover(index):
+    """Newest page daily, plus two older pages per jurisdiction. Retry on source failure."""
+    offsets=index.setdefault("offsets",{})
+    for state,hid in COLLECTIONS.items():
+        off=int(offsets.get(state,100))
+        for offset in dict.fromkeys([0,off,off+100]):
+            try:
+                url=OLD+f"handle/123456789/{hid}/browse?type=dateissued&order=DESC&rpp=100&offset={offset}"
+                raw,final=fetch(url,4_000_000)
+                html=raw.decode("utf-8","replace")
+                if not collection_matches(html,state):
+                    raise ValueError("collection not recognized")
+                rows=parse_browse(html)
+                if not rows:
+                    if offset==0:
+                        raise ValueError("empty listing")
+                    offsets[state]=100
+                    break
+                for x in rows:
+                    yield dict(x,state=state,type="act catalogue entry",url=OLD+"handle/123456789/"+x["id"],pdfs=[])
+                if offset:
+                    offsets[state]=offset+100 if len(rows)>=100 else 100
+                    if len(rows)<100:
+                        break
+            except Exception as exc:
+                print("listing unavailable",state,offset,type(exc).__name__,flush=True)
+                break
+
+def gh(*args,check=True):
+    return subprocess.run(["gh",*args],check=check,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+
+def publish_asset(raw, item, url, directory):
+    digest=hashlib.sha256(raw).hexdigest()
+    tag="law-pdfs-"+digest[:2]
+    name="law-"+digest+".pdf"
+    f=directory/name
+    f.write_bytes(archive_copy(raw,item,url))
+    if gh("release","view",tag,check=False).returncode:
+        gh("release","create",tag,"--title","Legal source archive "+digest[:2],"--latest=false","--notes","Research copies with source and original research notes.")
+    existing=json.loads(gh("release","view",tag,"--json","assets").stdout)["assets"]
+    if not any(x["name"]==name for x in existing):
+        if len(existing)>=950:
+            raise ValueError("archive shard full")
+        gh("release","upload",tag,str(f))
+    f.unlink()
+    return {"sha256":digest,"source":url,"archived":TODAY,
+            "url":f"https://github.com/{REPO}/releases/download/{tag}/{name}"}
+
+def run(work):
+    index=read(work/"law_archive.json",{"entries":{},"pending":{},"offsets":{}})
+    entries=index.setdefault("entries",{})
+    pending=index.setdefault("pending",{})
+    # Previously collected items remain queued across daily runs.
+    for item in list(candidates(work))+list(discover(index)):
+        url=item.get("url","")
+        if not official(url) or not item.get("title"):
+            continue
+        old=pending.get(url,{})
+        pending[url]={**old,**item}
+    # New/uncollected first; failures and old versions rotate rather than block the queue.
+    def year(u):
+        return int(year_of(pending[u].get("title",""),pending[u].get("date","")) or 0)
+    # Reserve some of each run for newly observed laws; rotate older backlog and rechecks.
+    newest=sorted((u for u in pending if not pending[u].get("attempted")),key=lambda u:(-year(u),u))[:12]
+    rotated=sorted(pending,key=lambda u:(pending[u].get("attempted",""),year(u),u))
+    order=list(dict.fromkeys(newest+rotated))
+    done=0
+    attempted=0
+    for url in order:
+        if attempted>=35:
+            break
+        item=pending[url]
+        if item.get("attempted")==TODAY:
+            continue
+        attempted+=1
+        item["attempted"]=TODAY
+        try:
+            links=[u for u in item.get("pdfs",[]) if official(u)]
+            if not links:
+                raw,final=fetch(url,4_000_000)
+                if raw.startswith(b"%PDF-"):
+                    links=[url]
+                else:
+                    info=parse_act(raw.decode("utf-8","replace"),final)
+                    links=[u for u in (info["pdf_en"],info["pdf_hi"]) if official(u)]
+            if not links:
+                raise ValueError("no official PDF discovered")
+            for link in dict.fromkeys(links):
+                raw,final=fetch(link)
+                with checked_pdf(raw):
+                    pass
+                digest=hashlib.sha256(raw).hexdigest()
+                row=entries.setdefault(link,{"title":item["title"],"state":item.get("state",""),"versions":[]})
+                if not any(v["sha256"]==digest for v in row["versions"]):
+                    row["versions"].insert(0,publish_asset(raw,item,final,work))
+                    done+=1
+                row["latest_sha256"]=digest
+                row["checked"]=TODAY
+                row["title"]=item["title"]
+                row["state"]=item.get("state","")
+                row["hi"]=item.get("hi","")
+                row["date"]=item.get("date",item.get("published",""))
+                row["type"]=item.get("type","")
+                row["catalogue_url"]=url
+                row["source"]=link
+            item.pop("error",None)
+        except Exception as exc:
+            item["error"]=type(exc).__name__+": "+str(exc)[:120]
+            print("not archived",item.get("title","")[:100],item["error"],flush=True)
+    index["checked_at"]=datetime.now(timezone.utc).isoformat()
+    index["last_run"]={"attempted":attempted,"new_versions":done,"saved_sources":len([x for x in entries.values() if x["versions"]]),"catalogue_sources":len(pending)}
+    # Empty/unverified rows must never display an archive download.
+    index["entries"]={k:v for k,v in entries.items() if v["versions"]}
+    (work/"law_archive.json").write_text(json.dumps(index,ensure_ascii=False),encoding="utf-8")
+    print(json.dumps(index["last_run"]))
+
+if __name__=="__main__":
+    import sys
+    run(Path(sys.argv[1]))

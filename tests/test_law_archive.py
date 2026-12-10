@@ -1,0 +1,26 @@
+import fitz
+import pytest
+from pipeline.law_archive import official,checked_pdf,archive_copy,candidates
+
+def test_source_allowlist():
+    assert official("https://egazette.gov.in/WriteReadData/2026/1.pdf")
+    assert not official("https://egazette.gov.in.example.com/a.pdf")
+    assert not official("http://egazette.gov.in/a.pdf")
+    assert not official("https://user@egazette.gov.in/a.pdf")
+
+def test_archive_preserves_source_page():
+    with fitz.open() as original:
+        original.new_page().insert_text((50,70),"Original law text")
+        raw=original.tobytes()
+    wrapped=archive_copy(raw,{"title":"Example Act","state":"central"},"https://indiacode.gov.in/a.pdf")
+    with checked_pdf(wrapped) as d:
+        assert d.page_count==2
+        assert "RESEARCH COPY" in d[0].get_text()
+        assert "Original law text" in d[1].get_text()
+    with pytest.raises(ValueError):
+        checked_pdf(b"<html>access denied</html>")
+
+def test_starter_queue(tmp_path):
+    rows=list(candidates(tmp_path))
+    assert any(x["state"]=="mp" and x["pdfs"] for x in rows)
+    assert len(rows)>=16
