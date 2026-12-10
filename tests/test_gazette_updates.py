@@ -20,3 +20,12 @@ def test_seed_bill_separate():
     assert len(seed["entries"]) == 5
     assert sum(x["type"]=="bill" for x in seed["entries"]) == 1
     assert all(x["pdf"].startswith("https://egazette.gov.in/") for x in seed["entries"])
+
+
+def test_official_host_variants():
+    from pipeline.gazette_updates import official, parse
+    assert official("https://www.egazette.gov.in/")
+    assert not official("https://egazette.gov.in.example.com/")
+    assert not official("http://egazette.gov.in/")
+    html = '<tr><td>Ministry</td><td>Example</td><td>09-Dec-2025</td><td>CG-DL-E-09122025-278572</td><td><a href="/WriteReadData/2025/278572.pdf">PDF</a></td></tr>'
+    assert parse(html,"https://www.egazette.gov.in/")[0]["pdf"] == "https://www.egazette.gov.in/WriteReadData/2025/278572.pdf"

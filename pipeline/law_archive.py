@@ -9,7 +9,7 @@ import subprocess
 import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from urllib.parse import urlsplit, urljoin
+from urllib.parse import urlsplit, urljoin, urlunsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import fitz
@@ -38,17 +38,32 @@ class SafeRedirect(HTTPRedirectHandler):
             raise ValueError("unapproved redirect")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
-def fetch(url, cap=LIMIT):
+def source_variants(url):
     if not official(url):
+        return []
+    u = urlsplit(url)
+    alt = {"egazette.gov.in":"www.egazette.gov.in","www.egazette.gov.in":"egazette.gov.in",
+           "legislative.gov.in":"www.legislative.gov.in","www.legislative.gov.in":"legislative.gov.in"}.get(u.hostname)
+    return [url] + ([urlunsplit((u.scheme,alt,u.path,u.query,u.fragment))] if alt else [])
+
+def fetch(url, cap=LIMIT):
+    variants = source_variants(url)
+    if not variants:
         raise ValueError("not an approved official HTTPS source")
-    time.sleep(1)
-    with build_opener(SafeRedirect()).open(Request(url, headers={"User-Agent":"KaagazKit public legal reference archive/1.0"}), timeout=30) as r:
-        if not official(r.geturl()):
-            raise ValueError("unapproved final URL")
-        raw = r.read(cap + 1)
-        if len(raw) > cap:
-            raise ValueError("size cap")
-        return raw, r.geturl()
+    errors = []
+    for candidate in variants:
+        time.sleep(1)
+        try:
+            with build_opener(SafeRedirect()).open(Request(candidate, headers={"User-Agent":"KaagazKit public legal reference archive/1.0"}), timeout=30) as r:
+                if not official(r.geturl()):
+                    raise ValueError("unapproved final URL")
+                raw = r.read(cap + 1)
+                if len(raw) > cap:
+                    raise ValueError("size cap")
+                return raw, r.geturl()
+        except Exception as exc:
+            errors.append(candidate + ": " + type(exc).__name__ + " " + str(exc)[:120])
+    raise RuntimeError("; ".join(errors))
 
 def read(path, default):
     try:
