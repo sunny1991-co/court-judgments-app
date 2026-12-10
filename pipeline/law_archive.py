@@ -20,7 +20,7 @@ WWW = ROOT / "android/app/src/main/assets/www"
 REPO = "sunny1991-co/court-judgments-app"
 OLD = "https://www.indiacode.nic.in/"
 HOSTS = {"indiacode.gov.in", "www.indiacode.nic.in", "upload.indiacode.nic.in",
-         "egazette.gov.in", "www.egazette.gov.in", "legislative.gov.in", "www.legislative.gov.in", "www.mha.gov.in", "www.mohua.gov.in", "landrevenue.rajasthan.gov.in", "cdn.s3waas.gov.in", "mdamoradabad.up.gov.in", "invest.up.gov.in"}
+         "egazette.gov.in", "www.egazette.gov.in", "legislative.gov.in", "www.legislative.gov.in", "www.mha.gov.in", "www.mohua.gov.in", "landrevenue.rajasthan.gov.in", "cdn.s3waas.gov.in", "mdamoradabad.up.gov.in", "invest.up.gov.in", "consumeraffairs.gov.in", "www.labour.gov.in", "www.meity.gov.in", "www.wcd.gov.in"}
 COLLECTIONS = {"central":"1362","up":"2510","mp":"2497","rj":"2505","dl":"2493"}
 # Direct official Acts linked by MHA Judicial Division:
 # https://www.mha.gov.in/judicial-wing-division
@@ -31,11 +31,21 @@ MHA_PDFS = {
     "CRPC": "https://www.mha.gov.in/files/acts_rules_documets/ccp1973.pdf",
     "IPC": "https://www.mha.gov.in/files/acts_rules_documets/IPC1860.pdf",
 }
+# Direct published Acts identified from the responsible ministry's government pages.
+# Original editions are not necessarily consolidated texts.
+CENTRAL_PDFS = {
+    "CPA": "https://consumeraffairs.gov.in/public/upload/files/CP%20Act%202019_1732700731.pdf",
+    "WAGES": "https://www.labour.gov.in/static/uploads/2025/06/c328da14bbb15fc4ad571dc33e7a4ab3.pdf",
+    "IT": "https://www.meity.gov.in/static/uploads/2024/02/Information-Technology-Act-2000.pdf",
+    "HMA": "https://www.wcd.gov.in/public/documents/uploaded/1714714662.pdf",
+}
+# New India Code repository bitstream; old MoHUA URL returned HTTP 404.
+DELHI_PDF = "https://indiacode.gov.in/server/api/core/bitstreams/a216d920-96bd-4cc1-8b86-09dee916e100/content"
 # Source-matched alternatives from government department publications.
 STATE_PDFS = {
     "MPLRC": "https://cdn.s3waas.gov.in/s3bf8229696f7a3bb4700cfddef19fa23f/uploads/2020/03/2020030682.pdf",
     "RJLRA": "https://landrevenue.rajasthan.gov.in/content/dam/landrevenue/revenuedepartment/pdf/Acts/THE%20RAJASTHAN%20LAND%20REVENUE%20ACT,%201956.pdf",
-    "DRC": "https://www.mohua.gov.in/upload/uploadfiles/files/drc_1958.pdf",
+    "DRC": DELHI_PDF,
     "UPTENANCY": "https://mdamoradabad.up.gov.in/assets/pdf/uploads/acts/1753520240-%28Regulation-of-Urban-Premises-Tenancy-Act%2C-2021%29.pdf",
 }
 EXTRA_STATE = [
@@ -134,7 +144,7 @@ def candidates(work):
     for row in json.loads(raw):
         state,title,hi,key,url,topic,*lang = row
         yield {"title":title,"hi":hi,"state":state,"date":year_of(title),"type":"act","url":url,
-               "pdfs":[MHA_PDFS[key]] if key in MHA_PDFS else ([STATE_PDFS[key]] if key in STATE_PDFS else ([url] if lang and lang[0] in ("en","hi","both") else []))}
+               "pdfs":[MHA_PDFS[key]] if key in MHA_PDFS else ([CENTRAL_PDFS[key]] if key in CENTRAL_PDFS else ([STATE_PDFS[key]] if key in STATE_PDFS else ([url] if lang and lang[0] in ("en","hi","both") else [])))}
     for x in EXTRA_STATE:
         yield dict(x,pdfs=[x["url"]])
     for x in read(WWW/"law-updates-seed.json",{}).get("entries",[]):
