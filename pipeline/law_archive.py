@@ -196,7 +196,10 @@ def publish_asset(raw, item, url, directory):
             "url":f"https://github.com/{REPO}/releases/download/{tag}/{name}"}
 
 def run(work):
-    index=read(work/"law_archive.json",{"entries":{},"pending":{},"offsets":{}})
+    index=json.loads((work/"law_archive.json").read_text(encoding="utf-8"))
+    if not isinstance(index,dict) or not isinstance(index.get("entries"),dict) or not index["entries"]:
+        raise ValueError("Missing or invalid previous law archive; refusing to reset the published collection")
+    previous_versions={(k,v["sha256"]) for k,row in index["entries"].items() for v in row["versions"]}
     entries=index.setdefault("entries",{})
     pending=index.setdefault("pending",{})
     # Previously collected items remain queued across daily runs.
@@ -261,6 +264,9 @@ def run(work):
     index["last_run"]={"attempted":attempted,"new_versions":done,"saved_sources":len([x for x in entries.values() if x["versions"]]),"catalogue_sources":len(pending)}
     # Empty/unverified rows must never display an archive download.
     index["entries"]={k:v for k,v in entries.items() if v["versions"]}
+    retained={(k,v["sha256"]) for k,row in index["entries"].items() for v in row["versions"]}
+    if not previous_versions.issubset(retained):
+        raise ValueError("Archive would lose prior PDF versions; publication refused")
     (work/"law_archive.json").write_text(json.dumps(index,ensure_ascii=False),encoding="utf-8")
     print(json.dumps(index["last_run"]))
 
