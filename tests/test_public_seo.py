@@ -98,3 +98,14 @@ def test_distinct_legal_tool_screens():
     assert 'tab==="mapping") showMapping()' in js
     assert 'id="map-no"' in shell and 'id="case-input"' in shell and 'id="dq"' in shell
     assert 'href="#dhara" data-ipc="1"' not in shell
+
+
+def test_easy_legal_library_controls():
+    root = Path(__file__).resolve().parents[1]
+    shell = (root/"android/app/src/main/assets/www/index.html").read_text()
+    js = (root/"android/app/src/main/assets/www/app.js").read_text()
+    for control in ("kq", "kstate", "kfind", "kreset", "ktopics", "kpopular", "kmore", "kexternal"):
+        assert f'id="{control}"' in shell
+    for topic in ("crime", "property", "family", "consumer", "cyber", "labour"):
+        assert f'data-topic="{topic}"' in shell
+    assert "BOOK_NAMES" in js and "हिंदी PDF" in js and "box.isConnected" in js
