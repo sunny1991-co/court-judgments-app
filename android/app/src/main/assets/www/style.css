@@ -127,3 +127,5 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .compact-report li { margin-block: .35em; }
 .compact-report .card { margin: 0; padding: 8px 0; border: 0; box-shadow: none; background: transparent; }
 #view .tiles .tile { min-height: 72px; }
+
+.fir-quick .tile{min-height:92px;padding:10px 6px}.fir-quick .tile b{font-size:16px}.fir-quick .tile small{font-size:12px;color:var(--teal)}

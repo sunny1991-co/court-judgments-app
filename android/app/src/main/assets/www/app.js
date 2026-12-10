@@ -502,14 +502,6 @@ function showKanoon() {
 }
 function showFIR() {
   $("#view").innerHTML = $("#tpl-fir").innerHTML;
-  const sel = $("#fir-favorite"), list = $(".fir-list");
-  const initial = [...list.children];
-  const arrange = () => {
-    const key = sel.value;
-    initial.forEach(el => { el.hidden = Boolean(key && el.dataset.state !== key); el.style.display = el.hidden ? "none" : ""; });
-  };
-  sel.value = pref("firState", ""); arrange();
-  sel.onchange = arrange;
 }
 
 // --- Saved ---
