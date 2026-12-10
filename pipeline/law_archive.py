@@ -37,14 +37,14 @@ CENTRAL_PDFS = {
     "CPA": "https://consumeraffairs.gov.in/public/upload/files/CP%20Act%202019_1732700731.pdf",
     "WAGES": "https://www.labour.gov.in/static/uploads/2025/06/c328da14bbb15fc4ad571dc33e7a4ab3.pdf",
     "IT": "https://www.meity.gov.in/static/uploads/2024/02/Information-Technology-Act-2000.pdf",
-    "HMA": "https://www.wcd.gov.in/public/documents/uploaded/1714714662.pdf",
+    "HMA": "https://indiacode.gov.in/server/api/core/bitstreams/526166d6-239d-4b6c-8999-c776179dea69/content",
 }
 # New India Code repository bitstream; old MoHUA URL returned HTTP 404.
 DELHI_PDF = "https://indiacode.gov.in/server/api/core/bitstreams/a216d920-96bd-4cc1-8b86-09dee916e100/content"
 # Source-matched alternatives from government department publications.
 STATE_PDFS = {
     "MPLRC": "https://cdn.s3waas.gov.in/s3bf8229696f7a3bb4700cfddef19fa23f/uploads/2020/03/2020030682.pdf",
-    "RJLRA": "https://landrevenue.rajasthan.gov.in/content/dam/landrevenue/revenuedepartment/pdf/Acts/THE%20RAJASTHAN%20LAND%20REVENUE%20ACT,%201956.pdf",
+    "RJLRA": "https://indiacode.gov.in/server/api/core/bitstreams/fb492fed-dfd4-4f0f-8f6a-c5fb1695cf09/content",
     "DRC": DELHI_PDF,
     "UPTENANCY": "https://mdamoradabad.up.gov.in/assets/pdf/uploads/acts/1753520240-%28Regulation-of-Urban-Premises-Tenancy-Act%2C-2021%29.pdf",
 }
@@ -52,6 +52,14 @@ EXTRA_STATE = [
     {"title":"Rajasthan Tenancy Act, 1955","hi":"राजस्थान काश्तकारी अधिनियम, 1955","state":"rj","type":"act","date":"1955","url":"https://landrevenue.rajasthan.gov.in/content/dam/landrevenue/revenuedepartment/pdf/Acts/RAJASTHAN%20TENENCY%20ACT%201955.pdf"},
     {"title":"Uttar Pradesh Revenue Code (Amendment) Act, 2020","hi":"उत्तर प्रदेश राजस्व संहिता (संशोधन) अधिनियम, 2020","state":"up","type":"act","date":"2020","url":"https://invest.up.gov.in/wp-content/uploads/2020/10/Revenue-Code-Amendment-2020_compressed.pdf"},
 ]
+# Keep existing catalogue identities; replace only the failing download URL.
+# New India Code bitstreams matched to published titles and, for Jan Vishwas, Gazette ID.
+INDIACODE_ALTERNATIVES = {
+    "https://landrevenue.rajasthan.gov.in/content/dam/landrevenue/revenuedepartment/pdf/Acts/RAJASTHAN%20TENENCY%20ACT%201955.pdf":
+        "https://indiacode.gov.in/server/api/core/bitstreams/556ec019-7573-44c3-8bf6-2eab6cdd3298/content",
+    "https://egazette.gov.in/WriteReadData/2026/271642.pdf":
+        "https://indiacode.gov.in/server/api/core/bitstreams/90b713e4-6edb-4de6-aeb9-7767388ede95/content",
+}
 LIMIT = 24 * 1024 * 1024
 TODAY = datetime.now(timezone.utc).date().isoformat()
 
@@ -146,12 +154,12 @@ def candidates(work):
         yield {"title":title,"hi":hi,"state":state,"date":year_of(title),"type":"act","url":url,
                "pdfs":[MHA_PDFS[key]] if key in MHA_PDFS else ([CENTRAL_PDFS[key]] if key in CENTRAL_PDFS else ([STATE_PDFS[key]] if key in STATE_PDFS else ([url] if lang and lang[0] in ("en","hi","both") else [])))}
     for x in EXTRA_STATE:
-        yield dict(x,pdfs=[x["url"]])
+        yield dict(x,pdfs=[INDIACODE_ALTERNATIVES.get(x["url"],x["url"])])
     for x in read(WWW/"law-updates-seed.json",{}).get("entries",[]):
-        yield dict(x,url=x["pdf"],pdfs=[x["pdf"]])
+        yield dict(x,url=x["pdf"],pdfs=[INDIACODE_ALTERNATIVES.get(x["pdf"],x["pdf"])])
     for x in read(work/"gazette_updates.json",{}).get("entries",[]):
         if x.get("pdf"):
-            yield dict(x,url=x["pdf"],pdfs=[x["pdf"]])
+            yield dict(x,url=x["pdf"],pdfs=[INDIACODE_ALTERNATIVES.get(x["pdf"],x["pdf"])])
     table=read(work/"acts.json",{})
     for row in table.get("rows",[]):
         x=dict(zip(table.get("cols",[]),row))

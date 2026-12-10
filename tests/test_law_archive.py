@@ -59,3 +59,12 @@ def test_ministry_and_new_india_code_sources(tmp_path):
         assert official(url)
         assert any(url in row["pdfs"] for row in rows)
     assert not official("https://indiacode.gov.in.example.org/server/api/core/bitstreams/1/content")
+
+
+def test_new_indiacode_bitstreams(tmp_path):
+    from pipeline.law_archive import candidates, INDIACODE_ALTERNATIVES, CENTRAL_PDFS, STATE_PDFS
+    rows=list(candidates(tmp_path))
+    for source, pdf in INDIACODE_ALTERNATIVES.items():
+        assert any(x["url"]==source and pdf in x["pdfs"] for x in rows)
+    for pdf in [CENTRAL_PDFS["HMA"],STATE_PDFS["RJLRA"]]:
+        assert any(pdf in x["pdfs"] for x in rows)
