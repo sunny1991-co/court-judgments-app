@@ -10,7 +10,7 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: data
+  group: gazette-listings
   cancel-in-progress: false
 jobs:
   collect:
