@@ -576,8 +576,8 @@ function sectionCard(law, s, why, requested=s.no) {
   return `<article class="card"><div class="hint">${esc(s.chapter)} ${esc(s.chapter_title || "")}${s.change === "new" ? " · 🆕 नया" : s.change === "changed" ? " · ✏️ संशोधित" : ""}${why ? " · " + esc(why) : ""}</div>
     <b style="font-size:16px">${law} धारा ${esc(requested)} — ${local?esc(local[0]):`<span data-mt="${esc(s.title||"")}">${esc(s.title||"कानूनी प्रावधान")}</span>`}</b>
     ${local?`<p><b>सरल हिंदी सार:</b> ${esc(local[1])}</p>`:""}
-    <details class="compact-detail"><summary>⚖️ धारा का विवरण</summary>
     ${rows?`<div class="hint">केंद्रीय नियम — BNSS प्रथम अनुसूची</div>`+rows:none}
+    <details class="compact-detail"><summary>⚖️ मूल पाठ, मिलान और स्रोत</summary>
     ${old}
     ${stateBoxHtml(law,requested)}
     <button class="btn wide" data-full-hi="${esc((s.title?s.title+"\n":"")+(s.text||""))}">📄 पूरी धारा हिंदी में (ऑफ़लाइन)</button><div class="hint" aria-live="polite"></div>
@@ -648,6 +648,7 @@ async function showCaseAnalysis() {
     attachHindi(out);stat.textContent="";
     }finally{if(out.isConnected&&id===token)go.disabled=false;}
   };
+  const reset=document.createElement("button");reset.type="button";reset.className="btn wide";reset.textContent="नई खोज";go.after(reset);reset.onclick=()=>{token++;go.disabled=false;input.value="";num.value="";out.innerHTML="";stat.textContent="";input.focus();};
   if(handed)go.click();
   out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,sectionAction}=b.dataset;if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
 }
@@ -695,6 +696,7 @@ function showDhara() {
   };
   sel.onchange=()=>{seq++;btn.disabled=false;out.innerHTML="";stat.textContent="";examples();input.focus();};
   out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,sectionAction}=b.dataset;rememberSection(lawId,no);if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
+  const reset=document.createElement("button");reset.type="button";reset.className="btn wide";reset.textContent="नई खोज";btn.after(reset);reset.onclick=()=>{seq++;btn.disabled=false;input.value="";out.innerHTML="";stat.textContent="";input.focus();};
   btn.onclick=run;input.onkeydown=e=>{if(e.key==="Enter")run();};examples();
   if(handed){input.value=handed;run();}
 }
