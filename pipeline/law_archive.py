@@ -13,6 +13,7 @@ from urllib.parse import urlsplit, urljoin, urlunsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import fitz
+from pipeline import indiacode_catalogue as ic
 from collector.indiacode import parse_browse, parse_act, collection_matches, year_of
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -166,32 +167,7 @@ def candidates(work):
         yield dict(x,pdfs=[x[k] for k in ("pdf_en","pdf_hi") if x.get(k)])
 
 def discover(index):
-    """Newest page daily, plus two older pages per jurisdiction. Retry on source failure."""
-    offsets=index.setdefault("offsets",{})
-    for state,hid in COLLECTIONS.items():
-        off=int(offsets.get(state,100))
-        for offset in dict.fromkeys([0,off,off+100]):
-            try:
-                url=OLD+f"handle/123456789/{hid}/browse?type=dateissued&order=DESC&rpp=100&offset={offset}"
-                raw,final=fetch(url,4_000_000)
-                html=raw.decode("utf-8","replace")
-                if not collection_matches(html,state):
-                    raise ValueError("collection not recognized")
-                rows=parse_browse(html)
-                if not rows:
-                    if offset==0:
-                        raise ValueError("empty listing")
-                    offsets[state]=100
-                    break
-                for x in rows:
-                    yield dict(x,state=state,type="act catalogue entry",url=OLD+"handle/123456789/"+x["id"],pdfs=[])
-                if offset:
-                    offsets[state]=offset+100 if len(rows)>=100 else 100
-                    if len(rows)<100:
-                        break
-            except Exception as exc:
-                print("listing unavailable",state,offset,type(exc).__name__,flush=True)
-                break
+    yield from ic.discover(fetch,index)
 
 def gh(*args,check=True):
     return subprocess.run(["gh",*args],check=check,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
@@ -231,7 +207,9 @@ def run(work):
     def year(u):
         return int(year_of(pending[u].get("title",""),pending[u].get("date","")) or 0)
     # Reserve some of each run for newly observed laws; rotate older backlog and rechecks.
-    newest=sorted((u for u in pending if not pending[u].get("attempted")),key=lambda u:(-year(u),u))[:12]
+    newest=[]
+    for state in ("central","up","mp","rj","dl"):
+        newest.extend(sorted((u for u in pending if not pending[u].get("attempted") and pending[u].get("state")==state),key=lambda u:(-year(u),u))[:3])
     rotated=sorted(pending,key=lambda u:(pending[u].get("attempted",""),year(u),u))
     order=list(dict.fromkeys(newest+rotated))
     done=0
@@ -246,6 +224,8 @@ def run(work):
         item["attempted"]=TODAY
         try:
             links=[u for u in item.get("pdfs",[]) if official(u)]
+            if item.get("india_item"):
+                links=ic.resolve(fetch,item,LIMIT)
             if not links:
                 raw,final=fetch(url,4_000_000)
                 if raw.startswith(b"%PDF-"):
