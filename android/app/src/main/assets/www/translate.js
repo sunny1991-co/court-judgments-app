@@ -220,6 +220,17 @@ Tr.render = function () {
     <p id="tr-status" class="hint" role="status"></p>
   </section>
   <div id="tr-out"></div>
+  <section class="panel" id="tr-document">
+    <h2>PDF / फोटो का हिंदी अनुवाद</h2>
+    <p class="hint">English → हिंदी · पूरा पढ़ने योग्य पाठ, सारांश नहीं।</p>
+    <label for="tr-file">PDF या अंग्रेजी फोटो चुनें</label>
+    <input id="tr-file" type="file" accept="application/pdf,image/*" class="search">
+    <label><input id="tr-force-ocr" type="checkbox"> स्कैन / मिश्रित PDF के सभी पृष्ठ फोटो की तरह पढ़ें</label>
+    <button class="btn primary wide" id="tr-file-go">पूरी फाइल हिंदी में करें</button>
+    <button class="btn wide" id="tr-file-stop" hidden>रोकें</button>
+    <p class="hint" id="tr-file-status" role="status"></p>
+    <div id="tr-file-out"></div>
+  </section>
   <section class="panel"><b>📖 कानूनी शब्दकोश (Legal Glossary)</b>
     <input id="tr-dq" class="search" placeholder="शब्द खोजें — English या हिंदी" autocomplete="off">
     <div id="tr-dres" class="hint"></div>
@@ -264,6 +275,8 @@ Tr.render = function () {
     const f = $("#tr-formal"); if (f) f.onclick = () => { $("#tr-res").value = Tr.formalEnglish(res()); toast("✨ औपचारिक अंग्रेज़ी नियम लगाए — जाँच लें"); };
   }
 
+  Tr.bindDocument($("#tr-document"));
+
   // Legal Dictionary: search both languages
   const dres = $("#tr-dres");
   Tr.loadGlossary().then(rows => {
@@ -281,5 +294,81 @@ Tr.render = function () {
       }, 150);
     };
   });
+};
+// Local file translation; no uploads or external translation service.
+Tr.bindDocument = function(root) {
+  if (!root) return;
+  const $ = s => root.querySelector(s);
+  const input = $("#tr-file"), go = $("#tr-file-go"), stop = $("#tr-file-stop");
+  const status = $("#tr-file-status"), out = $("#tr-file-out");
+  let active = null;
+  const MAX = 40 * 1024 * 1024;
+  const say = s => { status.textContent = s; };
+  const live = token => root.isConnected && active === token && !token.cancelled;
+  function ensure(token) { if (!live(token)) throw Error("रोक दिया गया"); }
+  async function ocr(canvas) {
+    const b64 = canvas.toDataURL("image/jpeg", 0.93).split(",")[1];
+    const r = await AI.ncall("recognizeEnglish", b64);
+    if (r.error) throw Error("फोटो पढ़ने में त्रुटि: " + r.error);
+    return String(r.text || "").trim();
+  }
+  async function photo(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve,reject) => { const i = new Image(); i.onload=()=>resolve(i); i.onerror=()=>reject(Error("फोटो नहीं खुली")); i.src=url; });
+      const scale = Math.min(1, 3000 / Math.max(img.naturalWidth,img.naturalHeight));
+      const c = document.createElement("canvas"); c.width=Math.max(1,Math.round(img.naturalWidth*scale)); c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      const ctx=c.getContext("2d"); ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+      try { return await ocr(c); } finally { c.width=c.height=0; }
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function scanPage(page) {
+    const orig=page.getViewport({scale:1}); const scale=Math.min(3.5,3000/Math.max(orig.width,orig.height));
+    const vp=page.getViewport({scale}); const c=document.createElement("canvas");
+    c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);
+    try { await page.render({canvasContext:c.getContext("2d"),viewport:vp,background:"#ffffff"}).promise; return await ocr(c); }
+    finally { c.width=c.height=0; }
+  }
+  function showResult(text, source, complete, name) {
+    out.innerHTML = "";
+    const label = document.createElement("p"); label.textContent = complete ? "हिंदी अनुवाद — संपादन कर सकते हैं" : "अधूरा अनुवाद — मूल से जाँचें"; out.appendChild(label);
+    const area=document.createElement("textarea");area.className="search";area.rows=12;area.value=text;out.appendChild(area);
+    const details=document.createElement("details");const summary=document.createElement("summary");summary.textContent="पढ़ा गया मूल अंग्रेजी पाठ";details.appendChild(summary);
+    const original=document.createElement("textarea");original.className="search";original.rows=8;original.readOnly=true;original.value=source;details.appendChild(original);out.appendChild(details);
+    if (complete) { const save=document.createElement("button");save.className="btn primary wide";save.textContent="हिंदी PDF सेव करें";save.onclick=()=>Native.printDraft(name+" - हिंदी","मशीन अनुवाद — मूल दस्तावेज से मिलान करें।\n\n"+area.value);out.appendChild(save); }
+    const copy=document.createElement("button");copy.className="btn wide";copy.textContent="हिंदी टेक्स्ट कॉपी";copy.onclick=async()=>{try {await navigator.clipboard.writeText(area.value);say("कॉपी हो गया");}catch(_){area.select();say("टेक्स्ट चुनकर कॉपी करें");}};out.appendChild(copy);
+  }
+  stop.onclick=()=>{if(active)active.cancelled=true;say("रोकने का अनुरोध — चालू पृष्ठ के बाद रुकेगा।");};
+  go.onclick=async()=>{
+    const file=input.files[0]; if(!file){say("पहले PDF या फोटो चुनें।");return;}
+    if(!window.Native || !Native.recognizeEnglish || !Tr.available()){say("PDF / फोटो अनुवाद नए Android ऐप में उपलब्ध होगा।");return;}
+    if(!file.size || file.size>MAX){say("खाली फाइल या 40 MB से बड़ी फाइल समर्थित नहीं है।");return;}
+    const token={cancelled:false};active=token;go.disabled=input.disabled=true;stop.hidden=false;out.innerHTML="";
+    const force=$("#tr-force-ocr").checked;let doc=null,translated=[],sources=[],missing=[],warn=0;
+    try {
+      if(!(await Tr.ready())){say("पहली बार हिंदी मॉडल डाउनलोड हो रहा है…");await Tr.download();}
+      ensure(token);
+      const isPdf=file.type==="application/pdf" || /\.pdf$/i.test(file.name);
+      if(isPdf){say("PDF खोली जा रही है…");const lib=await AI.loadPdfJs();doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;}
+      else if(!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|bmp)$/i.test(file.name))throw Error("PDF या समर्थित फोटो चुनें।");
+      const total=doc?doc.numPages:1;
+      for(let n=1;n<=total;n++){
+        ensure(token);say("पृष्ठ "+n+"/"+total+" पढ़ा जा रहा है…");
+        let src="";
+        if(doc){const page=await doc.getPage(n);try{if(!force)src=await AI.pageText(page);if(force || src.trim().length<30){const scanned=await scanPage(page);if(scanned)src=scanned;}}finally{page.cleanup();}}
+        else src=await photo(file);
+        ensure(token);
+        if(!src.trim()){missing.push(n);translated.push("पृष्ठ "+n+"\n[पाठ नहीं मिला — मूल जाँचें]");continue;}
+        sources.push("पृष्ठ "+n+"\n"+src);
+        const r=await Tr.translate(src,"en-hi",{inlineSource:true},(d,t)=>{if(live(token))say("पृष्ठ "+n+"/"+total+" · अनुवाद "+d+"/"+t);});
+        ensure(token);if(!r.text.trim())throw Error("पृष्ठ "+n+" का अनुवाद खाली मिला।");
+        translated.push("पृष्ठ "+n+"\n"+r.text);warn+=r.marked||0;
+      }
+      const complete=!missing.length;
+      showResult(translated.join("\n\n"),sources.join("\n\n"),complete,file.name);
+      say(complete?"सभी "+total+" पृष्ठों का पाठ अनुवादित। "+(warn?warn+" वाक्यों के अंक जाँचें। ":"")+"OCR/कानूनी अर्थ मूल से मिलाएँ।":"अधूरा: पृष्ठ "+missing.join(", ")+" में पाठ नहीं मिला।");
+    }catch(e){if(root.isConnected&&active===token){if(translated.length)showResult(translated.join("\n\n"),sources.join("\n\n"),false,file.name);say("अधूरा: "+(e.message||e));}}
+    finally{if(doc)await doc.destroy().catch(()=>{});if(active===token){go.disabled=input.disabled=false;stop.hidden=true;active=null;}}
+  };
 };
 if (typeof module !== "undefined") module.exports = Tr;

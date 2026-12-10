@@ -156,5 +156,5 @@ const AI = (() => {
     if(/\sबनाम\s|\sv(?:s)?\.\s|\bSCC\b|\bAIR\s*\d|\bSCR\b|\bCrLJ\b/i.test(a))warn.push("❗ AI ने किसी फैसले का नाम/हवाला लिखा — हमने कोई फैसला नहीं भेजा था; बिना सत्यापन इस्तेमाल न करें।");
     return warn;
   }
-  return { open, close, ncall, checks };
+  return { open, close, ncall, checks, loadPdfJs, pageText };
 })();

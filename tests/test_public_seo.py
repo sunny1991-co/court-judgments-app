@@ -132,3 +132,13 @@ def test_judgment_translation_and_paid_summary_separate():
     assert 'N.printDraft' in ai and 'id="aipdf"' in ai
     assert 'missing.length' in ai and 'text.slice(0, 400000)' not in ai
     assert 'finish("सभी " + doc.numPages' in ai
+
+
+def test_document_translation_in_existing_translation_screen():
+    root = Path(__file__).resolve().parents[1]
+    js = (root/"android/app/src/main/assets/www/translate.js").read_text()
+    java = (root/"android/app/src/main/java/in/courtjudgments/app/MainActivity.java").read_text()
+    assert 'id="tr-document"' in js and 'Tr.bindDocument' in js
+    assert 'recognizeEnglish' in js and 'recognizeEnglish' in java
+    assert 'doc.numPages' in js and 'missing.length' in js
+    assert 'Native.printDraft' in js and 'inlineSource:true' in js
