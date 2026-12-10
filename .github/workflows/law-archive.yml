@@ -1,7 +1,7 @@
 name: Archive official law PDFs
 on:
   schedule:
-    - cron: "45 2 * * *"
+    - cron: "45 2,8,14,20 * * *"
   workflow_dispatch:
   push:
     branches: [main]
