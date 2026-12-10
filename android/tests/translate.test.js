@@ -80,3 +80,15 @@ console.log("Translate regression PASS");
   assert.deepEqual(ps.filter(p => p.keep && p.keep.trim()).map(p => p.keep), ["288 [2026] 11 S.C.R."]);
   assert.equal(ps.filter(p => p.text).length, 2);
 }
+
+
+// Hindi corrections are scoped to the source, not unconditional substitutions.
+assert.equal(Tr.repair("Application for anticipatory bail.", "पूर्वानुमानित जमानत का आवेदन।", "en-hi"), "अग्रिम जमानत का आवेदन।");
+assert.equal(Tr.repair("The accused is in judicial custody.", "अभियुक्त न्यायिक कस्टडी में है।", "en-hi"), "अभियुक्त न्यायिक हिरासत में है।");
+assert.equal(Tr.repair("The High Court heard the appeal.", "हाई कोर्ट ने अपील सुनी।", "en-hi"), "उच्च न्यायालय ने अपील सुनी।");
+assert.equal(Tr.repair("The police filed a charge sheet.", "पुलिस ने चार्जशीट दाखिल की।", "en-hi"), "पुलिस ने आरोपपत्र दाखिल किया।");
+assert.equal(Tr.repair("The word is written here.", "न्यायिक कस्टडी", "en-hi"), "न्यायिक कस्टडी");
+assert.ok(Tr.hindiQuality("Bail was not granted.", "जमानत दी गई।"));
+assert.ok(!Tr.hindiQuality("Bail was not granted.", "जमानत नहीं दी गई।"));
+assert.ok(Tr.hindiQuality("The appeal was heard.", "The appeal was heard."));
+assert.ok(Tr.pieces("word ".repeat(2000)).filter(p=>p.text).every(p=>p.text.length<=1500));

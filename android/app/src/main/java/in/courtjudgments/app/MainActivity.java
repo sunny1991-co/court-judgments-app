@@ -533,6 +533,37 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** English OCR from a bounded JPEG generated locally by the document reader. */
+        @JavascriptInterface
+        public void recognizeEnglish(String id, String b64) {
+            new Thread(() -> {
+                JSONObject o = new JSONObject();
+                android.graphics.Bitmap bitmap = null;
+                com.google.mlkit.vision.text.TextRecognizer reader = null;
+                try {
+                    if (b64 == null || b64.length() > 12000000) throw new IllegalArgumentException("image too large");
+                    byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                    android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+                    opts.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
+                    if (opts.outWidth <= 0 || opts.outHeight <= 0 || opts.outWidth > 3200 || opts.outHeight > 3200)
+                        throw new IllegalArgumentException("invalid image dimensions");
+                    bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    if (bitmap == null) throw new IllegalArgumentException("cannot decode image");
+                    reader = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+                    com.google.mlkit.vision.text.Text result = com.google.android.gms.tasks.Tasks.await(
+                        reader.process(com.google.mlkit.vision.common.InputImage.fromBitmap(bitmap, 0)), 60, java.util.concurrent.TimeUnit.SECONDS);
+                    o.put("text", result.getText());
+                } catch (Exception e) {
+                    try { o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                } finally {
+                    if (reader != null) reader.close();
+                    if (bitmap != null) bitmap.recycle();
+                    cb(id, o);
+                }
+            }).start();
+        }
+
         /** Translate one piece of text (the page sends it paragraph by paragraph). */
         @JavascriptInterface
         public void translate(String id, String src, String tgt, String text) {
