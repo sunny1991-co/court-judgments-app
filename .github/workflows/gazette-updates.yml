@@ -1,0 +1,31 @@
+name: Daily official Gazette listings
+on:
+  schedule:
+    - cron: "15 1 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gazette-updates.yml', 'pipeline/gazette_updates.py']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: data
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Collect official listing, preserve old feed on failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p previous
+          gh release download data-latest -p gazette_updates.json -D previous || true
+          python pipeline/gazette_updates.py gazette_updates.json previous/gazette_updates.json
+          gh release upload data-latest gazette_updates.json --clobber
+          gh workflow run web-data.yml --ref main
