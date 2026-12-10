@@ -129,3 +129,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 #view .tiles .tile { min-height: 72px; }
 
 .fir-quick .tile{min-height:92px;padding:10px 6px}.fir-quick .tile b{font-size:16px}.fir-quick .tile small{font-size:12px;color:var(--teal)}
+
+/* Stacked source links prevent inline anchors overlapping at narrow phone widths. */
+#klinks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}#klinks .btn{display:flex;width:100%;min-width:0;min-height:44px;align-items:center;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;line-height:1.5}#kresults .actions a.btn{display:inline-flex;align-items:center;white-space:normal;line-height:1.4}

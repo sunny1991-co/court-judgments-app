@@ -142,3 +142,45 @@ def test_document_translation_in_existing_translation_screen():
     assert 'recognizeEnglish' in js and 'recognizeEnglish' in java
     assert 'doc.numPages' in js and 'missing.length' in js
     assert 'Native.printDraft' in js and 'inlineSource:true' in js
+
+
+def test_law_library_starter_and_source_layout():
+    root = Path(__file__).resolve().parents[1]
+    www = root/"android/app/src/main/assets/www"
+    js = (www/"app.js").read_text()
+    css = (www/"style.css").read_text()
+    assert 'BOOK_STARTER' in js and 'acts=BOOK_STARTER.slice()' in js
+    assert 'Madhya Pradesh Land Revenue Code, 1959' in js
+    assert 'land_revenue.pdf' in js
+    assert 'findBtn.onclick=find' in js
+    assert '#klinks{display:grid' in css
+
+
+def test_law_library_search_behaviour():
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    js = (root/"android/app/src/main/assets/www/app.js").read_text()
+    # Execute the actual catalogue and filter functions, not a copy of their logic.
+    state = js[js.index("const STATE_NAME ="):js.index("// Judgment search words")]
+    topics = js[js.index("const BOOK_TOPICS="):js.index("function actCard")]
+    search = js[js.index("function filterBooks("):js.index("function showKanoon(")]
+    norm = next(line for line in js.splitlines() if line.startswith("function norm(s)"))
+    assertions = """
+const assert = require("node:assert/strict");
+(async () => {
+  const list = await loadActs();
+  assert.equal(list.length, 16);
+  assert.equal(list.starterOnly, true);
+  for (const [st,key] of [["mp","MPLRC"],["up","UPRC"],["rj","RJLRA"],["dl","DRC"]]) {
+    assert.ok(filterBooks(list,"जमीन / किराया",st).some(a=>a.key===key), st);
+    assert.ok(filterBooks(list,"जमीन / किराया",st,"property").every(a=>a.state===st), st);
+  }
+  const sample = [...list,{state:"central",title:"Unrelated statute"}];
+  for(const key of ["BNS","BNSS","BSA","IPC","CRPC","CONSTITUTION"]) {
+    assert.deepEqual(filterBooks(sample,key,"central").map(a=>a.key),[key]);
+  }
+  assert.ok(filterBooks(list,"उपभोक्ता","central").some(a=>a.key==="CPA"));
+  assert.equal(filterBooks(list,"BNS","mp").length,0);
+})().catch(e=>{console.error(e);process.exitCode=1;});
+"""
+    subprocess.run(["node", "-e", norm + "\n" + "const getJSON = async()=>{throw Error('not published')};" + state + topics + search + assertions], check=True)
