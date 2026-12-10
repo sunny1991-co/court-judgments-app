@@ -50,3 +50,12 @@ def test_state_alternatives(tmp_path):
     for item in EXTRA_STATE:
         assert official(item["url"])
         assert any(x["url"]==item["url"] for x in rows)
+
+
+def test_ministry_and_new_india_code_sources(tmp_path):
+    from pipeline.law_archive import CENTRAL_PDFS, DELHI_PDF, candidates, official
+    rows=list(candidates(tmp_path))
+    for url in list(CENTRAL_PDFS.values())+[DELHI_PDF]:
+        assert official(url)
+        assert any(url in row["pdfs"] for row in rows)
+    assert not official("https://indiacode.gov.in.example.org/server/api/core/bitstreams/1/content")
