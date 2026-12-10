@@ -71,6 +71,7 @@ const AI = (() => {
   }
 
   async function run(item, lang, mode) {
+    if (job) job.stop = true;
     const ck = "ai:" + (mode === 3 ? "3c" : mode) + ":" + lang + ":" + item.id;   // 3b: offline translation with inline originals
     const title = (mode === 1 ? "📝 Saransh" : "📄 Anuvaad") + " — " + (mode === 3 ? "हिंदी (ऑफ़लाइन)" : lang);
     const o = overlay(`<div class="row" style="justify-content:space-between"><b>${title}</b><button class="btn" id="aix">✕</button></div>
@@ -86,7 +87,7 @@ const AI = (() => {
       $("#aiprog").textContent = note || "";
     };
     $("#aix").onclick = close;
-    $("#aistop").onclick = () => { if (job) job.stop = true; };
+    $("#aistop").onclick = () => { if (job) job.stop = true; finish("अनुवाद रोक दिया गया — ऊपर केवल अब तक का पाठ है।", false); };
     $("#aipdf").onclick = () => N.printDraft("हिंदी अनुवाद - " + item.title, item.title + "\n" + [item.court, item.date].join(" · ") + "\nमशीन अनुवाद — मूल फैसले से मिलान करें।\n\n" + text);
     $("#aish").onclick = () => N.share(item.title + "\n" + title + "\n\n" + text);
     $("#aisave").onclick = async () => {
