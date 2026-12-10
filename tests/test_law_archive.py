@@ -24,3 +24,10 @@ def test_starter_queue(tmp_path):
     rows=list(candidates(tmp_path))
     assert any(x["state"]=="mp" and x["pdfs"] for x in rows)
     assert len(rows)>=16
+
+
+def test_https_source_variants():
+    from pipeline.law_archive import source_variants
+    assert source_variants("https://egazette.gov.in/WriteReadData/2026/1.pdf") == ["https://egazette.gov.in/WriteReadData/2026/1.pdf","https://www.egazette.gov.in/WriteReadData/2026/1.pdf"]
+    assert source_variants("http://egazette.gov.in/") == []
+    assert source_variants("https://egazette.gov.in.example.com/") == []

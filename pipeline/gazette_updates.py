@@ -8,13 +8,28 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 from html.parser import HTMLParser
 
 HOME = "https://egazette.gov.in/"
+HOMES = (HOME, "https://www.egazette.gov.in/")
+
+def official(url):
+    try:
+        u = urlsplit(url)
+        return u.scheme == "https" and u.hostname in {"egazette.gov.in","www.egazette.gov.in"} and not u.username and not u.password and u.port in (None,443)
+    except ValueError:
+        return False
+
+class SafeRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not official(newurl):
+            raise ValueError("unexpected redirect")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
 ID = re.compile(r"CG-[A-Z]{2}-[EW]-\d{8}-\d{5,9}", re.I)
 DATE = re.compile(r"\b\d{1,2}-[A-Za-z]{3}-\d{4}\b")
-PDF = re.compile(r"^https://egazette\.gov\.in/WriteReadData/\d{4}/\d+\.pdf$", re.I)
+PDF = re.compile(r"^https://(?:www\.)?egazette\.gov\.in/WriteReadData/\d{4}/\d+\.pdf$", re.I)
 
 class Rows(HTMLParser):
     def __init__(self):
@@ -38,7 +53,7 @@ class Rows(HTMLParser):
             self.rows.append(self.row)
             self.row, self.cell = None, None
 
-def parse(html):
+def parse(html, base=HOME):
     p = Rows()
     p.feed(html)
     found = {}
@@ -58,21 +73,34 @@ def parse(html):
         ministry, title = cells[0], cells[1]
         if not title or len(title) > 400 or not ministry:
             continue
-        pdf = next((u for href in row["links"] if PDF.fullmatch(u := urljoin(HOME, href))), "")
+        pdf = next((u for href in row["links"] if PDF.fullmatch(u := urljoin(base, href))), "")
         found[ident[0].upper()] = {"id": ident[0].upper(), "published": published,
             "title": title, "ministry": ministry, "type": "gazette_listing", "state": "central",
             "url": HOME, "pdf": pdf}
     return list(found.values())
 
 def main(out, previous=None):
-    req = Request(HOME, headers={"User-Agent": "KaagazKit public Gazette index/1.0"})
-    with urlopen(req, timeout=40) as r:
-        if urlsplit(r.url).hostname != "egazette.gov.in":
-            raise ValueError("unexpected redirect")
-        html = r.read(4_000_000).decode("utf-8", "replace")
-    entries = parse(html)
+    entries = []
+    errors = []
+    for home in HOMES:
+        try:
+            req = Request(home, headers={"User-Agent": "KaagazKit public Gazette index/1.0"})
+            with build_opener(SafeRedirect()).open(req, timeout=40) as r:
+                if not official(r.geturl()):
+                    raise ValueError("unexpected redirect")
+                raw = r.read(4_000_001)
+                if len(raw) > 4_000_000:
+                    raise ValueError("listing exceeds size limit")
+                entries = parse(raw.decode("utf-8", "replace"), r.geturl())
+            if entries:
+                break
+            raise ValueError("No Gazette rows")
+        except Exception as exc:
+            msg = home + ": " + type(exc).__name__ + " " + str(exc)[:200]
+            print(msg, flush=True)
+            errors.append(msg)
     if not entries:
-        raise ValueError("No Gazette rows; do not replace the previous feed")
+        raise RuntimeError("No verified Gazette listing; preserve previous feed: " + "; ".join(errors))
     # Preserve previously observed recent entries; this is a listing, not legal verification.
     prior = json.loads(Path(previous).read_text()) if previous and Path(previous).is_file() else {}
     by_id = {x["id"]: x for x in prior.get("entries", []) if ID.fullmatch(str(x.get("id","")))}
