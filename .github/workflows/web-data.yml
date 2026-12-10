@@ -88,7 +88,16 @@ jobs:
           curl --retry 3 --retry-delay 10 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/advocate/?build=$GITHUB_SHA" -o /tmp/advocate-live.html
           grep -F "name=\"advocate-build\" content=\"$GITHUB_SHA\"" /tmp/advocate-live.html >/dev/null
           curl --retry 3 --retry-delay 10 -fsSI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i 'access-control-allow-origin'
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/ | grep -q 'लैपटॉप संस्करण'
+          # Validate the new state launcher and absence of the removed banner.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("/tmp/advocate-live.html").read_text()
+          fir = html.split('<template id="tpl-fir">', 1)[1].split("</template>", 1)[0]
+          assert 'fir-quick' in fir and 'fir-favorite' not in fir
+          assert all(f'data-state="{s}"' in fir for s in ("up", "mp", "rj", "dl"))
+          assert not re.search(r'<p class="practice web-notice">', html)
+          PY
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/sitemap.xml | grep -q 'fir-download/'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/robots.txt | grep -q 'Sitemap:'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/fir-download/ | grep -q 'पहले क्या तैयार रखें'
