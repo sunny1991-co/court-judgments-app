@@ -76,7 +76,7 @@ app = app.replace(old, old + '''
   cache[name] = data;
   return data;
 ''', 1)
-app = app.replace('if (act === "saar") AI.open(item);', 'if (act === "saar") alert("फैसले का ऑफलाइन अनुवाद Android ऐप में है। AI सार: पेड सदस्यता अभी उपलब्ध नहीं है।");')
+# Judgment translation and separate paid summary use the shared UI; unsupported browsers show Android fallback.
 old_route = '  if (tab === "hc") showHC();'
 assert old_route in app
 app = app.replace(old_route, '''  if (["draft","anuvad","pdf"].includes(tab)) {

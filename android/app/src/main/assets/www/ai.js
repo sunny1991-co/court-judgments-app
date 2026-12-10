@@ -24,13 +24,12 @@ const AI = (() => {
   let job = null;
 
   function open(item) {
-    const o = overlay(`<h3>🈯 ${esc(item.title)}</h3><p class="meta">${esc([item.court, item.date].filter(Boolean).join(" · "))}</p>
-      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai2">📄 पूरे फैसले का हिंदी अनुवाद</button></div>
-      <p class="meta">🔒 फैसले का AI सार · पेड सदस्यता अभी उपलब्ध नहीं है।</p>
-      <p class="meta">मशीन अनुवाद — कोर्ट में असली English judgment ही मान्य।</p>
-      <div class="row"><button class="btn" id="aix">बंद करें</button></div>`);
-    $("#aix").onclick = close;
-    $("#ai2").onclick = () => run(item, "Hindi", 3);
+    if (!window.Native || !window.Native.translate) {
+      const o = overlay(`<h3>पूरी PDF का हिंदी अनुवाद</h3><p class="meta">अभी पूरा ऑफलाइन अनुवाद Android ऐप में उपलब्ध है। पहले भाषा मॉडल डाउनलोड करना होगा। वेबसाइट पर अभी अनुवाद नहीं चलता।</p><a class="btn primary wide" href="https://github.com/sunny1991-co/court-judgments-app/releases/download/app-latest/CourtJudgments.apk">Android ऐप डाउनलोड करें</a><button class="btn" id="aix">बंद करें</button>`);
+      $("#aix").onclick = close;
+      return;
+    }
+    run(item, "Hindi", 3);
   }
 
   // pdf.js is loaded only when a judgment is translated
@@ -72,20 +71,24 @@ const AI = (() => {
   }
 
   async function run(item, lang, mode) {
-    const ck = "ai:" + (mode === 3 ? "3b" : mode) + ":" + lang + ":" + item.id;   // 3b: offline translation with inline originals
+    if (job) job.stop = true;
+    const ck = "ai:" + (mode === 3 ? "3c" : mode) + ":" + lang + ":" + item.id;   // 3b: offline translation with inline originals
     const title = (mode === 1 ? "📝 Saransh" : "📄 Anuvaad") + " — " + (mode === 3 ? "हिंदी (ऑफ़लाइन)" : lang);
     const o = overlay(`<div class="row" style="justify-content:space-between"><b>${title}</b><button class="btn" id="aix">✕</button></div>
       <p class="meta">${esc(item.title)}</p>
       <div id="aiprog" class="meta"></div><div id="aiout" class="aiout"></div>
-      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="aistop">⏹ रोकें</button><button class="btn primary" id="aisave" hidden>⬇️ सेव करें</button><button class="btn" id="aish" hidden>↗️ शेयर करें</button><button class="btn" id="aire" hidden>🔁 फिर से अनुवाद करें</button></div>`);
+      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="aistop">⏹ रोकें</button><button class="btn primary" id="aipdf" hidden>⬇️ हिंदी PDF सेव करें</button><button class="btn" id="aisave" hidden>टेक्स्ट सेव करें</button><button class="btn" id="aish" hidden>↗️ शेयर करें</button><button class="btn" id="aire" hidden>🔁 फिर से अनुवाद करें</button></div>`);
     let text = "";
-    const show = (t, prog) => { $("#aiout").innerHTML = MD.render(t); if (prog != null) $("#aiprog").innerHTML = prog; };
-    const finish = note => {
+    const show = (t, prog) => { if (!$("#aiout")) return; $("#aiout").innerHTML = MD.render(t); if (prog != null) $("#aiprog").innerHTML = prog; };
+    const finish = (note, complete = false) => {
+      if (!$("#aipdf")) return;
+      $("#aipdf").hidden = !complete || !text || !N.printDraft;
       $("#aistop").hidden = true; ["#aisave", "#aish", "#aire"].forEach(s => { $(s).hidden = !text; });
       $("#aiprog").textContent = note || "";
     };
     $("#aix").onclick = close;
-    $("#aistop").onclick = () => { if (job) job.stop = true; };
+    $("#aistop").onclick = () => { if (job) job.stop = true; finish("अनुवाद रोक दिया गया — ऊपर केवल अब तक का पाठ है।", false); };
+    $("#aipdf").onclick = () => N.printDraft("हिंदी अनुवाद - " + item.title, item.title + "\n" + [item.court, item.date].join(" · ") + "\nमशीन अनुवाद — मूल फैसले से मिलान करें।\n\n" + text);
     $("#aish").onclick = () => N.share(item.title + "\n" + title + "\n\n" + text);
     $("#aisave").onclick = async () => {
       const name = (item.fileName || "judgment") + "_" + (mode === 1 ? "saransh" : "anuvaad") + "_" + lang.split(" ")[0] + ".txt";
@@ -95,7 +98,7 @@ const AI = (() => {
     };
     $("#aire").onclick = () => { ls.set(ck, ""); run(item, lang, mode); };
     const cached = ls.get(ck, "");
-    if (cached) { text = cached; show(text); finish("📦 Pehle bana hua (phone mein save)"); return; }
+    if (cached) { text = cached; show(text); finish("पहले से सहेजा गया पूरा अनुवाद", true); return; }
 
     job = { stop: false };
     const my = job;
@@ -112,13 +115,16 @@ const AI = (() => {
         const doc = await lib.getDocument({ data: bytes, isEvalSupported: false }).promise;
         const warn = [];
         let any = false;
+        const missing = [];
         for (let n = 1; n <= doc.numPages; n++) {
-          if (my.stop) throw new Error("⏹ Roka gaya — ab tak ka anuvaad upar hai");
+          if (my.stop || job !== my) return;
           show(text, dots(`पृष्ठ ${n}/${doc.numPages} का अनुवाद…`));
           const src = await pageText(await doc.getPage(n));
-          if (!src) continue;
+          if (!src) { missing.push(n); text += "\n\n### पृष्ठ " + n + "\n\n[पाठ नहीं मिला — स्कैन या खाली पृष्ठ; मूल PDF जाँचें।]"; continue; }
           any = true;
           const r = await Tr.translate(src, "en-hi", { inlineSource: true });
+          if (my.stop || job !== my) return;
+          if (!r.text.trim()) throw new Error("पृष्ठ " + n + " का अनुवाद खाली मिला।");
           text += (text ? "\n\n" : "") + `### पृष्ठ ${n}\n\n` + r.text.replace(/\n/g, "\n\n");
           if (r.marked) warn.push(`पृष्ठ ${n}: ${r.marked} वाक्य`);
           show(text);
@@ -127,11 +133,13 @@ const AI = (() => {
         if (warn.length) text += "\n\n---\n❗ **इन वाक्यों में अंक/तारीख मूल से अलग आए** — उनके ठीक बाद ❗[मूल: …] में अंग्रेज़ी मूल दिया है, वही मानें: " + warn.slice(0, 40).join(" · ");
         text += "\n\n---\n*मशीन अनुवाद (फोन पर, ऑफ़लाइन)। कोर्ट में असली English judgment ही मान्य है।*";
         show(text);
-        ls.set(ck, text.slice(0, 400000));
-        finish("✅ हो गया");
+        if (missing.length) { finish("अधूरा अनुवाद: पृष्ठ " + missing.join(", ") + " का पाठ नहीं मिला।", false); return; }
+        if (text.length <= 400000) ls.set(ck, text);
+        finish("सभी " + doc.numPages + " पृष्ठों का पाठ अनुवादित — मूल से जाँचें।", true);
         return;
       }
     } catch (e) {
+      if (my.stop || job !== my) return;
       finish("⚠️ " + (e.message || "Gadbad hui") + (text ? " — ab tak ka upar hai" : ""));
     }
   }

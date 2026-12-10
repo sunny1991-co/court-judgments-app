@@ -120,3 +120,15 @@ def test_compact_fir_state_links():
         assert fir.count(f'data-state="{state}"') == 1
     for url in ("cctns.delhipolice.gov.in/citizen/firSearch.htm", "citizen.mppolice.gov.in/FirView.aspx", "id=uttarpradesh.citizen.app", "id=com.datainfosys.rajasthanpolice.publicapp"):
         assert url in fir
+
+
+def test_judgment_translation_and_paid_summary_separate():
+    root = Path(__file__).resolve().parents[1]
+    www = root/"android/app/src/main/assets/www"
+    app = (www/"app.js").read_text()
+    ai = (www/"ai.js").read_text()
+    assert 'data-act="saar">📄 पूरी PDF हिंदी में' in app
+    assert 'data-act="paid-saar">🔒 सारांश · Paid' in app
+    assert 'N.printDraft' in ai and 'id="aipdf"' in ai
+    assert 'missing.length' in ai and 'text.slice(0, 400000)' not in ai
+    assert 'finish("सभी " + doc.numPages' in ai
