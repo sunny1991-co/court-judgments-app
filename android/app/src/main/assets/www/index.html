@@ -149,48 +149,21 @@
 </template>
 
 <template id="tpl-fir">
-  <section class="panel fir-intro">
-    <h1>FIR खोजें और डाउनलोड करें</h1>
-    <p>राज्य चुनें और सीधे उसकी आधिकारिक सेवा खोलें।</p>
-    <div class="fir-check"><b>पहले तैयार रखें</b><span>जिला · थाना · वर्ष · FIR नंबर</span></div>
-  </section>
-  <section class="panel"><label for="fir-favorite">किस राज्य की FIR चाहिए?</label><select id="fir-favorite"><option value="">सभी राज्य देखें</option><option value="dl">दिल्ली</option><option value="mp">मध्य प्रदेश</option><option value="up">उत्तर प्रदेश</option><option value="rj">राजस्थान</option></select></section>
-  <section class="fir-list" aria-label="राज्यवार FIR सेवा">
-    <article class="panel fir-state" data-state="dl">
-      <h2>दिल्ली <small>Delhi</small></h2>
-      <p class="fir-method">सीधा सर्च खोलें। FIR नंबर न हो तो तारीख और नाम से खोजें।</p>
-      <a class="btn primary wide fir-action" href="https://cctns.delhipolice.gov.in/citizen/firSearch.htm">FIR खोजें ↗</a>
-      <details><summary>कैसे डाउनलोड करें?</summary><p>जिला, थाना, वर्ष और FIR नंबर भरें। नंबर न हो तो तारीख की सीमा व संबंधित व्यक्ति का नाम भरें। Search → View FIR → उपलब्ध PDF सेव करें।</p></details>
-    </article>
-    <article class="panel fir-state" data-state="mp">
-      <h2>मध्य प्रदेश <small>MP</small></h2>
-      <p class="fir-method">मोबाइल नंबर या लॉगिन ID तैयार रखें, फिर सरकारी पेज खोलें।</p>
-      <a class="btn primary wide fir-action" href="https://citizen.mppolice.gov.in/FirView.aspx">सीधा FIR पेज खोलें ↗</a>
-      <details><summary>कैसे डाउनलोड करें?</summary><p>मोबाइल नंबर या लॉगिन ID से सरकारी सत्यापन पूरा करें। FIR विवरण भरें और उपलब्ध कॉपी सेव करें।</p><a href="https://citizen.mppolice.gov.in/">वैकल्पिक नागरिक पोर्टल ↗</a></details>
-    </article>
-    <article class="panel fir-state" data-state="up">
-      <h2>उत्तर प्रदेश <small>UP</small></h2>
-      <p class="fir-method">UPCOP खोलें और लॉगिन के बाद View FIR चुनें।</p>
-      <a class="btn primary wide fir-action" href="https://play.google.com/store/apps/details?id=uttarpradesh.citizen.app">UPCOP — खोलें / इंस्टॉल करें ↗</a>
-      <a class="btn wide fir-action" href="https://cctnsup.gov.in/citizenportal/login.aspx?cd=MQA3ADEA">FIR वेब पोर्टल ↗</a>
-      <details><summary>कैसे डाउनलोड करें?</summary><p>Play Store पर Open या Install दबाएँ। UPCOP में लॉगिन करें, View FIR चुनें, विवरण भरें और उपलब्ध कॉपी सेव करें। वेब लिंक न खुले तो UPCOP इस्तेमाल करें।</p><a href="https://www.uppolice.gov.in/article/en/cctns">वैकल्पिक UP Police CCTNS ↗</a></details>
-    </article>
-    <article class="panel fir-state" data-state="rj">
-      <h2>राजस्थान <small>Rajasthan</small></h2>
-      <p class="fir-method">RajCop Citizen खोलें और View FIR / Download FIR चुनें।</p>
-      <a class="btn primary wide fir-action" href="https://play.google.com/store/apps/details?id=com.datainfosys.rajasthanpolice.publicapp">RajCop — खोलें / इंस्टॉल करें ↗</a>
-      <a class="btn wide fir-action" href="https://police.rajasthan.gov.in/portal/CitizenServices">नागरिक सेवा वेबसाइट ↗</a>
-      <details><summary>कैसे डाउनलोड करें?</summary><p>Play Store पर Open या Install दबाएँ। RajCop Citizen में आवश्यक लॉगिन/सत्यापन करें और Download FIR / View FIR सेवा चुनें। वेबसाइट पर सीधा FIR फॉर्म सत्यापित नहीं है।</p></details>
-    </article>
-  </section>
-  <section class="panel fir-help">
-    <h2>FIR नहीं मिल रही?</h2>
+  <section class="panel fir-intro"><h1>FIR डाउनलोड</h1><p>अपना राज्य चुनें।</p></section>
+  <div class="tiles fir-quick" aria-label="राज्यवार FIR सेवा">
+    <a class="tile" data-state="up" href="https://play.google.com/store/apps/details?id=uttarpradesh.citizen.app"><span aria-hidden="true">📄</span><b>उत्तर प्रदेश</b><small>UPCOP ↗</small></a>
+    <a class="tile" data-state="mp" href="https://citizen.mppolice.gov.in/FirView.aspx"><span aria-hidden="true">📄</span><b>मध्य प्रदेश</b><small>FIR पोर्टल ↗</small></a>
+    <a class="tile" data-state="rj" href="https://play.google.com/store/apps/details?id=com.datainfosys.rajasthanpolice.publicapp"><span aria-hidden="true">📄</span><b>राजस्थान</b><small>RajCop ↗</small></a>
+    <a class="tile" data-state="dl" href="https://cctns.delhipolice.gov.in/citizen/firSearch.htm"><span aria-hidden="true">📄</span><b>दिल्ली</b><small>FIR पोर्टल ↗</small></a>
+  </div>
+  <details class="panel fir-help compact-detail"><summary>कैसे डाउनलोड करें? / वैकल्पिक लिंक</summary><p class="hint">जिला, थाना, वर्ष और FIR नंबर तैयार रखें। UP और राजस्थान में ऐप खोलना या इंस्टॉल करना पड़ सकता है।</p><details><summary>उत्तर प्रदेश</summary><p>Play Store पर Open या Install दबाएँ। UPCOP में लॉगिन करें, View FIR चुनें, विवरण भरें और उपलब्ध कॉपी सेव करें। वेब लिंक न खुले तो UPCOP इस्तेमाल करें।</p><a href="https://www.uppolice.gov.in/article/en/cctns">वैकल्पिक UP Police CCTNS ↗</a><a class="btn wide fir-action" href="https://cctnsup.gov.in/citizenportal/login.aspx?cd=MQA3ADEA">FIR वेब पोर्टल ↗</a></details><details><summary>मध्य प्रदेश</summary><p>मोबाइल नंबर या लॉगिन ID से सरकारी सत्यापन पूरा करें। FIR विवरण भरें और उपलब्ध कॉपी सेव करें।</p><a href="https://citizen.mppolice.gov.in/">वैकल्पिक नागरिक पोर्टल ↗</a></details><details><summary>राजस्थान</summary><p>Play Store पर Open या Install दबाएँ। RajCop Citizen में आवश्यक लॉगिन/सत्यापन करें और Download FIR / View FIR सेवा चुनें। वेबसाइट पर सीधा FIR फॉर्म सत्यापित नहीं है।</p><a class="btn wide fir-action" href="https://police.rajasthan.gov.in/portal/CitizenServices">नागरिक सेवा वेबसाइट ↗</a></details><details><summary>दिल्ली</summary><p>जिला, थाना, वर्ष और FIR नंबर भरें। नंबर न हो तो तारीख की सीमा व संबंधित व्यक्ति का नाम भरें। Search → View FIR → उपलब्ध PDF सेव करें।</p></details></details>
+  <details class="panel fir-help compact-detail"><summary>FIR नहीं मिल रही? सहायता</summary>
     <details><summary>PDF कहाँ मिलेगी?</summary><p>सरकारी पोर्टल या ऐप में View / Download दबाएँ। ब्राउज़र से डाउनलोड की गई फाइल सामान्यतः फोन की Downloads में मिलेगी। PDF उपलब्ध हो तो वहीं से शेयर करें।</p></details>
     <details><summary>लिंक, OTP या CAPTCHA की समस्या</summary><p>वैकल्पिक सरकारी विकल्प इस्तेमाल करें। OTP, पासवर्ड व CAPTCHA केवल आधिकारिक सेवा में भरें। यह ऐप FIR या लॉगिन की जानकारी न मांगता है, न सेव करता है।</p></details>
     <details><summary>गोपनीय या उपलब्ध नहीं होने वाली FIR</summary><p>संवेदनशील या प्रतिबंधित FIR ऑनलाइन उपलब्ध नहीं हो सकती। संबंधित थाने या सक्षम अधिकारी से नियमानुसार कॉपी माँगें। BNSS धारा 173(2) के तहत सूचनाकर्ता या पीड़ित को दर्ज सूचना की कॉपी निःशुल्क दी जाती है।</p></details>
     <a class="btn wide fir-action" href="https://digitalpolice.gov.in/">अन्य राज्य — Digital Police ↗</a>
     <a class="btn wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/issues">टूटा लिंक रिपोर्ट करें ↗</a><p class="hint">केवल राज्य और लिंक लिखें, निजी जानकारी नहीं।</p><a class="btn wide fir-action" href="#home">← होम पर जाएँ</a>
-  </section>
+  </details>
 </template>
 
 <template id="tpl-saved">

@@ -109,3 +109,14 @@ def test_easy_legal_library_controls():
     for topic in ("crime", "property", "family", "consumer", "cyber", "labour"):
         assert f'data-topic="{topic}"' in shell
     assert "BOOK_NAMES" in js and "हिंदी PDF" in js and "box.isConnected" in js
+
+
+def test_compact_fir_state_links():
+    root = Path(__file__).resolve().parents[1]
+    shell = (root/"android/app/src/main/assets/www/index.html").read_text()
+    fir = shell.split('<template id="tpl-fir">', 1)[1].split("</template>", 1)[0]
+    assert 'fir-quick' in fir and 'fir-favorite' not in fir
+    for state in ("up", "mp", "rj", "dl"):
+        assert fir.count(f'data-state="{state}"') == 1
+    for url in ("cctns.delhipolice.gov.in/citizen/firSearch.htm", "citizen.mppolice.gov.in/FirView.aspx", "id=uttarpradesh.citizen.app", "id=com.datainfosys.rajasthanpolice.publicapp"):
+        assert url in fir
