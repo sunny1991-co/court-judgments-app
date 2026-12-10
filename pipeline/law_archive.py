@@ -20,8 +20,17 @@ WWW = ROOT / "android/app/src/main/assets/www"
 REPO = "sunny1991-co/court-judgments-app"
 OLD = "https://www.indiacode.nic.in/"
 HOSTS = {"indiacode.gov.in", "www.indiacode.nic.in", "upload.indiacode.nic.in",
-         "egazette.gov.in", "www.egazette.gov.in", "legislative.gov.in", "www.legislative.gov.in"}
+         "egazette.gov.in", "www.egazette.gov.in", "legislative.gov.in", "www.legislative.gov.in", "www.mha.gov.in"}
 COLLECTIONS = {"central":"1362","up":"2510","mp":"2497","rj":"2505","dl":"2493"}
+# Direct official Acts linked by MHA Judicial Division:
+# https://www.mha.gov.in/judicial-wing-division
+MHA_PDFS = {
+    "BNS": "https://www.mha.gov.in/files/documents/250883_english01042024.pdf",
+    "BSA": "https://www.mha.gov.in/files/documents/250882_english_01042024_0.pdf",
+    "BNSS": "https://www.mha.gov.in/files/documents/250884_2english_01042024.pdf",
+    "CRPC": "https://www.mha.gov.in/files/acts_rules_documets/ccp1973.pdf",
+    "IPC": "https://www.mha.gov.in/files/acts_rules_documets/IPC1860.pdf",
+}
 LIMIT = 24 * 1024 * 1024
 TODAY = datetime.now(timezone.utc).date().isoformat()
 
@@ -114,7 +123,7 @@ def candidates(work):
     for row in json.loads(raw):
         state,title,hi,key,url,topic,*lang = row
         yield {"title":title,"hi":hi,"state":state,"date":year_of(title),"type":"act","url":url,
-               "pdfs":[url] if lang and lang[0] in ("en","hi","both") else []}
+               "pdfs":[MHA_PDFS[key]] if key in MHA_PDFS else ([url] if lang and lang[0] in ("en","hi","both") else [])}
     for x in read(WWW/"law-updates-seed.json",{}).get("entries",[]):
         yield dict(x,url=x["pdf"],pdfs=[x["pdf"]])
     for x in read(work/"gazette_updates.json",{}).get("entries",[]):
@@ -197,7 +206,7 @@ def run(work):
         if attempted>=35:
             break
         item=pending[url]
-        if item.get("attempted")==TODAY:
+        if item.get("attempted")==TODAY and not item.get("error"):
             continue
         attempted+=1
         item["attempted"]=TODAY
@@ -230,6 +239,7 @@ def run(work):
                 row["type"]=item.get("type","")
                 row["catalogue_url"]=url
                 row["source"]=link
+                print("archived source", item["title"][:120], digest, flush=True)
             item.pop("error",None)
         except Exception as exc:
             item["error"]=type(exc).__name__+": "+str(exc)[:120]

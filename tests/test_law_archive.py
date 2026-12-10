@@ -31,3 +31,11 @@ def test_https_source_variants():
     assert source_variants("https://egazette.gov.in/WriteReadData/2026/1.pdf") == ["https://egazette.gov.in/WriteReadData/2026/1.pdf","https://www.egazette.gov.in/WriteReadData/2026/1.pdf"]
     assert source_variants("http://egazette.gov.in/") == []
     assert source_variants("https://egazette.gov.in.example.com/") == []
+
+
+def test_mha_direct_sources(tmp_path):
+    from pipeline.law_archive import MHA_PDFS, candidates, official
+    rows = list(candidates(tmp_path))
+    for key, url in MHA_PDFS.items():
+        assert official(url)
+        assert any(url in item["pdfs"] for item in rows), key
