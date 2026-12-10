@@ -56,7 +56,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p web
-          gh release download data-latest -R "$GITHUB_REPOSITORY" -D web --clobber
+          python3 pipeline/mirror_public_assets.py web
           n=$(ls web | wc -l)
           echo "downloaded $n files"
           [ -f web/manifest.json ] && [ "$n" -gt 10 ] || { echo "data-latest looks empty"; exit 1; }
@@ -83,10 +83,26 @@ jobs:
       - name: Check the live copy
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         run: |
-          sleep 20
-          # Verify this exact revision, not just a generic title from an older cached page.
-          curl --retry 3 --retry-delay 10 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/advocate/?build=$GITHUB_SHA" -o /tmp/advocate-live.html
-          grep -F "name=\"advocate-build\" content=\"$GITHUB_SHA\"" /tmp/advocate-live.html >/dev/null
+          # A successful upload is not enough; allow edge propagation and verify the exact revision.
+          matched=0
+          for attempt in 1 2 3 4 5 6; do
+            if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/advocate/?build=$GITHUB_SHA&attempt=$attempt" -o /tmp/advocate-live.html && grep -F "name=\"advocate-build\" content=\"$GITHUB_SHA\"" /tmp/advocate-live.html >/dev/null; then
+              matched=1; break
+            fi
+            sleep 20
+          done
+          test "$matched" = 1
+          if [ -f web/law_archive.json ]; then
+            matched=0
+            for attempt in 1 2 3 4 5 6; do
+              if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/law_archive.json?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/live-law-archive.json && cmp -s web/law_archive.json /tmp/live-law-archive.json; then
+                matched=1; break
+              fi
+              sleep 20
+            done
+            test "$matched" = 1
+            python3 -c 'import json; d=json.load(open("/tmp/live-law-archive.json")); print("Live archived source count:",len(d.get("entries",{})))'
+          fi
           curl --retry 3 --retry-delay 10 -fsSI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i 'access-control-allow-origin'
           # Validate the new state launcher and absence of the removed banner.
           python3 - <<'PY'
