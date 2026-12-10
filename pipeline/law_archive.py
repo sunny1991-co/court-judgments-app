@@ -63,6 +63,9 @@ INDIACODE_ALTERNATIVES = {
 }
 LIMIT = 24 * 1024 * 1024
 TODAY = datetime.now(timezone.utc).date().isoformat()
+MAX_ATTEMPTS = 60
+RECHECK_DAYS = 30
+RETRY_DAYS = 2
 
 def official(url):
     try:
@@ -101,7 +104,7 @@ def fetch(url, cap=LIMIT):
                     raise ValueError("size cap")
                 return raw, r.geturl()
         except Exception as exc:
-            errors.append(candidate + ": " + type(exc).__name__ + " " + str(exc)[:120])
+            errors.append(candidate + ": " + type(exc).__name__ + " " + str(exc)[:350])
     raise RuntimeError("; ".join(errors))
 
 def read(path, default):
@@ -189,6 +192,27 @@ def publish_asset(raw, item, url, directory):
     return {"sha256":digest,"source":url,"archived":TODAY,
             "url":f"https://github.com/{REPO}/releases/download/{tag}/{name}"}
 
+def archive_order(pending,today):
+    """Prioritize new laws and rotate old backlog; bounded retries and refreshes."""
+    now=datetime.fromisoformat(today).date()
+    def age(x):
+        try:
+            return (now-datetime.fromisoformat(x.get("attempted","")).date()).days
+        except (TypeError,ValueError):
+            return 99999
+    def year(u):
+        return int(year_of(pending[u].get("title",""),pending[u].get("date","")) or 0)
+    fresh=[u for u,x in pending.items() if not x.get("attempted")]
+    failed=[u for u,x in pending.items() if x.get("attempted") and x.get("error") and age(x)>=RETRY_DAYS]
+    refresh=[u for u,x in pending.items() if x.get("attempted") and not x.get("error") and age(x)>=RECHECK_DAYS]
+    newest=[]
+    for state in ("central","up","mp","rj","dl"):
+        newest.extend(sorted((u for u in fresh if pending[u].get("state")==state),key=lambda u:(-year(u),u))[:4])
+    retries=sorted(failed,key=lambda u:(pending[u]["attempted"],u))
+    rechecks=sorted(refresh,key=lambda u:(pending[u]["attempted"],u))
+    backlog=sorted(fresh,key=lambda u:(year(u),u))
+    return list(dict.fromkeys(newest+retries[:5]+rechecks[:5]+backlog+retries[5:]+rechecks[5:]))
+
 def run(work):
     index=json.loads((work/"law_archive.json").read_text(encoding="utf-8"))
     if not isinstance(index,dict) or not isinstance(index.get("entries"),dict) or not index["entries"]:
@@ -203,23 +227,12 @@ def run(work):
             continue
         old=pending.get(url,{})
         pending[url]={**old,**item}
-    # New/uncollected first; failures and old versions rotate rather than block the queue.
-    def year(u):
-        return int(year_of(pending[u].get("title",""),pending[u].get("date","")) or 0)
-    # Reserve some of each run for newly observed laws; rotate older backlog and rechecks.
-    newest=[]
-    for state in ("central","up","mp","rj","dl"):
-        newest.extend(sorted((u for u in pending if not pending[u].get("attempted") and pending[u].get("state")==state),key=lambda u:(-year(u),u))[:3])
-    rotated=sorted(pending,key=lambda u:(pending[u].get("attempted",""),year(u),u))
-    order=list(dict.fromkeys(newest+rotated))
     done=0
     attempted=0
-    for url in order:
-        if attempted>=35:
+    for url in archive_order(pending,TODAY):
+        if attempted>=MAX_ATTEMPTS:
             break
         item=pending[url]
-        if item.get("attempted")==TODAY and not item.get("error"):
-            continue
         attempted+=1
         item["attempted"]=TODAY
         try:

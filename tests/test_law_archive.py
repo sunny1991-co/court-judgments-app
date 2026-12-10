@@ -68,3 +68,15 @@ def test_new_indiacode_bitstreams(tmp_path):
         assert any(x["url"]==source and pdf in x["pdfs"] for x in rows)
     for pdf in [CENTRAL_PDFS["HMA"],STATE_PDFS["RJLRA"]]:
         assert any(pdf in x["pdfs"] for x in rows)
+
+
+def test_archive_order_skips_recent_checks_and_failures():
+    from pipeline.law_archive import archive_order
+    rows={"new":{"state":"up","title":"New Act 2026"},
+          "same_day":{"attempted":"2026-12-10","title":"Act"},
+          "failed_recent":{"attempted":"2026-12-09","error":"timeout"},
+          "failed_old":{"attempted":"2026-12-08","error":"timeout"},
+          "checked_recent":{"attempted":"2026-11-11"},
+          "checked_old":{"attempted":"2026-11-10"}}
+    order=archive_order(rows,"2026-12-10")
+    assert order==["new","failed_old","checked_old"]
