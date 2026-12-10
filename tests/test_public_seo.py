@@ -42,7 +42,7 @@ def test_public_guides(tmp_path):
     build(out)
     urls = [n.text for n in ElementTree.parse(out/"sitemap.xml").getroot().iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
     assert urls == [BASE] + [BASE+s+"/" for s in PAGES]
-    assert len(urls) == 9 and BASE + "about/" in urls
+    assert len(urls) == 10 and BASE + "about/" in urls and BASE + "law-pdf-library/" in urls
     for slug in PAGES:
         html = (out/slug/"index.html").read_text()
         assert f'href="{BASE}{slug}/"' in html and "<h1>" in html
@@ -184,3 +184,18 @@ const assert = require("node:assert/strict");
 })().catch(e=>{console.error(e);process.exitCode=1;});
 """
     subprocess.run(["node", "-e", norm + "\n" + "const getJSON = async()=>{throw Error('not published')};" + state + topics + search + assertions], check=True)
+
+
+def test_law_pdf_library_guide(tmp_path):
+    out = tmp_path / "advocate"
+    out.mkdir()
+    (out / "index.html").write_text('<title>x</title><main id="view"></main>')
+    build(out)
+    guide = (out / "law-pdf-library" / "index.html").read_text()
+    assert f'href="{BASE}#kanoon"' in guide
+    assert f'href="{BASE}law-pdf-library/"' in (out / "index.html").read_text()
+    for phrase in ("उत्तर प्रदेश", "मध्य प्रदेश", "राजस्थान", "दिल्ली", "India Code", "संशोधन", "पुराने और नए संस्करण", "गारंटी नहीं"):
+        assert phrase in guide
+    assert 'href="https://egazette.gov.in/"' in guide
+    shell = Path(__file__).resolve().parents[1] / "android/app/src/main/assets/www/index.html"
+    assert 'id="tpl-kanoon"' in shell.read_text()
