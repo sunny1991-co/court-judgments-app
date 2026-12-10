@@ -20,7 +20,7 @@ WWW = ROOT / "android/app/src/main/assets/www"
 REPO = "sunny1991-co/court-judgments-app"
 OLD = "https://www.indiacode.nic.in/"
 HOSTS = {"indiacode.gov.in", "www.indiacode.nic.in", "upload.indiacode.nic.in",
-         "egazette.gov.in", "www.egazette.gov.in", "legislative.gov.in", "www.legislative.gov.in", "www.mha.gov.in"}
+         "egazette.gov.in", "www.egazette.gov.in", "legislative.gov.in", "www.legislative.gov.in", "www.mha.gov.in", "www.mohua.gov.in", "landrevenue.rajasthan.gov.in", "cdn.s3waas.gov.in", "mdamoradabad.up.gov.in", "invest.up.gov.in"}
 COLLECTIONS = {"central":"1362","up":"2510","mp":"2497","rj":"2505","dl":"2493"}
 # Direct official Acts linked by MHA Judicial Division:
 # https://www.mha.gov.in/judicial-wing-division
@@ -31,6 +31,17 @@ MHA_PDFS = {
     "CRPC": "https://www.mha.gov.in/files/acts_rules_documets/ccp1973.pdf",
     "IPC": "https://www.mha.gov.in/files/acts_rules_documets/IPC1860.pdf",
 }
+# Source-matched alternatives from government department publications.
+STATE_PDFS = {
+    "MPLRC": "https://cdn.s3waas.gov.in/s3bf8229696f7a3bb4700cfddef19fa23f/uploads/2020/03/2020030682.pdf",
+    "RJLRA": "https://landrevenue.rajasthan.gov.in/content/dam/landrevenue/revenuedepartment/pdf/Acts/THE%20RAJASTHAN%20LAND%20REVENUE%20ACT,%201956.pdf",
+    "DRC": "https://www.mohua.gov.in/upload/uploadfiles/files/drc_1958.pdf",
+    "UPTENANCY": "https://mdamoradabad.up.gov.in/assets/pdf/uploads/acts/1753520240-%28Regulation-of-Urban-Premises-Tenancy-Act%2C-2021%29.pdf",
+}
+EXTRA_STATE = [
+    {"title":"Rajasthan Tenancy Act, 1955","hi":"राजस्थान काश्तकारी अधिनियम, 1955","state":"rj","type":"act","date":"1955","url":"https://landrevenue.rajasthan.gov.in/content/dam/landrevenue/revenuedepartment/pdf/Acts/RAJASTHAN%20TENENCY%20ACT%201955.pdf"},
+    {"title":"Uttar Pradesh Revenue Code (Amendment) Act, 2020","hi":"उत्तर प्रदेश राजस्व संहिता (संशोधन) अधिनियम, 2020","state":"up","type":"act","date":"2020","url":"https://invest.up.gov.in/wp-content/uploads/2020/10/Revenue-Code-Amendment-2020_compressed.pdf"},
+]
 LIMIT = 24 * 1024 * 1024
 TODAY = datetime.now(timezone.utc).date().isoformat()
 
@@ -123,7 +134,9 @@ def candidates(work):
     for row in json.loads(raw):
         state,title,hi,key,url,topic,*lang = row
         yield {"title":title,"hi":hi,"state":state,"date":year_of(title),"type":"act","url":url,
-               "pdfs":[MHA_PDFS[key]] if key in MHA_PDFS else ([url] if lang and lang[0] in ("en","hi","both") else [])}
+               "pdfs":[MHA_PDFS[key]] if key in MHA_PDFS else ([STATE_PDFS[key]] if key in STATE_PDFS else ([url] if lang and lang[0] in ("en","hi","both") else []))}
+    for x in EXTRA_STATE:
+        yield dict(x,pdfs=[x["url"]])
     for x in read(WWW/"law-updates-seed.json",{}).get("entries",[]):
         yield dict(x,url=x["pdf"],pdfs=[x["pdf"]])
     for x in read(work/"gazette_updates.json",{}).get("entries",[]):

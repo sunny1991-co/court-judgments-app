@@ -39,3 +39,14 @@ def test_mha_direct_sources(tmp_path):
     for key, url in MHA_PDFS.items():
         assert official(url)
         assert any(url in item["pdfs"] for item in rows), key
+
+
+def test_state_alternatives(tmp_path):
+    from pipeline.law_archive import STATE_PDFS, EXTRA_STATE, candidates, official
+    rows=list(candidates(tmp_path))
+    for url in STATE_PDFS.values():
+        assert official(url)
+        assert any(url in x["pdfs"] for x in rows)
+    for item in EXTRA_STATE:
+        assert official(item["url"])
+        assert any(x["url"]==item["url"] for x in rows)
