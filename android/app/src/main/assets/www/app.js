@@ -448,23 +448,25 @@ const BOOK_STARTER = [
     "Indian Penal Code, 1860",
     "भारतीय दंड संहिता (पुराना कानून)",
     "IPC",
-    "https://www.indiacode.nic.in/indiacode/handle/123456789/15407",
-    "crime"
+    "https://www.indiacode.nic.in/bitstream/123456789/4219/1/THE-INDIAN-PENAL-CODE-1860.pdf",
+    "crime",
+    "en"
   ],
   [
     "central",
     "Code of Criminal Procedure, 1973",
     "दंड प्रक्रिया संहिता (पुराना कानून)",
     "CRPC",
-    "https://www.indiacode.nic.in/handle/123456789/15247",
-    "crime"
+    "https://www.indiacode.nic.in/bitstream/123456789/15269/1/crpc.pdf",
+    "crime",
+    "en"
   ],
   [
     "central",
     "Constitution of India",
     "भारत का संविधान",
     "CONSTITUTION",
-    "https://www.legislative.gov.in/static/uploads/2025/07/c9fe9c9b6840524844316f74bb1c556c.pdf",
+    "https://www.legislative.gov.in/static/uploads/2025/08/b9a933fb88c0a5afba254256bc55a3f0.pdf",
     "",
     "hi"
   ],
@@ -473,7 +475,7 @@ const BOOK_STARTER = [
     "Transfer of Property Act, 1882",
     "संपत्ति अंतरण अधिनियम",
     "TPA",
-    "https://www.indiacode.nic.in/bitstream/123456789/14648/1/tpa.pdf",
+    "https://www.indiacode.nic.in/bitstream/123456789/2338/1/A1882-04.pdf",
     "property",
     "en"
   ],
@@ -523,7 +525,7 @@ const BOOK_STARTER = [
     "Uttar Pradesh Revenue Code, 2006",
     "उत्तर प्रदेश राजस्व संहिता, 2006",
     "UPRC",
-    "https://www.indiacode.nic.in/bitstream/123456789/17001/1/revcodeenglish.pdf",
+    "https://www.indiacode.nic.in/bitstream/123456789/17001/3/pradesh_revenue_code_2006.pdf",
     "property",
     "en"
   ],
@@ -532,8 +534,9 @@ const BOOK_STARTER = [
     "Uttar Pradesh Regulation of Urban Premises Tenancy Act, 2021",
     "उत्तर प्रदेश नगरीय परिसर किरायेदारी विनियमन अधिनियम, 2021",
     "UPTENANCY",
-    "https://www.indiacode.nic.in/handle/123456789/21157",
-    "property"
+    "https://www.indiacode.nic.in/bitstream/123456789/21157/1/english_16_of_2021.pdf",
+    "property",
+    "en"
   ],
   [
     "dl",
@@ -541,6 +544,15 @@ const BOOK_STARTER = [
     "दिल्ली किराया नियंत्रण अधिनियम, 1958",
     "DRC",
     "https://www.indiacode.nic.in/bitstream/123456789/19223/1/a1958-59.pdf",
+    "property",
+    "en"
+  ],
+  [
+    "rj",
+    "Rajasthan Land Revenue Act, 1956",
+    "राजस्थान भू-राजस्व अधिनियम, 1956",
+    "RJLRA",
+    "https://www.indiacode.nic.in/bitstream/123456789/18761/1/the_rajasthan_land_revenue_act._1956.pdf",
     "property",
     "en"
   ]
