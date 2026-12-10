@@ -87,3 +87,14 @@ def test_app_shell_uses_brand():
     root = Path(__file__).resolve().parents[1]
     assert "<title>KaagazKit Advocate</title>" in (root/"android/app/src/main/assets/www/index.html").read_text()
     assert 'android:label="KaagazKit Advocate"' in (root/"android/app/src/main/AndroidManifest.xml").read_text()
+
+
+def test_distinct_legal_tool_screens():
+    root = Path(__file__).resolve().parents[1]
+    shell = (root/"android/app/src/main/assets/www/index.html").read_text()
+    js = (root/"android/app/src/main/assets/www/app.js").read_text()
+    assert 'href="#mapping"' in shell and 'id="tpl-mapping"' in shell
+    assert 'id="tpl-dhara"' in shell and 'id="tpl-case-analysis"' in shell
+    assert 'tab==="mapping") showMapping()' in js
+    assert 'id="map-no"' in shell and 'id="case-input"' in shell and 'id="dq"' in shell
+    assert 'href="#dhara" data-ipc="1"' not in shell

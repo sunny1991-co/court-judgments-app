@@ -651,6 +651,33 @@ async function showCaseAnalysis() {
   if(handed)go.click();
   out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,sectionAction}=b.dataset;if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
 }
+function showMapping() {
+  $("#view").innerHTML=$("#tpl-mapping").innerHTML;
+  const sel=$("#map-law"),input=$("#map-no"),out=$("#map-results"),stat=$("#map-status"),btn=$("#map-go");
+  const targets={IPC:"BNS",CRPC:"BNSS",IEA:"BSA"};
+  const samples={IPC:["302","420","498A"],CRPC:["154","438","41"],IEA:["65B","25"]};
+  let seq=0;
+  const examples=()=>{const box=$("#map-examples");box.innerHTML=samples[sel.value].map(n=>`<button type="button" class="btn" data-example="${esc(n)}">${esc(n)}</button>`).join("");box.querySelectorAll("button").forEach(b=>b.onclick=()=>{input.value=b.dataset.example;run();});};
+  const clear=()=>{seq++;btn.disabled=false;input.value="";out.innerHTML="";stat.textContent="";input.focus();};
+  const run=async()=>{
+    const id=++seq,old=sel.value,target=targets[old],raw=input.value.trim();
+    out.innerHTML="";btn.disabled=false;
+    const p=SectionSearch.parse(raw,target,"old");
+    if(!p.number||p.mode!=="old"||p.law!==target){stat.textContent="चुने गए पुराने कानून की एक सही धारा लिखें, जैसे "+samples[old][0]+"।";return;}
+    btn.disabled=true;stat.textContent="मिलान खोज रहे हैं…";
+    try {
+      const d=await loadLaw(target);if(!out.isConnected||id!==seq)return;
+      const hits=SectionSearch.numeric(d,p);
+      stat.textContent=hits.length?"उपलब्ध तालिका में "+hits.length+" मिलान":"उपलब्ध तालिका में मिलान नहीं मिला। मूल कानून से जाँचें।";
+      const warning='<p class="hint">यह तालिका-आधारित मिलान है, कानूनी समानता का प्रमाण नहीं। पुरानी धारा के उपभाग और घटना की तारीख के अनुसार लागू कानून मूल स्रोत से जाँचें।</p>';
+      out.innerHTML=warning+hits.map(h=>`<article class="card"><p class="hint">पुरानी धारा: ${esc(old)} ${esc(p.number)}</p><b>नई धारा: ${esc(target)} ${esc(h.refs.join(", "))}</b><p>${esc(h.section.title||"")}</p><button class="btn wide" data-map-section="${esc(h.section.no)}">नई धारा का पूरा विवरण देखें</button></article>`).join("");
+      out.querySelectorAll("[data-map-section]").forEach(b=>b.onclick=()=>handoff("dhara",{dLaw:target,dMode:"new",dQuery:b.dataset.mapSection}));
+    }catch(_){if(out.isConnected&&id===seq)stat.textContent="कानून का डेटा नहीं खुला। फिर प्रयास करें।";}
+    finally{if(out.isConnected&&id===seq)btn.disabled=false;}
+  };
+  sel.onchange=()=>{clear();examples();};$("#map-reset").onclick=clear;btn.onclick=run;input.onkeydown=e=>{if(e.key==="Enter")run();};examples();
+}
+
 function showDhara() {
   $("#view").innerHTML = $("#tpl-dhara").innerHTML;
   const sel=$("#dhara-law"),input=$("#dq"),out=$("#dres"),stat=$("#dhara-status"),btn=$("#dgo2");
@@ -810,13 +837,13 @@ function openSoon(what) {
 
 function route() {
   const tab = (location.hash || "#home").slice(1);
-  const navTab = ["hc","sc","dhara","kanoon","judgment-section","case-analysis"].includes(tab) ? "search" : tab;
+  const navTab = ["hc","sc","dhara","kanoon","judgment-section","case-analysis","mapping"].includes(tab) ? "search" : tab;
   applyPrefs();
   document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === navTab));
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
   window.scrollTo(0, 0);
-  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "anuvad") Tr.render(); else if(tab === "pdf") PdfTools.render(); else showHome();
+  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="mapping") showMapping(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "anuvad") Tr.render(); else if(tab === "pdf") PdfTools.render(); else showHome();
 }
 
 $("#refresh").onclick = () => {

@@ -22,7 +22,7 @@ if measurement_id:
     analytics = r"""<script>
 (() => {
   const id = "__GA_ID__";
-  const routes = new Set(["home","fir","dhara","case-analysis","sc","hc","search","kanoon","draft","anuvad","pdf","saved","settings","judgment-section"]);
+  const routes = new Set(["home","fir","dhara","mapping","case-analysis","sc","hc","search","kanoon","draft","anuvad","pdf","saved","settings","judgment-section"]);
   const base = location.origin + "/advocate/";
   let enabled = false;
   const send = () => {
