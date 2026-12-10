@@ -61,7 +61,7 @@ jobs:
           echo "downloaded $n files"
           [ -f web/manifest.json ] && [ "$n" -gt 10 ] || { echo "data-latest looks empty"; exit 1; }
           # public open data (CC-BY-4.0): any site may read it; .gz files are decompressed by the page
-          printf '/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=3600\n/manifest.json\n  Cache-Control: public, max-age=300\n' > web/_headers
+          printf '/*\n  Access-Control-Allow-Origin: *\n/*.json\n  Cache-Control: public, max-age=300\n/*.json.gz\n  Cache-Control: public, max-age=3600\n/advocate\n  Cache-Control: no-cache, must-revalidate\n/advocate/*\n  Cache-Control: no-cache, must-revalidate\n' > web/_headers
       - name: Build Advocate browser edition
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         run: |
@@ -71,6 +71,7 @@ jobs:
           python3 -c 'import xml.etree.ElementTree as E; assert len(E.parse("web/advocate/sitemap.xml").getroot()) == 9'
           node --check web/advocate/app.js
           test -f web/advocate/index.html
+          python3 -c 'import os,pathlib; p=pathlib.Path("web/advocate/index.html"); p.write_text(p.read_text().replace("</head>", "<meta name=\"advocate-build\" content=\"" + os.environ["GITHUB_SHA"] + "\"></head>", 1))'
       - name: Deploy to Cloudflare Pages (kaagazkit-faisla)
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         env:
@@ -83,6 +84,9 @@ jobs:
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         run: |
           sleep 20
+          # Verify this exact revision, not just a generic title from an older cached page.
+          curl --retry 3 --retry-delay 10 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/advocate/?build=$GITHUB_SHA" -o /tmp/advocate-live.html
+          grep -F "name=\"advocate-build\" content=\"$GITHUB_SHA\"" /tmp/advocate-live.html >/dev/null
           curl --retry 3 --retry-delay 10 -fsSI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i 'access-control-allow-origin'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/ | grep -q 'लैपटॉप संस्करण'
           curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/sitemap.xml | grep -q 'fir-download/'
