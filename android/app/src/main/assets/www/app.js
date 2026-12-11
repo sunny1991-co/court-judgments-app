@@ -224,6 +224,75 @@ function scItem(r) {
   };
 }
 
+// Journal search uses only the source's citation metadata, never citations inferred from summaries.
+function journalCitations(raw) {
+  const s=String(raw||"").toUpperCase().replace(/\b([A-Z])\.(?=[A-Z])/g,"$1").replace(/\./g," ").replace(/\s+/g," ");
+  const patterns=[
+    ["AIR",/\bAIR\s+((?:19|20)\d{2})\s+([A-Z]{2,15}(?:\s+[A-Z]{2,15})?)\s+(\d+)\b/g],
+    ["SCC",/\b((?:19|20)\d{2})[\s)\]]+(\d+)\s+SCC\s+(\d+)\b/g],
+    ["SCR",/\b((?:19|20)\d{2})[\s)\]]+(\d+)\s+SCR\s+(\d+)\b/g],
+    ["CRILJ",/\b((?:19|20)\d{2})[\s)\]]+CRI(?:MINAL)?\s*L(?:AW)?\s*J(?:OURNAL)?\s+(\d+)\b/g],
+    ["NEUTRAL",/\b((?:19|20)\d{2})\s+(INSC|IN[A-Z]{2,10})\s+(\d+)\b/g],
+    ["NEUTRAL",/\b((?:19|20)\d{2}):([A-Z]{2,12}):(\d+)\b/g],
+  ];
+  const out=[];
+  for(const [journal,re] of patterns) for(const m of s.matchAll(re)) {
+    const citation=m[0].trim(), year=+m[1], page=m[m.length-1];
+    if(!out.some(x=>x.journal===journal&&x.citation===citation)) out.push({journal,year,page,citation});
+  }
+  return out;
+}
+function journalMatches(raw,journal,year,page) {
+  return journalCitations(raw).filter(x=>(!journal||x.journal===journal)&&(!year||x.year===+year)&&(!page||x.page===String(page)));
+}
+async function showJournal() {
+  $("#view").innerHTML=$("#tpl-journal").innerHTML;
+  const root=$("#results"), court=$("#jcourt"), shard=$("#jshard"), go=$("#jgo");
+  let m;
+  try {m=await getManifest();} catch(_) {if(root.isConnected)status("डेटा सूची नहीं मिली।");return;}
+  if(!root.isConnected)return;
+  court.innerHTML='<option value="sc">Supreme Court</option>'+m.hc.map((c,i)=>'<option value="'+i+'">'+esc(c.name)+'</option>').join("");
+  const fill=()=>{
+    const c=court.value==="sc"?null:m.hc[+court.value];
+    shard.hidden=!c;
+    shard.innerHTML=c?c.shards.map((s,i)=>'<option value="'+i+'">'+esc(s.label)+' — निर्णय वर्ष</option>').join(""):"";
+  };
+  court.onchange=fill;fill();
+  go.onclick=async()=>{
+    const j=$("#jjournal").value,y=$("#jyear").value.trim(),p=$("#jpage").value.trim(),q=$("#jq").value.trim();
+    if((y&&!/^(19|20)\d{2}$/.test(y))||(p&&!/^\d+$/.test(p))){status("सही Citation वर्ष और पृष्ठ/क्रमांक लिखें।");return;}
+    const c=court.value==="sc"?null:m.hc[+court.value], files=c?c.shards[+shard.value]?.files||[]:[m.sc.file];
+    if(!files.length){status("इस न्यायालय का डेटा उपलब्ध नहीं।");return;}
+    const matches=[], seen=new Set(), ok=q?matcher(q):()=>true;
+    let metadataRows=0, loaded=0;
+    go.disabled=true;court.disabled=true;shard.disabled=true;root.innerHTML="";results=[];selected.clear();
+    try {
+      for(const file of files){
+        if(!root.isConnected)return;
+        busy("Citation खोज: "+(loaded+1)+"/"+files.length);
+        const data=await getJSON(file);
+        if(!root.isConnected)return;
+        const ci=data.cols.indexOf("citation");
+        if(ci>=0)for(const r of data.rows){
+          if(r[ci])metadataRows++;
+          const found=journalMatches(r[ci],j,y,p);if(!found.length)continue;
+          const it=c?hcItem(r,c):scItem(r);if(!ok(it))continue;
+          if(seen.has(it.id))continue;seen.add(it.id);
+          it.extra=[it.extra,"स्रोत Citation: "+found.map(x=>x.citation).join("; ")].filter(Boolean).join(" · ");
+          matches.push(it);
+        }
+        loaded++;
+        if(c)delete cache[file];
+      }
+      if(!root.isConnected)return;
+      results=matches.sort((a,b)=>String(b.date).localeCompare(String(a.date)));shown=PAGE;
+      status(results.length.toLocaleString("en-IN")+" फैसले · "+metadataRows.toLocaleString("en-IN")+" रिकॉर्ड में स्रोत Citation उपलब्ध। "+(!metadataRows?"इस संग्रह में Citation डेटा नहीं है। ":"")+"पूर्ण Journal कवरेज नहीं; मूल निर्णय से पुष्टि करें।");
+      render(q);
+    }catch(_){if(root.isConnected)status("खोज पूरी नहीं हुई; इंटरनेट जाँचकर फिर खोजें।");}
+    finally{if(root.isConnected){go.disabled=false;court.disabled=false;shard.disabled=false;}}
+  };
+}
+
 async function showSC() {
   $("#view").innerHTML = $("#tpl-sc").innerHTML;
   const m = await getManifest().catch(() => null);
@@ -284,14 +353,14 @@ async function showSC() {
 
 // --- High Courts ---
 function hcItem(r, court) {
-  const [title, judge, cnr, date, disp, desc, bench, file, year] = r;
+  const [title, judge, cnr, date, disp, desc, bench, file, year, citation] = r;
   return {
     id: "hc:" + (cnr || file) + ":" + date, court: court.name, title, date, disposal: disp, judge, desc,
-    extra: [cnr, bench].filter(Boolean).join(" · "),
+    extra: [cnr, bench, citation].filter(Boolean).join(" · "),
     cnr: cnr || "",
     pdf: file ? `${HC_PDF}year=${year}/court=${court.code}/bench=${bench}/${file}` : "",
     fileName: `${court.code}_${date}_${cnr || file}`,
-    text: norm([title, judge, cnr, desc, disp].join(" ")),
+    text: norm([title, judge, cnr, desc, disp, citation].join(" ")),
   };
 }
 
@@ -1047,13 +1116,13 @@ function openSoon(what) {
 
 function route() {
   const tab = (location.hash || "#home").slice(1);
-  const navTab = ["hc","sc","dhara","kanoon","judgment-section","case-analysis","mapping"].includes(tab) ? "search" : tab;
+  const navTab = ["hc","sc","journal","dhara","kanoon","judgment-section","case-analysis","mapping"].includes(tab) ? "search" : tab;
   applyPrefs();
   document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === navTab));
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
   window.scrollTo(0, 0);
-  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="mapping") showMapping(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "anuvad") Tr.render(); else if(tab === "pdf") PdfTools.render(); else showHome();
+  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if(tab === "journal") showJournal(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="mapping") showMapping(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "anuvad") Tr.render(); else if(tab === "pdf") PdfTools.render(); else showHome();
 }
 
 $("#refresh").onclick = () => {
