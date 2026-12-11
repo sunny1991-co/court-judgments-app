@@ -22,7 +22,7 @@ if measurement_id:
     analytics = r"""<script>
 (() => {
   const id = "__GA_ID__";
-  const routes = new Set(["home","fir","dhara","mapping","case-analysis","sc","hc","search","kanoon","draft","anuvad","pdf","saved","settings","judgment-section"]);
+  const routes = new Set(["home","fir","documents","dhara","mapping","case-analysis","sc","hc","search","kanoon","draft","anuvad","pdf","saved","settings","judgment-section"]);
   const base = location.origin + "/advocate/";
   let enabled = false;
   const send = () => {
@@ -80,7 +80,7 @@ app = app.replace(old, old + '''
 old_route = '  if (tab === "hc") showHC();'
 assert old_route in app
 app = app.replace(old_route, '''  if (["draft","anuvad","pdf"].includes(tab)) {
-    $("#view").innerHTML = '<section class="panel"><h1>यह सुविधा अभी Android ऐप में है</h1><p>फोन पर अनुवाद और PDF टूल्स उपलब्ध हैं। AI सेवा की पेड सदस्यता अभी बंद है।</p><a class="btn primary wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/releases/download/app-latest/CourtJudgments.apk">Android ऐप डाउनलोड करें</a><a class="btn wide fir-action" href="#home">होम</a></section>';
+    $("#view").innerHTML = '<section class="panel"><h1>यह सुविधा अभी Android ऐप में है</h1><p>फोन पर अनुवाद और PDF टूल्स उपलब्ध हैं। AI सेवा की पेड सदस्यता अभी बंद है।</p><a class="btn primary wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/releases/download/app-latest/CourtJudgments.apk">Android ऐप डाउनलोड करें</a><a class="btn wide fir-action" href="#documents">दस्तावेज़</a></section>';
     return;
   }
 ''' + old_route)

@@ -134,3 +134,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 #klinks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}#klinks .btn{display:flex;width:100%;min-width:0;min-height:44px;align-items:center;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;line-height:1.5}#kresults .actions a.btn{display:inline-flex;align-items:center;white-space:normal;line-height:1.4}
 
 #law-news-sources,#law-news-list{display:grid;gap:8px}#law-news .btn.wide{display:flex;align-items:center;min-height:44px;white-space:normal;box-sizing:border-box}#law-news-list .card{margin:0}
+
+/* One compact, accessible category switcher on every related screen. */
+.feature-nav{display:flex;flex-wrap:wrap;gap:6px;margin:4px auto 8px;padding:0 12px;max-width:960px}
+.feature-nav[hidden]{display:none}
+.feature-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;flex:1 1 auto;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);text-decoration:none;text-align:center;font-size:13px;font-weight:700}
+.feature-nav a.on{background:var(--gold);color:#1b1405;border-color:var(--gold)}
+.feature-nav a:focus-visible,.tabs a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+:root[data-font="large"] .feature-nav a{font-size:16px}
+:root[data-theme="light"] .feature-nav a.on{background:#f2cc76;color:#302000;border-color:#a47722}

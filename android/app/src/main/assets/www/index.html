@@ -8,37 +8,22 @@
 </head>
 <body>
 <header class="top" id="topbar">
-  <a class="brand" href="#home" style="text-decoration:none;color:inherit"><span class="logo" aria-hidden="true">⚖️</span><div><b class="gold">ADVOCATE</b><small>KaagazKit · Digital Legal Assistant</small></div></a>
+  <a class="brand" href="#fir" style="text-decoration:none;color:inherit"><span class="logo" aria-hidden="true">⚖️</span><div><b class="gold">ADVOCATE</b><small>KaagazKit · Digital Legal Assistant</small></div></a>
   <a class="settings-link" href="#settings" aria-label="Settings / सेटिंग">⚙️</a>
 </header>
-<nav class="tabs" role="tablist">
-  <a href="#home" data-tab="home"><span aria-hidden="true">🏠</span>होम</a>
-  <a href="#search" data-tab="search"><span aria-hidden="true">🔍</span>सर्च</a>
+<nav class="tabs" aria-label="मुख्य सुविधाएँ">
   <a href="#fir" data-tab="fir"><span aria-hidden="true">🚓</span>FIR</a>
-  <a href="#draft" data-tab="draft"><span aria-hidden="true">✍️</span>ड्राफ्ट</a>
-  <a href="#saved" data-tab="saved"><span aria-hidden="true">⭐</span>सेव</a>
+  <a href="#dhara" data-tab="dhara"><span aria-hidden="true">⚖️</span>धाराएँ</a>
+  <a href="#sc" data-tab="sc"><span aria-hidden="true">🏛️</span>फैसले</a>
+  <a href="#kanoon" data-tab="kanoon"><span aria-hidden="true">📚</span>कानून</a>
+  <a href="#documents" data-tab="documents"><span aria-hidden="true">📄</span>दस्तावेज़</a>
 </nav>
+<nav id="feature-nav" class="feature-nav" aria-label="इस श्रेणी के विकल्प" hidden></nav>
 
 <main id="view"></main>
 
-<template id="tpl-home">
-  <a class="home-fir tile" href="#fir"><span aria-hidden="true">📄</span><div><b>FIR डाउनलोड</b></div><span class="home-fir-arrow" aria-hidden="true">›</span></a>
-  <div class="tiles">
-    <a class="tile" href="#sc"><span>🏛️</span><b>कोर्ट के फैसले</b></a>
-    <a class="tile" href="#journal"><span>📖</span><b>जर्नल / Citation खोज</b></a>
-    <a class="tile" href="#dhara"><span>⚖️</span><b>धारा खोजें</b></a>
-    <a class="tile" href="#mapping"><span>⇄</span><b>पुरानी → नई धारा</b><small>IPC / CrPC / IEA</small></a>
-    <a class="tile" href="#kanoon"><span>📚</span><b>कानून की किताबें</b></a>
-    <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>राज्य के कानून</b></a>
-    <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>कानूनी अपडेट</b></a>
-    <a class="tile" href="#draft"><span>✍️</span><b>सेव ड्राफ्ट</b></a>
-    <a class="tile" href="#anuvad"><span>⇄</span><b>अनुवाद</b></a>
-    <a class="tile" href="#pdf"><span>📑</span><b>PDF टूल्स</b></a>
-    <a class="tile" href="#case-analysis"><span aria-hidden="true">⚖️</span><b>धाराओं का विश्लेषण</b></a>
-  </div>
-  <div class="tiles"><a class="tile" href="#saved"><span>⭐</span><b>सेव किए फैसले</b></a><a class="tile" href="#settings"><span>⚙️</span><b>सेटिंग</b></a></div>
-  <section class="panel"><b>फैसलों का डेटा</b><p id="home-data-date" class="hint" role="status">डेटा सूची जाँच रहे हैं…</p><a class="btn wide fir-action" href="#sc">नवीनतम Supreme Court फैसले देखें</a><a class="btn wide fir-action" href="#hc">नवीनतम High Court फैसले देखें</a></section>
-  <section id="home-recent" class="panel" hidden></section>
+<template id="tpl-documents">
+  <section class="panel"><h1>दस्तावेज़</h1><p class="hint">अनुवाद, PDF रूपांतरण और ड्राफ्ट के लिए ऊपर विकल्प चुनें। PDF या फोटो का हिंदी अनुवाद केवल अनुवाद में है।</p><p class="hint" id="document-platform"></p></section>
 </template>
 
 <template id="tpl-judgment-section">
@@ -54,7 +39,6 @@
     <a class="btn primary wide fir-action" href="https://judgments.ecourts.gov.in/pdfsearch/index.php">High Court — Judgment Search ↗</a>
     
   </section>
-  <section class="panel"><b>नाम, केस नंबर या तारीख से ऐप की सूची खोजें</b><a class="btn wide fir-action" href="#sc">Supreme Court सूची</a><a class="btn wide fir-action" href="#hc">High Court सूची</a></section>
 </template>
 
 <template id="tpl-search">
@@ -116,15 +100,14 @@
 </template>
 
 <template id="tpl-sc">
-  <div class="seg"><a href="#sc" class="on">🏛️ Supreme Court</a><a href="#hc" class="">⚖️ High Court</a></div>
   <section class="panel">
-    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से कोर्ट पोर्टल पर खोजें</a><div class="modes"><button data-mode="name" class="on">🔍 नाम / विषय</button><button data-mode="date">📅 तारीख</button><button data-mode="cnr">🆔 CNR</button></div>
-    <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)" autocomplete="off">
+    <div class="modes"><button data-mode="name" class="on">🔍 नाम / विषय</button><button data-mode="date">📅 तारीख</button><button data-mode="cnr">🆔 CNR</button></div>
+    <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय" autocomplete="off">
     <div class="row" data-show="name">
-      <select id="from" aria-label="Se saal"></select>
-      <select id="to" aria-label="Tak saal"></select>
+      <select id="from" aria-label="किस वर्ष से"></select>
+      <select id="to" aria-label="किस वर्ष तक"></select>
     </div>
-    <div class="row dates" data-show="date" hidden><label>Se<input id="d1" type="date"></label><label>Tak<input id="d2" type="date"></label></div>
+    <div class="row dates" data-show="date" hidden><label>से<input id="d1" type="date"></label><label>तक<input id="d2" type="date"></label></div>
     <button id="go" class="btn primary wide">🔍 खोजें</button><button id="latest-judgments" class="btn wide">नवीनतम 50 उपलब्ध फैसले</button>
     
     <p class="hint" id="status"></p>
@@ -133,13 +116,12 @@
 </template>
 
 <template id="tpl-hc">
-  <div class="seg"><a href="#sc" class="">🏛️ Supreme Court</a><a href="#hc" class="on">⚖️ High Court</a></div>
   <section class="panel">
-    <a class="btn primary wide fir-action" href="#judgment-section">⚖️ धारा से फैसले खोजें (आधिकारिक)</a><div class="modes"><button data-mode="name" class="on">🔍 नाम / विषय</button><button data-mode="date">📅 तारीख</button><button data-mode="cnr">🆔 CNR</button></div>
+    <div class="modes"><button data-mode="name" class="on">🔍 नाम / विषय</button><button data-mode="date">📅 तारीख</button><button data-mode="cnr">🆔 CNR</button></div>
     <select id="court" aria-label="High Court"></select>
-    <select id="year" aria-label="Saal" data-show="name"></select>
-    <div class="row dates" data-show="date" hidden><label>Se<input id="d1" type="date"></label><label>Tak<input id="d2" type="date"></label></div>
-    <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय (धारा के लिए ऊपर का बटन)" autocomplete="off">
+    <select id="year" aria-label="वर्ष" data-show="name"></select>
+    <div class="row dates" data-show="date" hidden><label>से<input id="d1" type="date"></label><label>तक<input id="d2" type="date"></label></div>
+    <input id="q" class="search" type="search" placeholder="पक्षकार / केस नंबर / विषय" autocomplete="off">
     <button id="go" class="btn primary wide">🔍 खोजें</button><button id="latest-judgments" class="btn wide">नवीनतम 50 उपलब्ध फैसले</button>
     <p class="hint" id="status"></p>
   </section>
@@ -156,12 +138,12 @@
     <button id="kfind" class="btn primary wide">कानून खोजें</button><button id="kreset" class="btn wide">नई खोज</button>
     <p class="hint" id="kstatus" role="status"></p>
   </section>
+  <section class="panel" id="kchanges"></section>
   <section class="panel"><b>विषय के अनुसार खोजें</b><div class="chips" id="ktopics">
     <button class="btn" data-topic="crime">अपराध / पुलिस</button><button class="btn" data-topic="property">जमीन / किराया</button><button class="btn" data-topic="family">विवाह / परिवार</button><button class="btn" data-topic="consumer">उपभोक्ता</button><button class="btn" data-topic="cyber">साइबर / IT</button><button class="btn" data-topic="labour">नौकरी / मजदूरी</button>
   </div><b>प्रमुख कानून</b><div class="chips" id="kpopular"><button class="btn" data-book="BNS">BNS</button><button class="btn" data-book="BNSS">BNSS</button><button class="btn" data-book="BSA">BSA</button><button class="btn" data-book="IPC">IPC</button><button class="btn" data-book="CRPC">CrPC</button><button class="btn" data-book="constitution">संविधान</button></div></section>
   <div id="kresults" style="padding:0 12px"></div>
   <button id="kmore" class="btn wide" hidden>और कानून देखें</button>
-  <section class="panel" id="kchanges"></section>
   <details class="panel compact-detail" id="kexternal"><summary>सरकारी स्रोत और अन्य कानून</summary><button id="kgo" class="btn wide">India Code पर खोजें ↗</button><div id="klinks"></div></details>
 </template>
 
@@ -179,7 +161,7 @@
     <details><summary>लिंक, OTP या CAPTCHA की समस्या</summary><p>वैकल्पिक सरकारी विकल्प इस्तेमाल करें। OTP, पासवर्ड व CAPTCHA केवल आधिकारिक सेवा में भरें। यह ऐप FIR या लॉगिन की जानकारी न मांगता है, न सेव करता है।</p></details>
     <details><summary>गोपनीय या उपलब्ध नहीं होने वाली FIR</summary><p>संवेदनशील या प्रतिबंधित FIR ऑनलाइन उपलब्ध नहीं हो सकती। संबंधित थाने या सक्षम अधिकारी से नियमानुसार कॉपी माँगें। BNSS धारा 173(2) के तहत सूचनाकर्ता या पीड़ित को दर्ज सूचना की कॉपी निःशुल्क दी जाती है।</p></details>
     <a class="btn wide fir-action" href="https://digitalpolice.gov.in/">अन्य राज्य — Digital Police ↗</a>
-    <a class="btn wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/issues">टूटा लिंक रिपोर्ट करें ↗</a><p class="hint">केवल राज्य और लिंक लिखें, निजी जानकारी नहीं।</p><a class="btn wide fir-action" href="#home">← होम पर जाएँ</a>
+    <a class="btn wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/issues">टूटा लिंक रिपोर्ट करें ↗</a><p class="hint">केवल राज्य और लिंक लिखें, निजी जानकारी नहीं।</p><a class="btn wide fir-action" href="#fir">← FIR डाउनलोड पर जाएँ</a>
   </details>
 </template>
 
@@ -203,9 +185,9 @@
 <script src="combine.js"></script>
 <script src="translate.js"></script>
 <script src="pdftools.js"></script>
-<script src="app.js"></script>
 <script src="md.js"></script>
 <script src="ai.js"></script>
 <script src="draft.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
