@@ -1,0 +1,31 @@
+name: Archive journal judgment PDFs
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 1,7,13,19 * * *'
+  push:
+    branches: [main]
+    paths: ['pipeline/journal_pdf_archive.py', '.github/workflows/journal-pdf-archive.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: journal-pdf-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf
+      - name: Collect verified originals and preserve archive index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pipeline.journal_pdf_archive journal-work
+          gh release upload data-latest journal-work/journal_pdf_archive.json --clobber
+          gh workflow run web-data.yml --ref main
