@@ -115,13 +115,17 @@ def main(out, previous=None):
             if allowed(d["url"]) and d.get("source") in ("rules", "stamp"):
                 docs[d["url"]] = d
     failures = []
-    for page in [s["url"] for s in seed["sources"] if s["mode"] == "rules"]:
+    # Official legacy and current public rule catalogues; each respects its own robots policy.
+    pages = list(dict.fromkeys([s["url"] for s in seed["sources"] if s["mode"] == "rules"] + ["https://portal.mphc.gov.in/rules"]))
+    for page in pages:
         try:
             p = Links(page)
             p.feed(read(page, 3*1024*1024).decode("utf-8", "replace"))
             for d in p.rows:
                 docs.setdefault(d["url"], d)
             print("Official rule links discovered:", len(p.rows), flush=True)
+            if p.rows:
+                break
         except Exception as e:
             failures.append({"source": page, "reason": str(e)[:200]})
             print("Rule source unavailable:", page, type(e).__name__, str(e)[:180], flush=True)
