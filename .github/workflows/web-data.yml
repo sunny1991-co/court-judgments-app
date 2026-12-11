@@ -62,6 +62,9 @@ jobs:
           [ -f web/manifest.json ] && [ "$n" -gt 10 ] || { echo "data-latest looks empty"; exit 1; }
           # public open data (CC-BY-4.0): any site may read it; .gz files are decompressed by the page
           printf '/*\n  Access-Control-Allow-Origin: *\n/*.json\n  Cache-Control: public, max-age=300\n/*.json.gz\n  Cache-Control: public, max-age=3600\n/advocate\n  Cache-Control: no-cache, must-revalidate\n/advocate/*\n  Cache-Control: no-cache, must-revalidate\n' > web/_headers
+      - name: Measure actual journal citation coverage
+        if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
+        run: node pipeline/journal_coverage.cjs web
       - name: Build Advocate browser edition
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         run: |
@@ -102,6 +105,36 @@ jobs:
             done
             test "$matched" = 1
             python3 -c 'import json; d=json.load(open("/tmp/live-law-archive.json")); print("Live archived source count:",len(d.get("entries",{})))'
+          fi
+          for attempt in 1 2 3 4 5 6; do
+            if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/journal_coverage.json?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/live-journal-coverage.json && cmp -s web/journal_coverage.json /tmp/live-journal-coverage.json; then
+              break
+            fi
+            sleep 20
+          done
+          cmp web/journal_coverage.json /tmp/live-journal-coverage.json
+          if [ -f web/journal_pdf_archive.json ]; then
+            for attempt in 1 2 3 4 5 6; do
+              if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/journal_pdf_archive.json?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/live-journal-archive.json && cmp -s web/journal_pdf_archive.json /tmp/live-journal-archive.json; then
+                break
+              fi
+              sleep 20
+            done
+            cmp web/journal_pdf_archive.json /tmp/live-journal-archive.json
+            python3 - <<'PY'
+          import json, re, subprocess, hashlib
+          from pathlib import Path
+          d=json.load(open("/tmp/live-journal-archive.json"))
+          entries=d.get("entries",{})
+          print("Live original PDF backups:",len(entries))
+          if entries:
+              e=next(iter(entries.values()))
+              assert re.fullmatch(r"https://github\.com/sunny1991-co/court-judgments-app/releases/download/journal-pdfs-[0-9a-f]{2}/[0-9a-f]{64}\.pdf",e["url"])
+              subprocess.run(["curl","-fsSL","--retry","3","--max-time","90",e["url"],"-o","/tmp/journal-backup.pdf"],check=True)
+              p=Path("/tmp/journal-backup.pdf").read_bytes()
+              assert p.startswith(b"%PDF-") and len(p)==e["bytes"] and hashlib.sha256(p).hexdigest()==e["sha256"]
+              print("Live backup sample SHA-256 verified")
+          PY
           fi
           curl --retry 3 --retry-delay 10 -fsSI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i 'access-control-allow-origin'
           # Validate the new state launcher and absence of the removed banner.
