@@ -25,6 +25,7 @@
   <a class="home-fir tile" href="#fir"><span aria-hidden="true">📄</span><div><b>FIR डाउनलोड</b></div><span class="home-fir-arrow" aria-hidden="true">›</span></a>
   <div class="tiles">
     <a class="tile" href="#sc"><span>🏛️</span><b>कोर्ट के फैसले</b></a>
+    <a class="tile" href="#journal"><span>📖</span><b>जर्नल / Citation खोज</b></a>
     <a class="tile" href="#dhara"><span>⚖️</span><b>धारा खोजें</b></a>
     <a class="tile" href="#mapping"><span>⇄</span><b>पुरानी → नई धारा</b><small>IPC / CrPC / IEA</small></a>
     <a class="tile" href="#kanoon"><span>📚</span><b>कानून की किताबें</b></a>
@@ -96,6 +97,22 @@
     
   </section>
   <div id="dres" style="padding:0 12px"></div>
+</template>
+
+<template id="tpl-journal">
+  <section class="panel">
+    <h1>📖 जर्नल और Citation खोज</h1>
+    <p class="hint">केवल खुले निर्णय संग्रह के उपलब्ध Citation। AIR या SCC का अधिकृत जर्नल नहीं। मूल PDF से पुष्टि करें।</p>
+    <label for="jcourt">न्यायालय</label><select id="jcourt"></select>
+    <label for="jshard">High Court डेटा अवधि</label><select id="jshard" hidden></select>
+    <label for="jjournal">जर्नल</label><select id="jjournal"><option value="">सभी उपलब्ध Citation</option><option value="AIR">AIR</option><option value="SCC">SCC</option><option value="SCR">SCR</option><option value="CRILJ">Criminal Law Journal</option><option value="NEUTRAL">Neutral Citation</option></select>
+    <label for="jyear">Citation का प्रकाशन वर्ष (वैकल्पिक)</label><input id="jyear" inputmode="numeric" maxlength="4" placeholder="2025">
+    <label for="jpage">पृष्ठ या Citation क्रमांक (वैकल्पिक)</label><input id="jpage" inputmode="numeric" placeholder="1234">
+    <label for="jq">नाम / विषय (वैकल्पिक)</label><input id="jq" type="search" placeholder="जमानत, संपत्ति, IPC 420">
+    <button id="jgo" class="btn primary wide">जर्नल में खोजें</button><p class="hint" id="status" role="status"></p>
+    <a class="btn wide fir-action" href="https://scr.sci.gov.in/scrsearch/">आधिकारिक Supreme Court Reports ↗</a>
+    <a class="btn wide fir-action" href="https://judgments.ecourts.gov.in/pdfsearch/index.php">आधिकारिक High Court खोज ↗</a>
+  </section><div id="results"></div>
 </template>
 
 <template id="tpl-sc">
