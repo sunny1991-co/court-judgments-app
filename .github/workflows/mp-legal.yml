@@ -1,0 +1,36 @@
+name: MP legal catalogue
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/mp_legal_catalogue.py', '.github/workflows/mp-legal.yml', 'android/app/src/main/assets/www/mp_legal_seed.json']
+  schedule:
+    - cron: '35 1 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: mp-legal-catalogue
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preserve previous MP catalogue
+        run: |
+          mkdir -p previous out
+          if gh release view mp-legal-data >/dev/null 2>&1; then
+            gh release download mp-legal-data -p mp_legal.json -D previous
+          fi
+      - name: Collect and verify public MP legal references
+        run: python pipeline/mp_legal_catalogue.py out previous/mp_legal.json
+      - name: Publish MP-only catalogue
+        run: |
+          gh release view mp-legal-data >/dev/null 2>&1 || gh release create mp-legal-data --title 'Madhya Pradesh legal catalogue' --notes 'Official source references; PDF bytes remain at source.' --latest=false
+          gh release upload mp-legal-data out/mp_legal.json --clobber
