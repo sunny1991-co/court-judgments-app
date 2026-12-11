@@ -15,3 +15,10 @@ def test_queue_new_old_and_retry():
     assert len(selected)==25
     assert "37" in selected and "0" in selected
     assert "39" not in selected and "38" not in selected
+
+
+def test_recently_healthy_sources_not_downloaded_again():
+    now=40*86400
+    pending={u:{"date":"2020"} for u in ("healthy","failed","new")}
+    result=dict(select_jobs(pending,{},{"failed":now-86401},now,{"healthy":now-60}))
+    assert list(result)==["failed","new"]

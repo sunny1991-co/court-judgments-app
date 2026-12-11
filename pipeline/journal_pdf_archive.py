@@ -1,4 +1,4 @@
-"""Incremental original court-PDF archive, from the CC BY 4.0 open datasets only."""
+"""Source-first link checks; keep a backup only after a failed source recovers."""
 import gzip
 import hashlib
 import json
@@ -116,11 +116,15 @@ def store(raw, directory, repo):
             p.unlink(missing_ok=True)
     return digest, f"https://github.com/{repo}/releases/download/{tag}/{name}"
 
-def select_jobs(pending, entries, failures, now):
-    ready = [(u,x) for u,x in pending.items() if u not in entries and now-failures.get(u,0)>=86400]
+def select_jobs(pending, entries, failures, now, checked=None):
+    checked = checked or {}
+    ready = [(u,x) for u,x in pending.items() if u not in entries and now-failures.get(u,0)>=86400
+             and (u in failures or u not in checked or now-checked[u]>=30*86400)]
+    # Recovered failures are the highest priority; ordinary checks rotate.
+    retry = sorted((a for a in ready if a[0] in failures),key=lambda a:failures[a[0]])[:5]
     newest = sorted(ready,key=lambda a:(a[1]["date"],a[0]),reverse=True)
     oldest = sorted(ready,key=lambda a:(a[1]["date"],a[0]))
-    return list(dict(newest[:10]+oldest[:15]+newest[10:]).items())[:MAX_ATTEMPTS]
+    return list(dict(retry+newest[:10]+oldest[:15]+newest[10:]).items())[:MAX_ATTEMPTS]
 
 def main(work):
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -134,6 +138,9 @@ def main(work):
     if not all(isinstance(state.get(k),dict) for k in ("entries","failures","pending")):
         raise ValueError("invalid prior state")
     entries,failures,pending = (state[k] for k in ("entries","failures","pending"))
+    checked=state.setdefault("checked",{})
+    if not isinstance(checked,dict):
+        raise ValueError("invalid source check state")
     m = read_asset("manifest.json")
     pending.update(candidates(read_asset(m["sc"]["file"])))
     shards = [(f,c["code"]) for c in m["hc"] for s in c["shards"] for f in s["files"]]
@@ -149,26 +156,30 @@ def main(work):
         pending.pop(u,None)
     total=sum(int(e["bytes"]) for e in entries.values())
     now=int(time.time())
-    saved=attempted=0
-    for url,item in select_jobs(pending,entries,failures,now):
-        if total>=MAX_BYTES:
-            break
+    saved=attempted=healthy=deferred=0
+    for url,item in select_jobs(pending,entries,failures,now,checked):
         attempted+=1
         try:
             raw,pages=fetch_pdf(url)
+            if url not in failures:
+                checked[url]=now
+                healthy+=1
+                continue  # Healthy original remains on its public source; no duplicate upload.
             if total+len(raw)>MAX_BYTES:
-                print("Pilot storage limit reached",flush=True)
-                break
+                print("Backup storage limit reached",flush=True)
+                deferred+=1
+                continue
             digest,link=store(raw,work,repo)
             entries[url]={**item,"sha256":digest,"bytes":len(raw),"pages":pages,"url":link}
             total+=len(raw); saved+=1
-            pending.pop(url,None); failures.pop(url,None)
+            pending.pop(url,None); failures.pop(url,None); checked.pop(url,None)
             print("Archived",digest,pages,flush=True)
         except Exception as exc:
             failures[url]=now
+            deferred+=1
             print("Deferred",type(exc).__name__,str(exc)[:160],flush=True)
     state.update(attribution=ATTRIBUTION, updated=datetime.now(timezone.utc).isoformat(),
-                 last_run={"attempted":attempted,"saved":saved,"total":len(entries),"pending_discovered":len(pending),"bytes":total,"storage_limit":MAX_BYTES})
+                 last_run={"attempted":attempted,"healthy_sources":healthy,"deferred":deferred,"saved":saved,"total":len(entries),"pending_discovered":len(pending),"bytes":total,"storage_limit":MAX_BYTES})
     # Guard against concurrent source release changes before committing the index.
     current=inventory(repo)
     if current.get(INDEX)!=assets.get(INDEX):
