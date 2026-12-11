@@ -114,12 +114,45 @@ jobs:
           assert all(f'data-state="{s}"' in fir for s in ("up", "mp", "rj", "dl"))
           assert not re.search(r'<p class="practice web-notice">', html)
           PY
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/sitemap.xml | grep -q 'fir-download/'
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/sitemap.xml | grep -q 'law-pdf-library/'
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/law-pdf-library/ | grep -F 'कानून की किताबें और अधिनियम PDF' >/dev/null
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/robots.txt | grep -q 'Sitemap:'
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/fir-download/ | grep -q 'पहले क्या तैयार रखें'
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/ | grep -F 'KaagazKit Advocate' >/dev/null
-          curl --retry 3 --retry-delay 10 -fsS https://kaagazkit-faisla.pages.dev/advocate/about/ | grep -F 'हमारे बारे में' >/dev/null
-
-          curl --retry 3 --retry-delay 10 -fsSL https://kaagazkit-faisla.pages.dev/advocate/googlea75b5e9c238084dc.html | grep -Fx 'google-site-verification: googlea75b5e9c238084dc.html'
+          # Fetch each public URL separately and report its final HTTP status.
+          # A transient edge 404 must not be mistaken for a permanent missing page.
+          fetch_live() {
+            local url="$1" dest="$2" status
+            echo "Checking $url"
+            if status=$(curl --location --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 10 --max-time 45 -H 'Cache-Control: no-cache' -o "$dest" -w '%{http_code}' "$url"); then
+              echo "$url -> HTTP $status"
+            else
+              echo "::error::Live URL failed: $url (HTTP ${status:-unknown})"
+              return 1
+            fi
+          }
+          base=https://kaagazkit-faisla.pages.dev
+          fetch_live "$base/advocate/sitemap.xml" /tmp/live-sitemap.xml
+          fetch_live "$base/robots.txt" /tmp/live-robots.txt
+          grep -Fx "Sitemap: $base/advocate/sitemap.xml" /tmp/live-robots.txt
+          python3 - <<'PY'
+          from xml.etree import ElementTree as E
+          from pathlib import Path
+          ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+          def urls(path):
+              return [x.text for x in E.parse(path).getroot().iter(ns + "loc")]
+          expected = urls("web/advocate/sitemap.xml")
+          live = urls("/tmp/live-sitemap.xml")
+          assert live == expected, (live, expected)
+          assert len(live) == 10
+          assert all(u.startswith("https://kaagazkit-faisla.pages.dev/advocate/") for u in live)
+          Path("/tmp/advocate-urls.txt").write_text("\n".join(live) + "\n")
+          PY
+          while IFS= read -r url; do
+            fetch_live "$url" /tmp/live-guide.html
+            if ! grep -F "rel=\"canonical\" href=\"$url\"" /tmp/live-guide.html >/dev/null; then
+              echo "::error::Expected canonical URL missing on $url"
+              exit 1
+            fi
+            if [ "$url" = "$base/advocate/law-pdf-library/" ]; then
+              grep -F 'कानून की किताबें और अधिनियम PDF' /tmp/live-guide.html >/dev/null
+              grep -F 'href="https://kaagazkit-faisla.pages.dev/advocate/#kanoon"' /tmp/live-guide.html >/dev/null
+            fi
+          done < /tmp/advocate-urls.txt
+          fetch_live "$base/advocate/googlea75b5e9c238084dc.html" /tmp/live-verification.txt
+          grep -Fx 'google-site-verification: googlea75b5e9c238084dc.html' /tmp/live-verification.txt
