@@ -1,0 +1,47 @@
+// Count actual searchable citation rows in the same snapshot that is deployed.
+const fs=require("node:fs"), path=require("node:path"), zlib=require("node:zlib"), vm=require("node:vm");
+const assert=require("node:assert/strict");
+const dir=process.argv[2]||"web";
+const app=fs.readFileSync("android/app/src/main/assets/www/app.js","utf8");
+const start=app.indexOf("function journalCitations("), end=app.indexOf("async function showJournal(");
+assert.ok(start>=0&&end>start);
+const ctx=vm.createContext({});
+vm.runInContext(app.slice(start,end),ctx);
+const m=JSON.parse(fs.readFileSync(path.join(dir,"manifest.json")));
+const journals=["AIR","SCC","SCR","CRILJ","NEUTRAL"];
+const report={schema:m.citation_schema||0,courts:{}};
+function inspect(key,files){
+  const result={rows:0,metadata:0,matched:0,counts:Object.fromEntries(journals.map(j=>[j,0])),samples:{}};
+  for(const file of files){
+    assert.match(file,/^[a-zA-Z0-9_.-]+\.json\.gz$/);
+    const d=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir,file))));
+    const ci=d.cols.indexOf("citation");
+    result.rows+=d.rows.length;
+    if(ci<0){assert.ok(!m.citation_schema||m.citation_schema<1, "missing citation column: "+file);continue;}
+    for(const r of d.rows){
+      if(!r[ci])continue;
+      result.metadata++;
+      const matches=ctx.journalCitations(r[ci]);
+      if(!matches.length)continue;
+      result.matched++;
+      for(const j of new Set(matches.map(x=>x.journal))){
+        result.counts[j]++;
+        if(!result.samples[j]){
+          const x=matches.find(v=>v.journal===j);
+          assert.ok(ctx.journalMatches(r[ci],j,x.year,x.page).length);
+          result.samples[j]={citation:x.citation,file};
+        }
+      }
+    }
+  }
+  report.courts[key]=result;
+}
+inspect("SC",[m.sc.file]);
+assert.equal(report.courts.SC.rows,m.sc.count);
+assert.ok(report.courts.SC.matched>0,"SC has no searchable citations");
+for(const c of m.hc){
+  inspect(c.code,c.shards.flatMap(s=>s.files));
+  assert.equal(report.courts[c.code].rows,c.shards.reduce((n,s)=>n+s.count,0));
+}
+console.log("Journal coverage (actual data rows, not unique judgments):",JSON.stringify(report));
+fs.writeFileSync(path.join(dir,"journal_coverage.json"),JSON.stringify(report));
