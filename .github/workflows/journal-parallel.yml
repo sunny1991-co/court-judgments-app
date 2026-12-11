@@ -1,0 +1,41 @@
+name: Build official parallel citations
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 3 * * 0'
+  workflow_run:
+    workflows: ["Build judgment data"]
+    types: [completed]
+  pull_request:
+    paths: ['pipeline/journal_parallel.py', '.github/workflows/journal-parallel.yml']
+  push:
+    branches: [main]
+    paths: ['pipeline/journal_parallel.py', '.github/workflows/journal-parallel.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: journal-parallel-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf
+      - name: Parse court library citation tables and exact SCR matches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m pipeline.journal_parallel parallel-work
+      - name: Publish only from main
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload data-latest parallel-work/journal_parallel.json --clobber
+          gh workflow run web-data.yml --ref main
