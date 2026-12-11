@@ -9,6 +9,8 @@ const ctx=vm.createContext({});
 vm.runInContext(app.slice(start,end),ctx);
 const m=JSON.parse(fs.readFileSync(path.join(dir,"manifest.json")));
 const journals=["AIR","SCC","SCR","CRILJ","NEUTRAL"];
+const parallelPath=path.join(dir,"journal_parallel.json");
+const parallel=fs.existsSync(parallelPath)?JSON.parse(fs.readFileSync(parallelPath)):null;
 const report={schema:m.citation_schema||0,courts:{}};
 function inspect(key,files){
   const result={rows:0,metadata:0,matched:0,counts:Object.fromEntries(journals.map(j=>[j,0])),samples:{}};
@@ -22,13 +24,14 @@ function inspect(key,files){
       if(!r[ci])continue;
       result.metadata++;
       const matches=ctx.journalCitations(r[ci]);
+      if(key==="SC"&&parallel)for(const x of ctx.officialParallel(r,d,parallel))matches.push(...ctx.journalCitations(x.citation));
       if(!matches.length)continue;
       result.matched++;
       for(const j of new Set(matches.map(x=>x.journal))){
         result.counts[j]++;
         if(!result.samples[j]){
           const x=matches.find(v=>v.journal===j);
-          assert.ok(ctx.journalMatches(r[ci],j,x.year,x.page).length);
+          assert.ok(ctx.journalMatches(r[ci],j,x.year,x.page).length || (key==="SC"&&ctx.officialParallel(r,d,parallel).some(v=>ctx.journalMatches(v.citation,j,x.year,x.page).length)));
           result.samples[j]={citation:x.citation,file};
         }
       }

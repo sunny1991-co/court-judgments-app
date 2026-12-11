@@ -247,6 +247,21 @@ function journalCitations(raw) {
 function journalMatches(raw,journal,year,page) {
   return journalCitations(raw).filter(x=>(!journal||x.journal===journal)&&(!year||x.year===+year)&&(!page||x.page===String(page)));
 }
+function parallelScrKey(raw) {
+  const s=String(raw||"").toUpperCase().replace(/S\.C\.R\./g,"SCR").replace(/\s+/g," ").trim();
+  const m=s.match(/^[\[(]?((?:19|20)\d{2})[\]) ]*\s*(?:\(\s*(\d{1,2})\s*\)|(\d{1,2})\s+)?\s*SCR\s+(\d{1,5})$/);
+  return m&&+m[4]>0?[+m[1],+(m[2]||m[3]||0),+m[4]].join(":"):"";
+}
+function officialParallel(row, data, parallel) {
+  const ci=data.cols.indexOf("citation"),pi=data.cols.indexOf("path"),yi=data.cols.indexOf("year");
+  if(ci<0||pi<0||yi<0||!row[pi]||!row[yi])return [];
+  const entry=parallel?.entries?.[String(row[yi])+":"+String(row[pi])];
+  const key=parallelScrKey(row[ci]);
+  if(!key||key!==parallelScrKey(entry?.scr)||!Array.isArray(entry?.citations))return [];
+  return entry.citations.filter(x=>["AIR","SCC"].includes(x.journal)&&Number.isInteger(x.page)&&x.page>0&&
+    /^https:\/\/thc\.nic\.in\/library\/(?:AIR%20to%20SCR%20and%20other%20%28Link%20No\.2%20of%205%29|SCC%20to%20SCR%20and%20Other%20%28Link%20No\.3%20of5%29)\.pdf$/.test(x.source||"")&&
+    journalMatches(x.citation,x.journal,0,"").length===1);
+}
 async function showJournal() {
   $("#view").innerHTML=$("#tpl-journal").innerHTML;
   const root=$("#results"), court=$("#jcourt"), shard=$("#jshard"), go=$("#jgo");
@@ -267,9 +282,11 @@ async function showJournal() {
     if(!files.length){status("इस न्यायालय का डेटा उपलब्ध नहीं।");return;}
     const matches=[], seen=new Set(), ok=q?matcher(q):()=>true;
     const archivePromise=getJSON("journal_pdf_archive.json").catch(()=>null);
+    const parallelPromise=c?Promise.resolve(null):getJSON("journal_parallel.json").catch(()=>null);
     let metadataRows=0, loaded=0;
     go.disabled=true;court.disabled=true;shard.disabled=true;root.innerHTML="";results=[];selected.clear();
     try {
+      const parallel=await parallelPromise;
       for(const file of files){
         if(!root.isConnected)return;
         busy("Citation खोज: "+(loaded+1)+"/"+files.length);
@@ -278,10 +295,13 @@ async function showJournal() {
         const ci=data.cols.indexOf("citation");
         if(ci>=0)for(const r of data.rows){
           if(r[ci])metadataRows++;
-          const found=journalMatches(r[ci],j,y,p);if(!found.length)continue;
+          const own=journalMatches(r[ci],j,y,p);
+          const official=c?[]:officialParallel(r,data,parallel);
+          const equivalent=official.filter(x=>journalMatches(x.citation,j,y,p).length);
+          if(!own.length&&!equivalent.length)continue;
           const it=c?hcItem(r,c):scItem(r);if(!ok(it))continue;
           if(seen.has(it.id))continue;seen.add(it.id);
-          it.extra=[it.extra,"स्रोत Citation: "+found.map(x=>x.citation).join("; ")].filter(Boolean).join(" · ");
+          it.extra=[it.extra,own.length?"स्रोत Citation: "+own.map(x=>x.citation).join("; "):"",equivalent.length?"न्यायालय पुस्तकालय के समकक्ष Citation: "+equivalent.map(x=>x.citation+" (तालिका PDF पृष्ठ "+x.page+")").join("; "):""].filter(Boolean).join(" · ");
           matches.push(it);
         }
         loaded++;

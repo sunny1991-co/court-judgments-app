@@ -23,3 +23,15 @@ def test_journal_coverage_real_parser(tmp_path):
     (tmp_path/"manifest.json").write_text(json.dumps(m))
     subprocess.run(["node","pipeline/journal_coverage.cjs",str(tmp_path)],cwd=root,check=True)
     assert json.loads((tmp_path/"journal_coverage.json").read_text())["courts"]["test"]["matched"]==0
+
+def test_parallel_citations_exact_source_key(tmp_path):
+    table={"cols":["citation","path","year"],"rows":[["[1970] 1 SCR 16","abc",1969],["[1970] 1 SCR 17","other",1969],["[1970] 1 SCR 18","stale",1969]]}
+    (tmp_path/"sc.json.gz").write_bytes(gzip.compress(json.dumps(table).encode()))
+    (tmp_path/"manifest.json").write_text(json.dumps({"sc":{"file":"sc.json.gz","count":3},"hc":[]}))
+    entry={"scr":"(1970) 1 SCR 16","citations":[{"citation":"AIR 1969 SC 1187","journal":"AIR","page":4,"source":"https://thc.nic.in/library/SCC%20to%20SCR%20and%20Other%20%28Link%20No.3%20of5%29.pdf"}]}
+    (tmp_path/"journal_parallel.json").write_text(json.dumps({"entries":{"1969:abc":entry,"1969:stale":entry}}))
+    root=Path(__file__).resolve().parents[1]
+    subprocess.run(["node","pipeline/journal_coverage.cjs",str(tmp_path)],cwd=root,check=True)
+    result=json.loads((tmp_path/"journal_coverage.json").read_text())
+    assert result["courts"]["SC"]["counts"]["AIR"]==1
+    assert result["courts"]["SC"]["counts"]["SCR"]==3
