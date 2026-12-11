@@ -66,25 +66,40 @@ class Links(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.base = base
         self.current = None
+        self.row = None
         self.rows = []
 
     def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = {"text": [], "links": []}
         if tag == "a":
             self.current = [urljoin(self.base, dict(attrs).get("href", "")), []]
 
     def handle_data(self, data):
         if self.current:
             self.current[1].append(data)
+        if self.row is not None:
+            self.row["text"].append(data)
+
+    def add(self, url, title):
+        if allowed(url) and re.search(r"\\.pdf(?:[?#]|$)", url, re.I) and title and len(title) <= 500:
+            if re.search(r"rules?|regulations?|नियम|विनियम", title, re.I):
+                self.rows.append({"id": hashlib.sha256(url.encode()).hexdigest(), "title": title, "source": "rules", "url": url, "status": "source_link"})
 
     def handle_endtag(self, tag):
         if tag == "a" and self.current:
             url, parts = self.current
             title = " ".join(" ".join(parts).split())
-            if allowed(url) and re.search(r"\.pdf(?:[?#]|$)", url, re.I) and title and len(title) <= 500:
-                # Do not crawl case records, personnel or administrative files.
-                if re.search(r"rules?|regulations?|नियम|विनियम", title, re.I):
-                    self.rows.append({"id": hashlib.sha256(url.encode()).hexdigest(), "title": title, "source": "rules", "url": url, "status": "source_link"})
+            if self.row is None:
+                self.add(url, title)
+            else:
+                self.row["links"].append((url, title))
             self.current = None
+        if tag == "tr" and self.row is not None:
+            title = " ".join(" ".join(self.row["text"]).split())
+            for url, label in self.row["links"]:
+                self.add(url, label if re.search(r"rules?|regulations?|नियम|विनियम", label, re.I) else title)
+            self.row = None
 
 
 def main(out, previous=None):
@@ -109,6 +124,7 @@ def main(out, previous=None):
             print("Official rule links discovered:", len(p.rows), flush=True)
         except Exception as e:
             failures.append({"source": page, "reason": str(e)[:200]})
+            print("Rule source unavailable:", page, type(e).__name__, str(e)[:180], flush=True)
     # Metadata-first: no automatic republishing of uncertain copyright / privacy material.
     # Keep verified PDFs on their official servers and record actual HTTP verification.
     # Limit each run, then rotate unverified links first.
@@ -126,6 +142,7 @@ def main(out, previous=None):
             d.update(status="source_link", checked_at=now, error=str(e)[:200])
             d.pop("bytes", None)
             d.pop("sha256", None)
+            print("PDF verification unavailable:", d["id"], type(e).__name__, str(e)[:180], flush=True)
         time.sleep(1)
     seed.update(documents=sorted(docs.values(), key=lambda d: d["title"]), updated_at=now, failures=failures)
     (out/"mp_legal.json").write_text(json.dumps(seed, ensure_ascii=False, indent=2), encoding="utf-8")
