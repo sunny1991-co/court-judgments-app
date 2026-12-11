@@ -99,20 +99,20 @@ def hc_court(code: str, files: list[str]) -> tuple[str, dict]:
         try:
             have = {r[0] for r in con.execute(
                 f"DESCRIBE SELECT * FROM read_parquet('{f}', hive_partitioning=false)").fetchall()}
-            want = ["title", "judge", "cnr", "decision_date", "disposal_nature", "description", "pdf_link", "court"]
+            want = ["title", "judge", "cnr", "decision_date", "disposal_nature", "description", "pdf_link", "court", "citation"]
             sel = ", ".join(c if c in have else f"NULL AS {c}" for c in want)  # mobile files lack some columns
             rows = con.execute(f"SELECT {sel} FROM read_parquet('{f}', hive_partitioning=false)").fetchall()
         except Exception as exc:  # damaged / unreadable file
             BAD_FILES.append(f"{f}: {type(exc).__name__}")
             print("SKIP", f, type(exc).__name__, str(exc)[:120], flush=True)
             continue
-        for t, j, cnr, d, disp, desc, link, cname in rows:
+        for t, j, cnr, d, disp, desc, link, cname, citation in rows:
             if cname:
                 names[cname] = names.get(cname, 0) + 1
             iso = d.date().isoformat() if hasattr(d, "date") else str(d or "")[:10]
             file = os.path.basename(str(link)) if link else ""
             groups.setdefault(label, []).append(
-                [clean(t), clean(j), clean(cnr), iso, clean(disp), clean(desc, DESC_HC), bench, file, year])
+                [clean(t), clean(j), clean(cnr), iso, clean(disp), clean(desc, DESC_HC), bench, file, year, clean(citation)])
     name = max(names, key=names.get) if names else code
     return name, groups
 
@@ -121,7 +121,7 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     manifest = {"updated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "source": "registry.opendata.aws: indian-supreme-court-judgments, indian-high-court-judgments (CC-BY-4.0)",
-                "sc": sc(), "hc": []}
+                "sc": sc(), "hc": [], "citation_schema": 1}
     print("SC", manifest["sc"], flush=True)
     total = 0
     for code, files in sorted(hc_files().items()):
@@ -132,7 +132,7 @@ def main() -> int:
             files, size = [], 0
             for k in range(0, len(rows), PART_ROWS):
                 fname = f"hc_{code}_{label}_{k // PART_ROWS + 1}.json.gz"
-                size += write(fname, ["title", "judge", "cnr", "date", "disposal", "desc", "bench", "file", "year"],
+                size += write(fname, ["title", "judge", "cnr", "date", "disposal", "desc", "bench", "file", "year", "citation"],
                               rows[k:k + PART_ROWS])
                 files.append(fname)
             shards.append({"label": label, "files": files, "count": len(rows), "bytes": size})
