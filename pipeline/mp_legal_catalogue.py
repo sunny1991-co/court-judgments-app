@@ -82,7 +82,7 @@ class Links(HTMLParser):
             self.row["text"].append(data)
 
     def add(self, url, title):
-        if allowed(url) and re.search(r"\\.pdf(?:[?#]|$)", url, re.I) and title and len(title) <= 500:
+        if allowed(url) and re.search(r"\.pdf(?:[?#]|$)", url, re.I) and title and len(title) <= 500:
             if re.search(r"rules?|regulations?|नियम|विनियम", title, re.I):
                 self.rows.append({"id": hashlib.sha256(url.encode()).hexdigest(), "title": title, "source": "rules", "url": url, "status": "source_link"})
 
