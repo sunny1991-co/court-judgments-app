@@ -199,3 +199,27 @@ def test_law_pdf_library_guide(tmp_path):
     assert 'href="https://egazette.gov.in/"' in guide
     shell = Path(__file__).resolve().parents[1] / "android/app/src/main/assets/www/index.html"
     assert 'id="tpl-kanoon"' in shell.read_text()
+
+
+def test_journal_search_metadata_only():
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    www = root / "android/app/src/main/assets/www"
+    js = (www / "app.js").read_text()
+    shell = (www / "index.html").read_text()
+    assert 'href="#journal"' in shell and 'id="tpl-journal"' in shell
+    assert 'tab === "journal") showJournal()' in js
+    assert 'data.cols.indexOf("citation")' in js
+    code = js[js.index("function journalCitations("):js.index("async function showJournal(")]
+    subprocess.run(["node", "-e", code + """
+const assert = require('node:assert/strict');
+assert.equal(journalMatches('AIR 1962 SC 123','AIR',1962,'123').length,1);
+assert.equal(journalMatches('AIR 1962 SC 123','AIR',1962,'12').length,0);
+assert.equal(journalMatches('(2008) 1 SCC 1','SCC',2008,'1').length,1);
+assert.equal(journalMatches('[2024] 2 S.C.R. 45','SCR',2024,'45').length,1);
+assert.equal(journalMatches('2025 Cri LJ 42','CRILJ',2025,'42').length,1);
+assert.equal(journalMatches('2025 INSC 101','NEUTRAL',2025,'101').length,1);
+assert.equal(journalMatches('2024:AHC:123','NEUTRAL',2024,'123').length,1);
+assert.equal(journalMatches('IPC 420; CNR UPHC010012342024','',0,'').length,0);
+assert.equal(journalMatches('', 'AIR', 2024,'').length,0);
+"""], check=True)
