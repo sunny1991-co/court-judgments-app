@@ -264,7 +264,7 @@ Tr.render = function () {
   <div id="tr-out"></div>
   <section class="panel" id="tr-document">
     <h2>PDF / फोटो का हिंदी अनुवाद</h2>
-    <p class="hint">किसी भी स्रोत से अंग्रेजी PDF या फोटो चुनें — पूरा पढ़ने योग्य पाठ, सारांश नहीं।</p><div id="tr-remote" hidden><p id="tr-remote-name"></p><button type="button" class="btn wide" id="tr-remote-clear">दूसरी फाइल चुनें</button></div>
+    <p class="hint">किसी भी स्रोत से अंग्रेजी PDF या फोटो चुनें — पूरा पढ़ने योग्य पाठ, सारांश नहीं।</p><div id="tr-remote" hidden><p id="tr-remote-name"></p><a id="tr-remote-original" class="btn wide fir-action">मूल PDF खोलें / डाउनलोड करें ↗</a><button type="button" class="btn wide" id="tr-remote-clear">दूसरी फाइल चुनें</button></div>
     <label for="tr-file">PDF या अंग्रेजी फोटो चुनें</label>
     <input id="tr-file" type="file" accept="application/pdf,image/*" class="search">
     <label><input id="tr-force-ocr" type="checkbox"> स्कैन / मिश्रित PDF के सभी पृष्ठ फोटो की तरह पढ़ें</label>
@@ -348,7 +348,7 @@ Tr.bindDocument = function(root, remote={url:"",title:"PDF",backup:""}) {
   const status = $("#tr-file-status"), out = $("#tr-file-out");
   let active = null;
   const remoteBox=$("#tr-remote"),remoteName=$("#tr-remote-name"),remoteClear=$("#tr-remote-clear");
-  if(remote.url&&remoteBox){remoteBox.hidden=false;remoteName.textContent="चुनी गई PDF: "+remote.title;}
+  if(remote.url&&remoteBox){remoteBox.hidden=false;remoteName.textContent="चुनी गई PDF: "+remote.title;const original=$("#tr-remote-original");if(original)original.href=remote.url;}
   function clearRemote(){remote={url:"",title:"PDF",backup:""};if(remoteBox)remoteBox.hidden=true;}
   if(remoteClear)remoteClear.onclick=()=>{clearRemote();input.click();};
   input.addEventListener("change",()=>{if(input.files.length)clearRemote();});
