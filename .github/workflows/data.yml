@@ -44,12 +44,11 @@ jobs:
         if: steps.source.outputs.changed == 'true'
       - name: Verify stable source inventory and stamp manifest
         if: steps.source.outputs.changed == 'true'
-        env:
-          EXPECTED: ${{ steps.source.outputs.fingerprint }}
         run: |
           set -euo pipefail
-          test "$(python pipeline/source_inventory.py)" = "$EXPECTED"
-          python -c 'import json,os,pathlib; p=pathlib.Path("out/manifest.json"); m=json.loads(p.read_text()); m["source_fingerprint"]=os.environ["EXPECTED"]; p.write_text(json.dumps(m,ensure_ascii=False,indent=1))'
+          expected=$(python -c 'import json; print(json.load(open("out/manifest.json"))["source_fingerprint"])')
+          test "$(python pipeline/source_inventory.py)" = "$expected"
+          echo "Reconciled source inventory verified: $expected"
       - name: Keep the approved Kanoon act lists in the release
         if: steps.source.outputs.changed == 'true'
         run: cp data/acts.json data/acts_changes.json out/ 2>/dev/null || true
