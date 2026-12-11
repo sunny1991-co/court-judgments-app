@@ -1,0 +1,119 @@
+{
+  "state": "mp",
+  "sources": [
+    {
+      "id": "district",
+      "title": "जिला न्यायालय / MACT / परिवार न्यायालय",
+      "url": "https://district.mphc.gov.in/",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "highcourt",
+      "title": "मध्य प्रदेश उच्च न्यायालय — फैसले",
+      "url": "https://mphc.gov.in/index.php/judgements",
+      "mode": "existing",
+      "state": "mp"
+    },
+    {
+      "id": "rules",
+      "title": "MP उच्च न्यायालय के नियम",
+      "url": "https://www.mphc.gov.in/rules",
+      "mode": "rules",
+      "state": "mp"
+    },
+    {
+      "id": "circulars",
+      "title": "MP उच्च न्यायालय — सर्कुलर व आदेश",
+      "url": "https://portal.mphc.gov.in/circulars-orders",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "consumer",
+      "title": "उपभोक्ता आयोग — मध्य प्रदेश चयन करें",
+      "url": "https://e-jagriti.gov.in/",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "revenue",
+      "title": "राजस्व न्यायालय — अंतिम आदेश",
+      "url": "https://rcms.mp.gov.in/",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "rti",
+      "title": "MP राज्य सूचना आयोग",
+      "url": "https://sic.mp.gov.in/",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "rera",
+      "title": "MP RERA — आदेश",
+      "url": "https://www.rera.mp.gov.in/",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "gazette",
+      "title": "मध्य प्रदेश राजपत्र",
+      "url": "https://www.govtpress.mp.gov.in/",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "stamp",
+      "title": "MP स्टाम्प और पंजीयन सेवाएँ",
+      "url": "https://services.mp.gov.in/eservice/eServices?srvs=21",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "courtfee",
+      "title": "MP कोर्ट फीस / न्यायिक नियम",
+      "url": "https://mphc.gov.in/rules",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "lawreports",
+      "title": "MP Indian Law Reports",
+      "url": "https://mphc.gov.in/ilr/index.html",
+      "mode": "portal",
+      "state": "mp"
+    },
+    {
+      "id": "legalservices",
+      "title": "MP कानूनी सेवाएँ और आयोग",
+      "url": "https://services.mp.gov.in/eservice/eServices?srvs=20",
+      "mode": "portal",
+      "state": "mp"
+    }
+  ],
+  "documents": [
+    {
+      "id": "mp-hc-rules-2025",
+      "title": "MP High Court Rules, 2008 (amended 14.03.2025)",
+      "source": "rules",
+      "url": "https://portal.mphc.gov.in/PDF/web_pdf/RR/MP%20HIGH%20COURT%20RULES%20AMENDED%2014.03.2025.pdf",
+      "status": "source_link"
+    },
+    {
+      "id": "mp-stamp-rules-1942",
+      "title": "Madhya Pradesh Stamp Rules, 1942",
+      "source": "stamp",
+      "url": "https://upload.indiacode.nic.in/showfile?actid=AC_MP_74_260_00002_00002_1547204296634&filename=mp_stamp_rule_1942.pdf&type=rule",
+      "status": "source_link"
+    }
+  ],
+  "pending": [
+    "MP विधि आयोग की रिपोर्ट",
+    "MP मानवाधिकार आयोग के सार्वजनिक आदेश",
+    "NCLT Indore, CAT Jabalpur, DRT Jabalpur के MP-संबंधित आदेश",
+    "NGT / ITAT / GST / SEBI के केवल MP-संबंधित आदेश"
+  ],
+  "note": "केवल सार्वजनिक MP दस्तावेज; पोर्टल लिंक को डाउनलोड किया गया डेटा न मानें।"
+}

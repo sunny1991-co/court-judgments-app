@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         String h = u.getHost().toLowerCase(java.util.Locale.ROOT);
         if (allowed(u.toExternalForm())) return true;
         if (githubRedirect && (h.equals("release-assets.githubusercontent.com") || h.equals("objects.githubusercontent.com"))) return true;
-        return h.equals("indiacode.nic.in") || h.equals("www.indiacode.nic.in") ||
+        return h.equals("upload.indiacode.nic.in") || h.equals("www.mphc.gov.in") || h.equals("mphc.gov.in") || h.equals("portal.mphc.gov.in") || h.equals("indiacode.nic.in") || h.equals("www.indiacode.nic.in") ||
             h.equals("indiacode.gov.in") || h.equals("www.indiacode.gov.in") ||
             h.equals("egazette.gov.in") || h.equals("www.egazette.gov.in") ||
             h.equals("egazette.nic.in") || h.equals("www.egazette.nic.in") ||

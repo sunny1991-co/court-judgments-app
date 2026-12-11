@@ -16,7 +16,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 async function getJSON(name) {
   if (cache[name] && !fresh) return cache[name];
   let j = null, last = null;
-  for (const base of [MIRROR, DATA]) {
+  for (const base of [MIRROR, name === 'mp_legal.json' ? 'https://github.com/sunny1991-co/court-judgments-app/releases/download/mp-legal-data/' : DATA]) {
     try {
       const r = await fetch("/data?u=" + encodeURIComponent(base + name) + (fresh ? "&fresh=1" : ""));
       const x = await r.json();
@@ -768,6 +768,23 @@ function showLawUpdates(changes,focus) {
   });
   getJSON("acts_changes.json").then(d=>{if(!changes.isConnected)return;const ch=(d.changes||[]).filter(x=>x.type!=="removed"&&safe(x.url)).slice(0,25);if(ch.length)changes.querySelector("#law-approved-changes").innerHTML="<h3>समीक्षित सूची में बदलाव</h3>"+ch.map(x=>`<p class="hint">${esc(x.seen||"")} · <a href="${esc(safe(x.url))}">${esc(x.title)} ↗</a></p>`).join("");}).catch(()=>{});
 }
+async function showMpCatalogue(root) {
+  const status=root.querySelector(".mp-status"),out=root.querySelector(".mp-results"),query=root.querySelector(".mp-query");
+  let data;
+  try {data=await getJSON("mp_legal.json");}
+  catch(_){try{data=await fetch("mp_legal_seed.json").then(r=>r.json());}catch(e){status.textContent="MP सूची उपलब्ध नहीं है।";return;}}
+  if(!root.isConnected||data.state!=="mp")return;
+  function render(){
+    const q=norm(query.value), matches=t=>!q||norm(t).includes(q);
+    const docs=(data.documents||[]).filter(x=>matches(x.title));
+    const src=(data.sources||[]).filter(x=>x.state==="mp"&&matches(x.title));
+    status.textContent=(data.documents||[]).length+" दस्तावेज संदर्भ · "+(data.documents||[]).filter(x=>x.status==="verified_pdf").length+" मूल PDF सत्यापित · PDF मूल स्रोत पर हैं।";
+    out.innerHTML=docs.slice(0,100).map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+(x.status==="verified_pdf"?"मूल PDF जाँची गई":"स्रोत लिंक — सत्यापन बाकी")+'</p><a class="btn" href="'+esc(url)+'">मूल PDF ↗</a>'+pdfTranslationButton(url,x.title)+'</article>':"";}).join("")+
+      src.map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+(x.mode==="existing"?"मौजूदा फैसले डेटाबेस":"सरकारी पोर्टल — सामूहिक संग्रह अभी नहीं")+'</p><a class="btn" href="'+esc(url)+'">सरकारी स्रोत ↗</a></article>':"";}).join("")+
+      '<p class="hint">अभी संग्रह बाकी: '+esc((data.pending||[]).join(" · "))+'</p>';
+  }
+  query.oninput=render;render();
+}
 function showKanoon() {
   $("#view").innerHTML=$("#tpl-kanoon").innerHTML;
   const input=$("#kq"),state=$("#kstate"),box=$("#kresults"),stat=$("#kstatus"),findBtn=$("#kfind"),more=$("#kmore"),changes=$("#kchanges"),external=$("#kexternal");
@@ -805,6 +822,8 @@ function showKanoon() {
   sessionStorage.removeItem("kQuery");sessionStorage.removeItem("kFocus");
   if(handed){input.value=handed;find();}else {if(focus==="state")state.focus();find();}
   showLawUpdates(changes,focus);
+  const mp=document.createElement("details");mp.className="panel";mp.innerHTML='<summary>मध्य प्रदेश — कानूनी डेटा संग्रह</summary><input class="search mp-query" placeholder="MP दस्तावेज / स्रोत खोजें"><p class="hint mp-status">सूची खुल रही है…</p><div class="mp-results"></div>';
+  changes.insertAdjacentElement("afterend",mp);mp.addEventListener("toggle",()=>{if(mp.open&&!mp.dataset.loaded){mp.dataset.loaded="1";showMpCatalogue(mp);}});
   getJSON("law_archive.json").then(async d=>{
     if(!box.isConnected)return;lawArchive=d;
     const base=await loadActs();if(!box.isConnected)return;

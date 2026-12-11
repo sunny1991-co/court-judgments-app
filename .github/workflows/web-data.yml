@@ -4,7 +4,7 @@ name: Mirror judgment data to Cloudflare (for the KaagazKit website)
 # in release data-latest (never a half-built folder), after a changed data build.
 on:
   workflow_run:
-    workflows: ["Build judgment data"]
+    workflows: ["Build judgment data", "MP legal catalogue"]
     types: [completed]
   workflow_dispatch:
   push:
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "deploy=true" >> "$GITHUB_OUTPUT"
-          if [ "${{ github.event_name }}" = workflow_run ]; then
+          if [ "${{ github.event_name }}" = workflow_run ] && [ "${{ github.event.workflow_run.name }}" = "Build judgment data" ]; then
             mkdir -p manifest-check
             gh release download data-latest -p manifest.json -D manifest-check
             if curl -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/manifest.json?t=$GITHUB_RUN_ID" -o manifest-check/live.json && cmp -s manifest-check/manifest.json manifest-check/live.json; then
@@ -57,6 +57,10 @@ jobs:
         run: |
           mkdir -p web
           python3 pipeline/mirror_public_assets.py web
+          if gh release view mp-legal-data >/dev/null 2>&1; then
+            gh release download mp-legal-data -p mp_legal.json -D web
+            python3 -c 'import json; assert json.load(open("web/mp_legal.json"))["state"] == "mp"'
+          fi
           n=$(ls web | wc -l)
           echo "downloaded $n files"
           [ -f web/manifest.json ] && [ "$n" -gt 10 ] || { echo "data-latest looks empty"; exit 1; }
