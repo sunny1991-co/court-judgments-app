@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/data.yml', 'pipeline/source_inventory.py']
+    paths: ['.github/workflows/data.yml', 'pipeline/source_inventory.py', 'pipeline/build_index.py']
   schedule:
     - cron: "17 21 * * *"   # daily 02:47 IST
 permissions:
@@ -31,7 +31,8 @@ jobs:
           mkdir -p previous
           gh release download data-latest -p manifest.json -D previous
           old=$(python -c 'import json; print(json.load(open("previous/manifest.json")).get("source_fingerprint",""))')
-          if [ "$fingerprint" = "$old" ] && [ "${{ github.event_name }}" != workflow_dispatch ]; then
+          schema=$(python -c 'import json; print(json.load(open("previous/manifest.json")).get("citation_schema",0))')
+          if [ "$schema" = "1" ] && [ "$fingerprint" = "$old" ] && [ "${{ github.event_name }}" != workflow_dispatch ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Public source inventory unchanged; no rebuild required."
           else
