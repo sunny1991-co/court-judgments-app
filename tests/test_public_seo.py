@@ -93,7 +93,7 @@ def test_distinct_legal_tool_screens():
     root = Path(__file__).resolve().parents[1]
     shell = (root/"android/app/src/main/assets/www/index.html").read_text()
     js = (root/"android/app/src/main/assets/www/app.js").read_text()
-    assert 'href="#mapping"' in shell and 'id="tpl-mapping"' in shell
+    assert '["mapping","पुरानी → नई"]' in js and 'id="tpl-mapping"' in shell
     assert 'id="tpl-dhara"' in shell and 'id="tpl-case-analysis"' in shell
     assert 'tab==="mapping") showMapping()' in js
     assert 'id="map-no"' in shell and 'id="case-input"' in shell and 'id="dq"' in shell
@@ -207,7 +207,7 @@ def test_journal_search_metadata_only():
     www = root / "android/app/src/main/assets/www"
     js = (www / "app.js").read_text()
     shell = (www / "index.html").read_text()
-    assert 'href="#journal"' in shell and 'id="tpl-journal"' in shell
+    assert '["journal","जर्नल / Citation"]' in js and 'id="tpl-journal"' in shell
     assert 'tab === "journal") showJournal()' in js
     assert 'data.cols.indexOf("citation")' in js
     code = js[js.index("function journalCitations("):js.index("async function showJournal(")]
