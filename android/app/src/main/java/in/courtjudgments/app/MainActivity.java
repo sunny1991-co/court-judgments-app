@@ -64,6 +64,20 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    static boolean translationPdfHost(URL u, boolean githubRedirect) {
+        if (!"https".equalsIgnoreCase(u.getProtocol()) || u.getUserInfo() != null || (u.getPort() != -1 && u.getPort() != 443)) return false;
+        String h = u.getHost().toLowerCase(java.util.Locale.ROOT);
+        if (allowed(u.toExternalForm())) return true;
+        if (githubRedirect && (h.equals("release-assets.githubusercontent.com") || h.equals("objects.githubusercontent.com"))) return true;
+        return h.equals("indiacode.nic.in") || h.equals("www.indiacode.nic.in") ||
+            h.equals("indiacode.gov.in") || h.equals("www.indiacode.gov.in") ||
+            h.equals("egazette.gov.in") || h.equals("www.egazette.gov.in") ||
+            h.equals("egazette.nic.in") || h.equals("www.egazette.nic.in") ||
+            h.equals("legislative.gov.in") || h.equals("www.legislative.gov.in") ||
+            h.equals("lawmin.gov.in") || h.equals("www.lawmin.gov.in") ||
+            h.equals("thc.nic.in") || h.equals("scr.sci.gov.in") || h.equals("www.sci.gov.in");
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -249,6 +263,55 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {
                     try { o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
                 }
+                cb(id, o);
+            }).start();
+        }
+
+        // Document translation is separate from the data proxy. Never fetch arbitrary/private URLs.
+        @JavascriptInterface
+        public void fetchTranslationPdf(String id, String url) {
+            new Thread(() -> {
+                JSONObject o = new JSONObject();
+                HttpURLConnection c = null;
+                try {
+                    URL current = new URL(url);
+                    if (!translationPdfHost(current, false)) throw new SecurityException("source not supported");
+                    int code = 0;
+                    for (int i = 0; i <= 5; i++) {
+                        c = (HttpURLConnection) current.openConnection();
+                        c.setInstanceFollowRedirects(false);
+                        c.setConnectTimeout(20000);
+                        c.setReadTimeout(60000);
+                        c.setRequestProperty("Accept", "application/pdf, application/octet-stream");
+                        code = c.getResponseCode();
+                        if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                            String next = c.getHeaderField("Location");
+                            URL target = next == null ? null : new URL(current, next);
+                            boolean github = current.getHost().equalsIgnoreCase("github.com") || current.getHost().equalsIgnoreCase("release-assets.githubusercontent.com") || current.getHost().equalsIgnoreCase("objects.githubusercontent.com");
+                            if (target == null || !translationPdfHost(target, github)) throw new SecurityException("redirect not supported");
+                            c.disconnect(); c = null; current = target; continue;
+                        }
+                        break;
+                    }
+                    if (c == null || code != 200) throw new IllegalStateException("HTTP " + code);
+                    final int max = 20 * 1024 * 1024;
+                    if (c.getContentLengthLong() > max) throw new IllegalStateException("PDF exceeds 20 MB");
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    try (InputStream in = c.getInputStream()) {
+                        byte[] buf = new byte[65536]; int n;
+                        while ((n = in.read(buf)) != -1) {
+                            if (bo.size() + n > max) throw new IllegalStateException("PDF exceeds 20 MB");
+                            bo.write(buf, 0, n);
+                        }
+                    }
+                    byte[] bytes = bo.toByteArray();
+                    // PDF header may appear within the first 1024 bytes.
+                    String header = new String(bytes, 0, Math.min(bytes.length, 1024), StandardCharsets.US_ASCII);
+                    if (!header.contains("%PDF-")) throw new IllegalStateException("not a PDF");
+                    o.put("b64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP));
+                } catch (Exception e) {
+                    try { o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                } finally { if (c != null) c.disconnect(); }
                 cb(id, o);
             }).start();
         }
