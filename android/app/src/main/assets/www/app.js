@@ -327,8 +327,9 @@ async function showJournal() {
 
 async function showSC() {
   $("#view").innerHTML = $("#tpl-sc").innerHTML;
+  const root=$("#results");
   const m = await getManifest().catch(() => null);
-  if (!$("#from") || !$("#to")) return;
+  if (!root.isConnected || !$("#from") || !$("#to")) return;
   const [y0, y1] = (m && m.sc && m.sc.years.length) ? m.sc.years : [1950, new Date().getFullYear()];
   const opts = (sel) => { for (let y = y1; y >= y0; y--) sel.insertAdjacentHTML("beforeend", `<option>${y}</option>`); };
   const from = $("#from"), to = $("#to");
@@ -400,8 +401,10 @@ async function showHC() {
   $("#view").innerHTML = $("#tpl-hc").innerHTML;
   const hcQuery = sessionStorage.getItem("hcQuery"); sessionStorage.removeItem("hcQuery"); if(hcQuery) $("#q").value = hcQuery;
   busy("Courts ki list aa rahi hai…");
+  const root=$("#results");
   let m;
-  try { m = await getManifest(); } catch (e) { status("❌ List download nahi hui. Internet check karo."); return; }
+  try { m = await getManifest(); } catch (e) { if(root.isConnected)status("❌ सूची नहीं मिली। इंटरनेट जाँचें।"); return; }
+  if(!root.isConnected)return;
   const court = $("#court"), year = $("#year");
   court.innerHTML = m.hc.map((c, i) => `<option value="${i}">${esc(c.name)} (${c.shards.reduce((s, x) => s + x.count, 0).toLocaleString("en-IN")})</option>`).join("");
   const fillYears = () => {
