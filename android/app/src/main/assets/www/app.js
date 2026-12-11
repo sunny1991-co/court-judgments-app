@@ -104,6 +104,7 @@ function card(item, q) {
       <button class="btn" data-act="dl">⬇️ Download</button>
       <button class="btn" data-act="saar">📄 पूरी PDF हिंदी में</button>
       <button class="btn" data-act="paid-saar">🔒 सारांश · Paid</button>` : `<span class="meta">PDF uplabdh nahi</span>`}
+      ${item.archivePdf ? `<button class="btn" data-act="archive">⬇️ संग्रहित मूल PDF</button>` : ""}
       ${item.cnr ? `<button class="btn" data-act="official">✔️ Official check</button>` : ""}
       <button class="btn" data-act="save">${star}</button>
       <button class="btn" data-act="share">↗️</button>
@@ -198,6 +199,7 @@ $("#view").addEventListener("click", e => {
   const act = b.dataset.act;
   if (act === "open") N.openPdf(item.pdf);
   if (act === "dl") N.download(item.pdf, (item.fileName || item.title).slice(0, 80));
+  if (act === "archive" && item.archivePdf) N.download(item.archivePdf, (item.fileName || item.title).slice(0, 80));
   if (act === "official") {
     // Cross-check on the court's own site: CNR is copied, the official search page opens.
     const url = item.id.startsWith("sc:") ? "https://www.sci.gov.in/judgements-case-no/"
@@ -264,6 +266,7 @@ async function showJournal() {
     const c=court.value==="sc"?null:m.hc[+court.value], files=c?c.shards[+shard.value]?.files||[]:[m.sc.file];
     if(!files.length){status("इस न्यायालय का डेटा उपलब्ध नहीं।");return;}
     const matches=[], seen=new Set(), ok=q?matcher(q):()=>true;
+    const archivePromise=getJSON("journal_pdf_archive.json").catch(()=>null);
     let metadataRows=0, loaded=0;
     go.disabled=true;court.disabled=true;shard.disabled=true;root.innerHTML="";results=[];selected.clear();
     try {
@@ -285,8 +288,17 @@ async function showJournal() {
         if(c)delete cache[file];
       }
       if(!root.isConnected)return;
+      const archive=await archivePromise;
+      if(!root.isConnected)return;
+      for(const it of matches){
+        let source="";
+        try{source=new URL(it.pdf).href;}catch(_){}
+        const entry=archive?.entries?.[source];
+        if(entry && /^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/journal-pdfs-[0-9a-f]{2}\/[0-9a-f]{64}\.pdf$/.test(entry.url||""))it.archivePdf=entry.url;
+      }
       results=matches.sort((a,b)=>String(b.date).localeCompare(String(a.date)));shown=PAGE;
-      status(results.length.toLocaleString("en-IN")+" फैसले · "+metadataRows.toLocaleString("en-IN")+" रिकॉर्ड में स्रोत Citation उपलब्ध। "+(!metadataRows?"इस संग्रह में Citation डेटा नहीं है। ":"")+"पूर्ण Journal कवरेज नहीं; मूल निर्णय से पुष्टि करें।");
+
+      status(results.length.toLocaleString("en-IN")+" फैसले · "+metadataRows.toLocaleString("en-IN")+" रिकॉर्ड में स्रोत Citation उपलब्ध। "+matches.filter(it=>it.archivePdf).length+" संग्रहित PDF। "+(!metadataRows?"इस संग्रह में Citation डेटा नहीं है। ":"")+"पूर्ण Journal कवरेज नहीं; मूल निर्णय से पुष्टि करें।");
       render(q);
     }catch(_){if(root.isConnected)status("खोज पूरी नहीं हुई; इंटरनेट जाँचकर फिर खोजें।");}
     finally{if(root.isConnected){go.disabled=false;court.disabled=false;shard.disabled=false;}}
