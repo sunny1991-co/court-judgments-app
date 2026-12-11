@@ -119,7 +119,7 @@ def store(raw, directory, repo):
 def select_jobs(pending, entries, failures, now, checked=None):
     checked = checked or {}
     ready = [(u,x) for u,x in pending.items() if u not in entries and now-failures.get(u,0)>=86400
-             and (u in failures or now-checked.get(u,0)>=30*86400)]
+             and (u in failures or u not in checked or now-checked[u]>=30*86400)]
     # Recovered failures are the highest priority; ordinary checks rotate.
     retry = sorted((a for a in ready if a[0] in failures),key=lambda a:failures[a[0]])[:5]
     newest = sorted(ready,key=lambda a:(a[1]["date"],a[0]),reverse=True)
