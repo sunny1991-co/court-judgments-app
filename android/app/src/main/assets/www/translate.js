@@ -264,7 +264,7 @@ Tr.render = function () {
   <div id="tr-out"></div>
   <section class="panel" id="tr-document">
     <h2>PDF / फोटो का हिंदी अनुवाद</h2>
-    <p class="hint">English → हिंदी · पूरा पढ़ने योग्य पाठ, सारांश नहीं।</p>
+    <p class="hint">किसी भी स्रोत से अंग्रेजी PDF या फोटो चुनें — पूरा पढ़ने योग्य पाठ, सारांश नहीं।</p><div id="tr-remote" hidden><p id="tr-remote-name"></p><button type="button" class="btn wide" id="tr-remote-clear">दूसरी फाइल चुनें</button></div>
     <label for="tr-file">PDF या अंग्रेजी फोटो चुनें</label>
     <input id="tr-file" type="file" accept="application/pdf,image/*" class="search">
     <label><input id="tr-force-ocr" type="checkbox"> स्कैन / मिश्रित PDF के सभी पृष्ठ फोटो की तरह पढ़ें</label>
@@ -317,7 +317,10 @@ Tr.render = function () {
     const f = $("#tr-formal"); if (f) f.onclick = () => { $("#tr-res").value = Tr.formalEnglish(res()); toast("✨ औपचारिक अंग्रेज़ी नियम लगाए — जाँच लें"); };
   }
 
-  Tr.bindDocument($("#tr-document"));
+  const remote={url:sessionStorage.getItem("trPdfUrl")||"",title:sessionStorage.getItem("trPdfTitle")||"PDF",backup:sessionStorage.getItem("trPdfBackup")||""};
+  ["trPdfUrl","trPdfTitle","trPdfBackup"].forEach(k=>sessionStorage.removeItem(k));
+  Tr.bindDocument($("#tr-document"),remote);
+  if(remote.url)$("#tr-document").scrollIntoView({block:"start"});
 
   // Legal Dictionary: search both languages
   const dres = $("#tr-dres");
@@ -338,12 +341,17 @@ Tr.render = function () {
   });
 };
 // Local file translation; no uploads or external translation service.
-Tr.bindDocument = function(root) {
+Tr.bindDocument = function(root, remote={url:"",title:"PDF",backup:""}) {
   if (!root) return;
   const $ = s => root.querySelector(s);
   const input = $("#tr-file"), go = $("#tr-file-go"), stop = $("#tr-file-stop");
   const status = $("#tr-file-status"), out = $("#tr-file-out");
   let active = null;
+  const remoteBox=$("#tr-remote"),remoteName=$("#tr-remote-name"),remoteClear=$("#tr-remote-clear");
+  if(remote.url&&remoteBox){remoteBox.hidden=false;remoteName.textContent="चुनी गई PDF: "+remote.title;}
+  function clearRemote(){remote={url:"",title:"PDF",backup:""};if(remoteBox)remoteBox.hidden=true;}
+  if(remoteClear)remoteClear.onclick=()=>{clearRemote();input.click();};
+  input.addEventListener("change",()=>{if(input.files.length)clearRemote();});
   const MAX = 40 * 1024 * 1024;
   const say = s => { status.textContent = s; };
   const live = token => root.isConnected && active === token && !token.cancelled;
@@ -382,12 +390,28 @@ Tr.bindDocument = function(root) {
   }
   stop.onclick=()=>{if(active)active.cancelled=true;say("रोकने का अनुरोध — चालू पृष्ठ के बाद रुकेगा।");};
   go.onclick=async()=>{
-    const file=input.files[0]; if(!file){say("पहले PDF या फोटो चुनें।");return;}
+    let file=input.files[0]; const source=remote; if(!file&&!source.url){say("पहले PDF या फोटो चुनें।");return;}
     if(!window.Native || !Native.recognizeEnglish || !Tr.available()){say("PDF / फोटो अनुवाद नए Android ऐप में उपलब्ध होगा।");return;}
-    if(!file.size || file.size>MAX){say("खाली फाइल या 40 MB से बड़ी फाइल समर्थित नहीं है।");return;}
-    const token={cancelled:false};active=token;go.disabled=input.disabled=true;stop.hidden=false;out.innerHTML="";
+    if(file&&(!file.size || file.size>MAX)){say("खाली फाइल या 40 MB से बड़ी फाइल समर्थित नहीं है।");return;}
+    const token={cancelled:false};active=token;go.disabled=input.disabled=true;if(remoteClear)remoteClear.disabled=true;stop.hidden=false;out.innerHTML="";
     const force=$("#tr-force-ocr").checked;let doc=null,translated=[],sources=[],missing=[],warn=0;
     try {
+      if(!file){
+        say("मूल PDF डाउनलोड हो रही है…");
+        if(!Native.fetchTranslationPdf)throw Error("नया Android संस्करण चाहिए। मूल PDF डाउनलोड करके यहाँ चुनें।");
+        let loaded=null;
+        for(const url of [...new Set([source.url,source.backup].filter(Boolean))]){
+          ensure(token);
+          const r=await AI.ncall("fetchTranslationPdf",url);
+          ensure(token);
+          if(r&&!r.error&&r.b64){loaded=r.b64;break;}
+        }
+        if(!loaded)throw Error("स्रोत से PDF नहीं मिली। मूल PDF फोन पर डाउनलोड करके यहाँ चुनें। ऑनलाइन PDF की सीमा 20 MB है।");
+        const raw=atob(loaded);
+        if(!raw.length||raw.length>MAX)throw Error("PDF आकार समर्थित नहीं है");
+        const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+        file=new File([bytes],source.title+".pdf",{type:"application/pdf"});
+      }
       if(!(await Tr.ready())){say("पहली बार हिंदी मॉडल डाउनलोड हो रहा है…");await Tr.download();}
       ensure(token);
       const isPdf=file.type==="application/pdf" || /\.pdf$/i.test(file.name);
@@ -409,8 +433,8 @@ Tr.bindDocument = function(root) {
       const complete=!missing.length;
       showResult(translated.join("\n\n"),sources.join("\n\n"),complete,file.name);
       say(complete?"सभी "+total+" पृष्ठों का पाठ अनुवादित। "+(warn?warn+" वाक्यों के अंक या हिंदी जाँचें। ":"")+"OCR/कानूनी अर्थ मूल से मिलाएँ।":"अधूरा: पृष्ठ "+missing.join(", ")+" में पाठ नहीं मिला।");
-    }catch(e){if(root.isConnected&&active===token){if(translated.length)showResult(translated.join("\n\n"),sources.join("\n\n"),false,file.name);say("अधूरा: "+(e.message||e));}}
-    finally{if(doc)await doc.destroy().catch(()=>{});if(active===token){go.disabled=input.disabled=false;stop.hidden=true;active=null;}}
+    }catch(e){if(root.isConnected&&active===token){if(translated.length)showResult(translated.join("\n\n"),sources.join("\n\n"),false,file?.name||source.title);say("अधूरा: "+(e.message||e));}}
+    finally{if(doc)await doc.destroy().catch(()=>{});if(active===token){go.disabled=input.disabled=false;if(remoteClear)remoteClear.disabled=false;stop.hidden=true;active=null;}}
   };
 };
 if (typeof module !== "undefined") module.exports = Tr;
