@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import duckdb
+from source_inventory import live_inventory, groups as inventory_groups, changed_groups, fingerprint
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "out")
 SC = "s3://indian-supreme-court-judgments/metadata/parquet/*/*.parquet"
@@ -47,10 +48,13 @@ def write(name: str, cols: list, rows: list) -> int:
     return path.stat().st_size
 
 
-def sc() -> dict:
+def sc(files: list[str]) -> dict:
+    if not files:
+        raise ValueError("No SC parquet files")
+    file_list = "[" + ",".join("'" + x.replace("'", "''") + "'" for x in files) + "]"
     q = f"""SELECT title, petitioner, respondent, judge, citation, case_id, cnr, decision_date,
                    disposal_nature, description, path, year
-            FROM read_parquet('{SC}', hive_partitioning=true, union_by_name=true)"""
+            FROM read_parquet({file_list}, hive_partitioning=true, union_by_name=true)"""
     rows = []
     for t, pet, res, j, cit, cid, cnr, d, disp, desc, path, year in con.execute(q).fetchall():
         try:
@@ -117,35 +121,67 @@ def hc_court(code: str, files: list[str]) -> tuple[str, dict]:
     return name, groups
 
 
+def build_court(code, files):
+    name, groups = hc_court(code, files)
+    if BAD_FILES:
+        raise RuntimeError("Unreadable source files: " + "; ".join(BAD_FILES[:10]))
+    if not groups:
+        raise ValueError("Empty High Court: " + code)
+    # Remove only this court's previous intermediate shards when redoing it.
+    for old in OUT.glob(f"hc_{code}_*.json.gz"):
+        old.unlink()
+    shards = []
+    for label in sorted(groups, reverse=True):
+        rows = sorted(groups[label], key=lambda r: r[3], reverse=True)
+        names, size = [], 0
+        for k in range(0, len(rows), PART_ROWS):
+            fname = f"hc_{code}_{label}_{k // PART_ROWS + 1}.json.gz"
+            size += write(fname, ["title", "judge", "cnr", "date", "disposal", "desc", "bench", "file", "year", "citation"],
+                          rows[k:k + PART_ROWS])
+            names.append(fname)
+        shards.append({"label": label, "files": names, "count": len(rows), "bytes": size})
+    print("HC", code, name, sum(x["count"] for x in shards), flush=True)
+    return {"code": code, "name": name, "shards": shards}
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    manifest = {"updated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "source": "registry.opendata.aws: indian-supreme-court-judgments, indian-high-court-judgments (CC-BY-4.0)",
-                "sc": sc(), "hc": [], "citation_schema": 1}
-    print("SC", manifest["sc"], flush=True)
-    total = 0
-    for code, files in sorted(hc_files().items()):
-        name, groups = hc_court(code, files)
-        shards = []
-        for label in sorted(groups, reverse=True):
-            rows = sorted(groups[label], key=lambda r: r[3], reverse=True)
-            files, size = [], 0
-            for k in range(0, len(rows), PART_ROWS):
-                fname = f"hc_{code}_{label}_{k // PART_ROWS + 1}.json.gz"
-                size += write(fname, ["title", "judge", "cnr", "date", "disposal", "desc", "bench", "file", "year", "citation"],
-                              rows[k:k + PART_ROWS])
-                files.append(fname)
-            shards.append({"label": label, "files": files, "count": len(rows), "bytes": size})
-            total += len(rows)
-        del groups
-        manifest["hc"].append({"code": code, "name": name, "shards": shards})
-        print("HC", code, name, sum(x["count"] for x in shards), flush=True)
-    manifest["hc"].sort(key=lambda c: c["name"])
-    manifest["hc_count"] = total
+    snapshot = live_inventory()
+    expected = inventory_groups(snapshot)
+    if len(expected) < 26:
+        raise ValueError("Expected SC and at least 25 High Courts")
+    manifest = {"source": "registry.opendata.aws: indian-supreme-court-judgments, indian-high-court-judgments (CC-BY-4.0)",
+                "hc": [], "citation_schema": 1}
+    courts = {}
+    pending = set(expected)
+    for attempt in range(4):
+        print("Inventory pass", attempt + 1, "groups to build:", sorted(pending), flush=True)
+        for code in sorted(pending, key=lambda k: (k != "sc", k)):
+            entries = expected.get(code)
+            if not entries:
+                raise ValueError("Source group disappeared: " + code)
+            files = ["s3://" + row[0] + "/" + row[1] for row in entries]
+            if code == "sc":
+                manifest["sc"] = sc(files)
+                print("SC", manifest["sc"], flush=True)
+            else:
+                courts[code] = build_court(code, files)
+        latest = live_inventory()
+        pending = changed_groups(snapshot, latest)
+        if not pending:
+            break
+        print("Source changed; rebuilding only affected groups:", sorted(pending), flush=True)
+        snapshot, expected = latest, inventory_groups(latest)
+    else:
+        raise RuntimeError("Source kept changing; existing published release left intact")
+    manifest["hc"] = sorted(courts.values(), key=lambda c: c["name"])
+    manifest["hc_count"] = sum(x["count"] for c in courts.values() for x in c["shards"])
     manifest["skipped_damaged_files"] = BAD_FILES
+    manifest["updated_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    manifest["source_fingerprint"] = fingerprint(snapshot)
     (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     files = len(list(OUT.iterdir()))
-    print("FILES", files, "HC rows", total)
+    print("FILES", files, "HC rows", manifest["hc_count"], flush=True)
     if files > 990:
         raise SystemExit("too many release assets; raise DECADE_BEFORE")
     return 0
