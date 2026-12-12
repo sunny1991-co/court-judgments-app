@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/build_web.py', 'pipeline/build_seo.py', 'pipeline/site-verification/**', '.github/workflows/web-data.yml', 'android/app/src/main/assets/www/**']
+    paths: ['pipeline/build_web.py', 'pipeline/build_seo.py', 'pipeline/journal_coverage.cjs', 'pipeline/site-verification/**', '.github/workflows/web-data.yml', 'android/app/src/main/assets/www/**']
 permissions:
   contents: read
 concurrency:
