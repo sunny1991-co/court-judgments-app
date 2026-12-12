@@ -1,0 +1,54 @@
+{
+  "state": "up",
+  "sources": [
+    {
+      "id": "highcourt",
+      "title": "इलाहाबाद उच्च न्यायालय — फैसले",
+      "url": "https://www.allahabadhighcourt.in/",
+      "mode": "existing",
+      "state": "up"
+    },
+    {
+      "id": "rules",
+      "title": "इलाहाबाद उच्च न्यायालय के नियम",
+      "url": "https://www.allahabadhighcourt.in/publications.html",
+      "mode": "rules",
+      "state": "up"
+    },
+    {
+      "id": "consumer",
+      "title": "उपभोक्ता आयोग — उत्तर प्रदेश चयन करें",
+      "url": "https://e-jagriti.gov.in/",
+      "mode": "portal",
+      "state": "up"
+    },
+    {
+      "id": "rera",
+      "title": "UP RERA — आदेश",
+      "url": "https://up-rera.in/",
+      "mode": "portal",
+      "state": "up"
+    },
+    {
+      "id": "gazette",
+      "title": "उत्तर प्रदेश राजपत्र",
+      "url": "https://dpsup.up.gov.in/",
+      "mode": "portal",
+      "state": "up"
+    },
+    {
+      "id": "stamp",
+      "title": "उत्तर प्रदेश स्टाम्प और पंजीयन (IGRS)",
+      "url": "https://igrsup.gov.in/",
+      "mode": "portal",
+      "state": "up"
+    }
+  ],
+  "documents": [],
+  "pending": [
+    "उत्तर प्रदेश राज्य सूचना आयोग के सार्वजनिक आदेश — आधिकारिक डोमेन अपुष्ट (कई परस्पर-विरोधी स्रोत मिले, अभी नहीं जोड़ा)",
+    "उत्तर प्रदेश राज्य विधिक सेवा प्राधिकरण के सार्वजनिक आदेश",
+    "राजस्व न्यायालय के अंतिम आदेश — पोर्टल अपुष्ट"
+  ],
+  "note": "केवल सार्वजनिक उत्तर प्रदेश दस्तावेज; पोर्टल लिंक को डाउनलोड किया गया डेटा न मानें।"
+}
