@@ -5,15 +5,18 @@ Keep a version history, not a claim of a consolidated/current law.
 import hashlib
 import json
 import re
+import ssl
 import subprocess
 import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit, urljoin, urlunsplit
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import URLError
+from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler
 
 import fitz
 from pipeline import indiacode_catalogue as ic
+from pipeline.tls_repair import repaired_context
 from collector.indiacode import parse_browse, parse_act, collection_matches, year_of
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +91,28 @@ def source_variants(url):
            "legislative.gov.in":"www.legislative.gov.in","www.legislative.gov.in":"legislative.gov.in"}.get(u.hostname)
     return [url] + ([urlunsplit((u.scheme,alt,u.path,u.query,u.fragment))] if alt else [])
 
+# Hosts whose incomplete TLS chain was repaired this run (see tls_repair).
+_repaired = {}
+
+def _open(candidate):
+    """Open with full certificate verification; if the server omitted its
+    intermediate certificate, repair the chain once per host and retry."""
+    host = urlsplit(candidate).hostname
+    while True:
+        handlers = [SafeRedirect()]
+        if host in _repaired:
+            handlers.append(HTTPSHandler(context=_repaired[host]))
+        req = Request(candidate, headers={"User-Agent":"KaagazKit public legal reference archive/1.0"})
+        try:
+            return build_opener(*handlers).open(req, timeout=30)
+        except URLError as e:
+            if isinstance(e.reason, ssl.SSLCertVerificationError) and host not in _repaired:
+                fixed = repaired_context(host)
+                if fixed is not None:
+                    _repaired[host] = fixed
+                    continue
+            raise
+
 def fetch(url, cap=LIMIT):
     variants = source_variants(url)
     if not variants:
@@ -96,7 +121,7 @@ def fetch(url, cap=LIMIT):
     for candidate in variants:
         time.sleep(1)
         try:
-            with build_opener(SafeRedirect()).open(Request(candidate, headers={"User-Agent":"KaagazKit public legal reference archive/1.0"}), timeout=30) as r:
+            with _open(candidate) as r:
                 if not official(r.geturl()):
                     raise ValueError("unapproved final URL")
                 raw = r.read(cap + 1)
