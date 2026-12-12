@@ -46,5 +46,30 @@ for(const c of m.hc){
   inspect(c.code,c.shards.flatMap(s=>s.files));
   assert.equal(report.courts[c.code].rows,c.shards.reduce((n,s)=>n+s.count,0));
 }
+// Separate official links from the bulk index; no double-counting or PDF availability claim.
+const pilot={kind:"official_source_references",count:0,courts:{},pdf_bytes_verified:false};
+for(const c of m.hc){
+  const entries=new Map();
+  for(const shard of c.shards){
+    for(const [citation,title,date,pdf] of ctx.mpOfficialCitationRows(c,shard.label,"NEUTRAL",0,"")){
+      assert.match(pdf,/^https:\/\/mphc\.gov\.in\/upload\/[a-zA-Z0-9_\/.-]+\.pdf$/);
+      assert.equal(ctx.journalMatches(citation,"NEUTRAL",+date.slice(0,4),citation.split(":").pop()).length,1);
+      entries.set(citation,{citation,title,date,pdf});
+    }
+  }
+  if(entries.size){
+    pilot.courts[c.code]={count:entries.size,by_year:{},samples:[...entries.values()].slice(0,5)};
+    for(const entry of entries.values()){
+      const y=entry.date.slice(0,4), counts=pilot.courts[c.code].by_year;
+      counts[y]=(counts[y]||0)+1;
+    }
+    pilot.count+=entries.size;
+  }
+}
+// Partial or synthetic manifests may legitimately omit Madhya Pradesh.
+if(m.hc.some(c=>/madhya\s+pradesh/i.test(c.name||"") && c.shards.some(s=>["2024","2025"].includes(String(s.label))))) {
+  assert.ok(pilot.count>0,"No official MPHC reference reachable through manifest court/year selection");
+}
+report.official_mphc_references=pilot;
 console.log("Journal coverage (actual data rows, not unique judgments):",JSON.stringify(report));
 fs.writeFileSync(path.join(dir,"journal_coverage.json"),JSON.stringify(report));

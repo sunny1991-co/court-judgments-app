@@ -233,3 +233,30 @@ assert.equal(journalMatches('2025:MPHC-:123','NEUTRAL',2025,'123').length,0);
 assert.equal(journalMatches('IPC 420; CNR UPHC010012342024','',0,'').length,0);
 assert.equal(journalMatches('', 'AIR', 2024,'').length,0);
 """], check=True)
+
+
+def test_journal_coverage_separates_official_mp_references(tmp_path):
+    import gzip
+    import subprocess
+    import shutil
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("Node is required for journal coverage")
+    manifest = {"citation_schema": 1, "sc": {"file": "sc.json.gz", "count": 1},
+                "hc": [{"code": "mp", "name": "Madhya Pradesh High Court",
+                        "shards": [{"label": "2024", "files": ["mp24.json.gz"], "count": 1},
+                                   {"label": "2025", "files": ["mp25.json.gz"], "count": 1}]}]}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    for name, citation in [("sc.json.gz", "2024 SCR 1"), ("mp24.json.gz", ""), ("mp25.json.gz", "")]:
+        # The Supreme Court parser requires a volume number before SCR.
+        if name == "sc.json.gz":
+            citation = "[2024] 2 SCR 1"
+        (tmp_path / name).write_bytes(gzip.compress(json.dumps({"cols": ["citation"], "rows": [[citation]]}).encode()))
+    subprocess.run(["node", "pipeline/journal_coverage.cjs", str(tmp_path)], check=True)
+    report = json.loads((tmp_path / "journal_coverage.json").read_text())
+    assert report["courts"]["mp"]["matched"] == 0
+    assert report["courts"]["SC"]["matched"] == 1
+    pilot = report["official_mphc_references"]
+    assert pilot["count"] == 5
+    assert pilot["courts"]["mp"]["by_year"] == {"2024": 2, "2025": 3}
+    assert pilot["pdf_bytes_verified"] is False
