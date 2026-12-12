@@ -3,12 +3,16 @@ import hashlib
 import json
 import os
 import re
+import socket
+import ssl
+import subprocess
 import sys
 import time
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.error import URLError
 from urllib.parse import urljoin, urlsplit
-from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
+from urllib.request import Request, urlopen, HTTPRedirectHandler, HTTPSHandler, build_opener
 from urllib.robotparser import RobotFileParser
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +20,11 @@ SEED = ROOT / "android/app/src/main/assets/www/mp_legal_seed.json"
 HOSTS = {"www.mphc.gov.in", "mphc.gov.in", "portal.mphc.gov.in", "upload.indiacode.nic.in"}
 AGENT = "AdvocateLegalCatalogue/1.0"
 MAX = 15 * 1024 * 1024
+# Hosts a certificate's own Authority-Information-Access field is allowed to
+# name when we go fetch a missing intermediate (never a legal-document host).
+CA_FETCH_HOSTS = {"crt.sectigo.com", "crt.usertrust.com", "crt.comodoca.com",
+                  "cacerts.digicert.com", "secure.globalsign.com"}
+MAX_TRANSIENT_RETRIES = 2
 
 
 def allowed(url):
@@ -30,8 +39,79 @@ class Redirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-opener = build_opener(Redirect())
 robots = {}
+# Per-host repaired SSL contexts, filled in only after a real verification
+# failure on that exact host (see _repaired_context). Hosts never needing
+# repair keep using the plain default-verified connection.
+_repaired = {}
+
+
+def _ca_issuer_url(der_cert):
+    """Read the certificate's own (public) Authority Information Access
+    'CA Issuers' URL via the system openssl binary. Returns None rather than
+    raising for anything unexpected -- this is a best-effort lookup, never a
+    trust decision by itself."""
+    try:
+        pem = ssl.DER_cert_to_PEM_cert(der_cert)
+        out = subprocess.run(["openssl", "x509", "-text", "-noout"], input=pem.encode(),
+                              capture_output=True, timeout=10)
+        text = out.stdout.decode("ascii", "replace")
+        m = re.search(r"CA Issuers\s*-\s*URI:\s*(https?://\S+)", text)
+        return m.group(1) if m else None
+    except Exception:
+        return None
+
+
+def _repaired_context(host, timeout=20):
+    """Some official servers (observed: www.mphc.gov.in) do not send their
+    intermediate certificate during the handshake -- a server misconfiguration,
+    not an insecure site. This completes the chain the same way a browser's
+    automatic AIA fetch would: read the ONE missing certificate's location out
+    of the server's own leaf certificate, fetch that single public certificate
+    from the certificate authority's own infrastructure (never from the court
+    site, and only from a fixed allowlist of real CA hosts), and hand it to a
+    normal, fully-verifying SSLContext as a known intermediate.
+
+    This never lowers the bar for the real request: the final fetch still
+    verifies hostname and a full chain to a system-trusted root; it only
+    supplies the one certificate the server forgot to send. Any failure
+    anywhere in this repair returns None so the caller fails closed exactly
+    as before."""
+    try:
+        probe = ssl.create_default_context()
+        probe.check_hostname = False
+        probe.verify_mode = ssl.CERT_NONE
+        with socket.create_connection((host, 443), timeout=timeout) as sock:
+            with probe.wrap_socket(sock, server_hostname=host) as tls:
+                leaf_der = tls.getpeercert(binary_form=True)
+        issuer_url = _ca_issuer_url(leaf_der)
+        if not issuer_url or urlsplit(issuer_url).hostname not in CA_FETCH_HOSTS:
+            return None
+        with urlopen(Request(issuer_url, headers={"User-Agent": AGENT}), timeout=timeout) as res:
+            cert_bytes = res.read(1_000_000)
+        try:
+            pem = cert_bytes.decode("ascii")
+            if "BEGIN CERTIFICATE" not in pem:
+                raise ValueError("not PEM")
+        except (UnicodeDecodeError, ValueError):
+            pem = ssl.DER_cert_to_PEM_cert(cert_bytes)
+        fixed = ssl.create_default_context()
+        fixed.load_verify_locations(cadata=pem)
+        return fixed
+    except Exception:
+        return None
+
+
+def _fetch(url, limit):
+    host = urlsplit(url).hostname
+    handlers = [Redirect()]
+    if host in _repaired:
+        handlers.append(HTTPSHandler(context=_repaired[host]))
+    with build_opener(*handlers).open(Request(url, headers={"User-Agent": AGENT}), timeout=45) as res:
+        data = res.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("response exceeds size limit")
+    return data
 
 
 def read(url, limit=MAX, check=True):
@@ -54,11 +134,25 @@ def read(url, limit=MAX, check=True):
             robots[base] = rp
         if not robots[base].can_fetch(AGENT, url):
             raise ValueError("robots disallows access")
-    with opener.open(Request(url, headers={"User-Agent": AGENT}), timeout=45) as res:
-        data = res.read(limit + 1)
-    if len(data) > limit:
-        raise ValueError("response exceeds size limit")
-    return data
+    host = urlsplit(url).hostname
+    attempts = 0
+    while True:
+        try:
+            return _fetch(url, limit)
+        except URLError as e:
+            # urllib wraps both a bad chain and a slow/flaky government
+            # server as URLError; tell them apart by the wrapped reason.
+            if (isinstance(e.reason, ssl.SSLCertVerificationError)
+                    and host not in _repaired):
+                fixed = _repaired_context(host)
+                if fixed is not None:
+                    _repaired[host] = fixed
+                    continue  # retry now with the completed chain; doesn't spend the retry budget
+                raise
+            attempts += 1
+            if attempts > MAX_TRANSIENT_RETRIES:
+                raise
+            time.sleep(3 * attempts)
 
 
 class Links(HTMLParser):
