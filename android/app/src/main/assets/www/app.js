@@ -264,6 +264,45 @@ function officialParallel(row, data, parallel) {
     /^https:\/\/thc\.nic\.in\/library\/(?:AIR%20to%20SCR%20and%20other%20%28Link%20No\.2%20of%205%29|SCC%20to%20SCR%20and%20Other%20%28Link%20No\.3%20of5%29)\.pdf$/.test(x.source||"")&&
     journalMatches(x.citation,x.journal,0,"").length===1);
 }
+// Small independent pilot: citations transcribed from the official MPHC first-page headers.
+// Not joined to bulk records; only source links, not locally archived PDF bytes.
+function mpOfficialCitationRows(court, label, journal, year, page) {
+  if(!court || !/madhya\s+pradesh/i.test(court.name||"")) return [];
+  const rows=[
+  [
+    "2024:MPHC-IND:23551",
+    "WP 6068/2024",
+    "2024-08-16",
+    "https://mphc.gov.in/upload/indore/MPHCIND/2024/WP/6068/WP_6068_2024_FinalOrder_16-08-2024_digi.pdf"
+  ],
+  [
+    "2025:MPHC-IND:14895",
+    "WA 703/2024",
+    "2025-06-23",
+    "https://mphc.gov.in/upload/indore/MPHCIND/2024/WA/703/WA_703_2024_FinalOrder_23-06-2025_digi.pdf"
+  ],
+  [
+    "2024:MPHC-IND:31813",
+    "MCRC 39742/2023",
+    "2024-11-12",
+    "https://mphc.gov.in/upload/indore/MPHCIND/2023/MCRC/39742/MCRC_39742_2023_FinalOrder_12-11-2024.pdf"
+  ],
+  [
+    "2025:MPHC-IND:9783",
+    "WP 9022/2025",
+    "2025-04-09",
+    "https://mphc.gov.in/upload/indore/MPHCIND/2025/WP/9022/WP_9022_2025_FinalOrder_09-04-2025.pdf"
+  ],
+  [
+    "2025:MPHC-IND:11909",
+    "WP 14860/2025",
+    "2025-05-05",
+    "https://mphc.gov.in/upload/indore/MPHCIND/2025/WP/14860/WP_14860_2025_FinalOrder_05-05-2025_digi.pdf"
+  ]
+];
+  return rows.filter(([citation, title, date])=>String(label)===date.slice(0,4) &&
+    journalMatches(citation,journal,year,page).length===1);
+}
 async function showJournal() {
   $("#view").innerHTML=$("#tpl-journal").innerHTML;
   const root=$("#results"), court=$("#jcourt"), shard=$("#jshard"), go=$("#jgo");
@@ -310,6 +349,14 @@ async function showJournal() {
         if(c)delete cache[file];
       }
       if(!root.isConnected)return;
+      let officialCount=0;
+      for(const [citation,title,date,pdf] of mpOfficialCitationRows(c,c?.shards[+shard.value]?.label,j,y,p)){
+        const it={id:"mp-official:"+citation,court:c.name,title,date,disposal:"",judge:"",desc:"",
+          extra:"आधिकारिक MPHC PDF से Citation: "+citation+" · स्वतंत्र प्रारंभिक संग्रह",cnr:"",
+          pdf,fileName:citation.replace(/:/g,"_"),text:norm([title,citation].join(" "))};
+        if(!ok(it)||matches.some(x=>String(x.extra||"").includes(citation)))continue;
+        matches.push(it);officialCount++;
+      }
       const archive=await archivePromise;
       if(!root.isConnected)return;
       for(const it of matches){
@@ -320,7 +367,7 @@ async function showJournal() {
       }
       results=matches.sort((a,b)=>String(b.date).localeCompare(String(a.date)));shown=PAGE;
 
-      status(results.length.toLocaleString("en-IN")+" फैसले · "+metadataRows.toLocaleString("en-IN")+" रिकॉर्ड में स्रोत Citation उपलब्ध। "+matches.filter(it=>it.archivePdf).length+" संग्रहित PDF। "+(!metadataRows?"इस संग्रह में Citation डेटा नहीं है। ":"")+"पूर्ण Journal कवरेज नहीं; मूल निर्णय से पुष्टि करें।");
+      status(results.length.toLocaleString("en-IN")+" फैसले · "+metadataRows.toLocaleString("en-IN")+" मुख्य संग्रह रिकॉर्ड में स्रोत Citation उपलब्ध। "+officialCount+" अलग आधिकारिक MPHC संदर्भ। "+matches.filter(it=>it.archivePdf).length+" संग्रहित PDF। "+(!metadataRows?"मुख्य संग्रह में Citation metadata नहीं है। ":"")+"पूर्ण Journal कवरेज नहीं; मूल निर्णय से पुष्टि करें।");
       render(q);
     }catch(_){if(root.isConnected)status("खोज पूरी नहीं हुई; इंटरनेट जाँचकर फिर खोजें।");}
     finally{if(root.isConnected){go.disabled=false;court.disabled=false;shard.disabled=false;}}
