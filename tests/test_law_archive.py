@@ -80,3 +80,14 @@ def test_archive_order_skips_recent_checks_and_failures():
           "checked_old":{"attempted":"2026-11-10"}}
     order=archive_order(rows,"2026-12-10")
     assert order==["new","failed_old","checked_old"]
+
+def test_archive_order_skips_retired_delhi_queue():
+    from pipeline.law_archive import archive_order
+    rows={"dl_new":{"state":"dl","title":"Delhi Act 2026"},
+          "dl_failed":{"state":"dl","attempted":"2026-12-01","error":"x"},
+          "mp_new":{"state":"mp","title":"MP Act 2026"},
+          "rj_old":{"state":"rj","title":"RJ Act 1955"}}
+    order=archive_order(rows,"2026-12-10")
+    assert "dl_new" not in order and "dl_failed" not in order
+    assert set(order)=={"mp_new","rj_old"}
+    assert "dl_new" in rows  # queue row kept in the published index, not deleted

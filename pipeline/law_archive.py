@@ -189,8 +189,13 @@ def publish_asset(raw, item, url, directory):
     return {"sha256":digest,"source":url,"archived":TODAY,
             "url":f"https://github.com/{REPO}/releases/download/{tag}/{name}"}
 
+# Jurisdictions no longer covered. Their already archived PDF versions stay
+# published (never deleted), but their queue rows get no new download attempts.
+RETIRED_STATES = {"dl"}
+
 def archive_order(pending,today):
     """Prioritize new laws and rotate old backlog; bounded retries and refreshes."""
+    pending={u:x for u,x in pending.items() if x.get("state") not in RETIRED_STATES}
     now=datetime.fromisoformat(today).date()
     def age(x):
         try:
