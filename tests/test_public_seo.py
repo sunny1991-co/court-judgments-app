@@ -220,6 +220,10 @@ assert.equal(journalMatches('[2024] 2 S.C.R. 45','SCR',2024,'45').length,1);
 assert.equal(journalMatches('2025 Cri LJ 42','CRILJ',2025,'42').length,1);
 assert.equal(journalMatches('2025 INSC 101','NEUTRAL',2025,'101').length,1);
 assert.equal(journalMatches('2024:AHC:123','NEUTRAL',2024,'123').length,1);
+assert.equal(journalMatches('2025:MPHC-IND:11909','NEUTRAL',2025,'11909').length,1);
+assert.equal(journalMatches('2025:MPHC-GWL:6296','NEUTRAL',2025,'6296').length,1);
+assert.equal(journalMatches('2025:MPHC-IND:11909','NEUTRAL',2025,'1190').length,0);
+assert.equal(journalMatches('2025:MPHC-:123','NEUTRAL',2025,'123').length,0);
 assert.equal(journalMatches('IPC 420; CNR UPHC010012342024','',0,'').length,0);
 assert.equal(journalMatches('', 'AIR', 2024,'').length,0);
 """], check=True)
