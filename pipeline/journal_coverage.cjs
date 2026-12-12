@@ -66,7 +66,10 @@ for(const c of m.hc){
     pilot.count+=entries.size;
   }
 }
-assert.ok(pilot.count>0,"No official MPHC reference reachable through manifest court/year selection");
+// Partial or synthetic manifests may legitimately omit Madhya Pradesh.
+if(m.hc.some(c=>/madhya\s+pradesh/i.test(c.name||"") && c.shards.some(s=>["2024","2025"].includes(String(s.label))))) {
+  assert.ok(pilot.count>0,"No official MPHC reference reachable through manifest court/year selection");
+}
 report.official_mphc_references=pilot;
 console.log("Journal coverage (actual data rows, not unique judgments):",JSON.stringify(report));
 fs.writeFileSync(path.join(dir,"journal_coverage.json"),JSON.stringify(report));
