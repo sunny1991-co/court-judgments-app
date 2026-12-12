@@ -32,3 +32,10 @@ def test_verifies_pdf_and_preserves_previous(monkeypatch, tmp_path):
     assert data["state"] == "mp" and len(data["documents"]) >= 3
     assert all(d["status"] == "verified_pdf" and d["sha256"] for d in data["documents"])
     assert not list(tmp_path.glob("*.pdf"))
+
+
+def test_rule_table_generic_view_link():
+    parser = mp.Links("https://www.mphc.gov.in/rules")
+    parser.feed('<table><tr><td>MP Court Rules 2026</td><td><a href="/rules/new.pdf">View</a></td></tr><tr><td>Private case record</td><td><a href="/private.pdf">View</a></td></tr></table>')
+    assert len(parser.rows) == 1
+    assert "MP Court Rules 2026" in parser.rows[0]["title"]
