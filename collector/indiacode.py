@@ -15,13 +15,12 @@ HANDLE = re.compile(r"handle/123456789/(\d+)")
 DATE = re.compile(r"\b(\d{1,2}[-/ ](?:\d{1,2}|[A-Za-z]{3,9})[-/ ]\d{4}|\d{4}-\d{2}-\d{2})\b")
 STATES = {
     "central": ["Central Acts", "Central"],
-    "up": ["Uttar Pradesh"],
     "mp": ["Madhya Pradesh"],
     "rj": ["Rajasthan"],
-    "dl": ["Delhi", "National Capital Territory of Delhi"],
+    "up": ["Uttar Pradesh"],
 }
-STATE_NAME = {"central": "Kendra", "up": "Uttar Pradesh", "mp": "Madhya Pradesh", "rj": "Rajasthan", "dl": "Delhi"}
-KNOWN = {"central": ["1362"], "up": ["2510", "2511"], "mp": [], "rj": [], "dl": []}
+STATE_NAME = {"central": "Kendra", "mp": "Madhya Pradesh", "rj": "Rajasthan", "up": "Uttar Pradesh"}
+KNOWN = {"central": ["1362"], "mp": [], "rj": [], "up": ["2510", "2511"]}
 
 
 def text(s: str) -> str:

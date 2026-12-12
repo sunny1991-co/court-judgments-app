@@ -25,16 +25,14 @@ SOURCES = [
     ("indiacode_2510", "acts", "https://www.indiacode.nic.in/handle/123456789/2510/browse?type=shorttitle&rpp=100", "State acts collection 2510 (UP?)"),
     ("indiacode_2511", "acts", "https://www.indiacode.nic.in/handle/123456789/2511/browse?type=shorttitle&rpp=100", "State acts collection 2511"),
     ("indiacode_states", "acts", "https://www.indiacode.nic.in/state-acts-ordinances", "State acts list (guess)"),
-    ("egazette_central", "gazette", "https://egazette.gov.in/", "Central eGazette (also Delhi items)"),
-    ("gazette_up", "gazette", "https://dpsup.up.gov.in/", "UP Printing & Stationery (gazette, guess)"),
-    ("gazette_rj", "gazette", "https://egazette.rajasthan.gov.in/", "Rajasthan eGazette (guess)"),
+    ("egazette_central", "gazette", "https://egazette.gov.in/", "Central eGazette"),
     ("gazette_mp", "gazette", "https://govtpressmp.nic.in/", "MP Govt Press gazette (guess)"),
-    ("fir_up", "fir", "https://uppolice.gov.in/", "UP Police (Citizen Services → View FIR)"),
-    ("fir_up_cctns", "fir", "https://cctnsup.gov.in/cctnsfir/", "UP CCTNS FIR (third-party guide)"),
+    ("gazette_rj", "gazette", "https://egazette.rajasthan.gov.in/", "Rajasthan eGazette (guess)"),
+    ("gazette_up", "gazette", "https://dpsup.up.gov.in/", "UP Printing & Stationery (gazette, guess)"),
     ("fir_mp", "fir", "https://citizen.mppolice.gov.in/", "MP Police Citizen Portal"),
     ("fir_rj", "fir", "https://police.rajasthan.gov.in/", "Rajasthan Police (CCTNS Citizen → View FIR)"),
-    ("fir_dl", "fir", "https://delhipolice.gov.in/viewfir", "Delhi Police View FIR"),
-    ("fir_dl_cctns", "fir", "https://cctns.delhipolice.gov.in/citizen/firSearch.htm", "Delhi CCTNS FIR search"),
+    ("fir_up", "fir", "https://uppolice.gov.in/", "UP Police (Citizen Services → View FIR)"),
+    ("fir_up_cctns", "fir", "https://cctnsup.gov.in/cctnsfir/", "UP CCTNS FIR (third-party guide)"),
     ("fir_national", "fir", "https://digitalpolicecitizenservices.gov.in/", "National Digital Police portal"),
 ]
 
@@ -64,7 +62,7 @@ def main():
         captcha = bool(re.search(r"captcha", html, re.I))
         login = bool(re.search(r"type=[\"']password[\"']", html, re.I))
         handles = sorted(set(re.findall(r"handle/123456789/(\d+)", html)))
-        states = sorted(set(re.findall(r"(Uttar Pradesh|Madhya Pradesh|Rajasthan|Delhi)", html)))
+        states = sorted(set(re.findall(r"(Madhya Pradesh|Rajasthan|Uttar Pradesh)", html)))
         fir_links = sorted(set(m for m in re.findall(r"href=[\"']([^\"']+)[\"']", html, re.I) if re.search(r"fir", m, re.I)))[:15]
         items = re.search(r"Showing items \d+ to \d+ of (\d+)", html)
         found[sid] = dict(group=group, url=url, final=final, status=code, seconds=round(secs, 1), error=err, title=title,
