@@ -52,7 +52,7 @@
   <section class="panel"><h1>सेटिंग</h1>
     <label for="pref-theme">स्क्रीन की थीम</label><select id="pref-theme"><option value="dark">गहरी</option><option value="light">हल्की</option><option value="system">फोन के अनुसार</option></select>
     <label for="pref-size">अक्षरों का आकार</label><select id="pref-size"><option value="normal">सामान्य</option><option value="large">बड़े अक्षर</option></select>
-    <label for="pref-state">पसंदीदा FIR राज्य</label><select id="pref-state"><option value="">कोई नहीं</option><option value="dl">दिल्ली</option><option value="mp">मध्य प्रदेश</option><option value="up">उत्तर प्रदेश</option><option value="rj">राजस्थान</option></select>
+    <label for="pref-state">पसंदीदा FIR राज्य</label><select id="pref-state"><option value="">कोई नहीं</option><option value="mp">मध्य प्रदेश</option><option value="rj">राजस्थान</option><option value="up">उत्तर प्रदेश</option></select>
     
     <label class="pref-check"><input type="checkbox" id="pref-history"> हाल में देखी धाराएँ केवल इस फोन पर रखें</label>
     <button class="btn wide" id="clear-history">धारा खोज का इतिहास हटाएँ</button><p id="pref-status" role="status" class="hint"></p>
@@ -133,7 +133,7 @@
     <h1>📚 कानूनी किताबें</h1><p class="hint">कानून का नाम या अपनी जरूरत चुनें। उपलब्ध मूल PDF पढ़ें।</p>
     <label for="kq">कौन सा कानून चाहिए?</label><input id="kq" class="search" type="search" placeholder="जैसे BNS, जमीन, किराया, विवाह" autocomplete="off">
     <label for="kstate">केंद्र या राज्य</label><select id="kstate">
-      <option value="">सभी उपलब्ध कानून</option><option value="central">केंद्र सरकार</option><option value="up">उत्तर प्रदेश</option><option value="mp">मध्य प्रदेश</option><option value="rj">राजस्थान</option><option value="dl">दिल्ली</option>
+      <option value="">सभी उपलब्ध कानून</option><option value="central">केंद्र सरकार</option><option value="mp">मध्य प्रदेश</option><option value="rj">राजस्थान</option><option value="up">उत्तर प्रदेश</option>
     </select>
     <button id="kfind" class="btn primary wide">कानून खोजें</button><button id="kreset" class="btn wide">नई खोज</button>
     <p class="hint" id="kstatus" role="status"></p>
@@ -150,12 +150,11 @@
 <template id="tpl-fir">
   <section class="panel fir-intro"><h1>FIR डाउनलोड</h1><p>अपना राज्य चुनें।</p></section>
   <div class="tiles fir-quick" aria-label="राज्यवार FIR सेवा">
-    <a class="tile" data-state="up" href="https://play.google.com/store/apps/details?id=uttarpradesh.citizen.app"><span aria-hidden="true">📄</span><b>उत्तर प्रदेश</b><small>UPCOP ↗</small></a>
     <a class="tile" data-state="mp" href="https://citizen.mppolice.gov.in/FirView.aspx"><span aria-hidden="true">📄</span><b>मध्य प्रदेश</b><small>FIR पोर्टल ↗</small></a>
     <a class="tile" data-state="rj" href="https://play.google.com/store/apps/details?id=com.datainfosys.rajasthanpolice.publicapp"><span aria-hidden="true">📄</span><b>राजस्थान</b><small>RajCop ↗</small></a>
-    <a class="tile" data-state="dl" href="https://cctns.delhipolice.gov.in/citizen/firSearch.htm"><span aria-hidden="true">📄</span><b>दिल्ली</b><small>FIR पोर्टल ↗</small></a>
+    <a class="tile" data-state="up" href="https://play.google.com/store/apps/details?id=uttarpradesh.citizen.app"><span aria-hidden="true">📄</span><b>उत्तर प्रदेश</b><small>UPCOP ↗</small></a>
   </div>
-  <details class="panel fir-help compact-detail"><summary>कैसे डाउनलोड करें? / वैकल्पिक लिंक</summary><p class="hint">जिला, थाना, वर्ष और FIR नंबर तैयार रखें। UP और राजस्थान में ऐप खोलना या इंस्टॉल करना पड़ सकता है।</p><details><summary>उत्तर प्रदेश</summary><p>Play Store पर Open या Install दबाएँ। UPCOP में लॉगिन करें, View FIR चुनें, विवरण भरें और उपलब्ध कॉपी सेव करें। वेब लिंक न खुले तो UPCOP इस्तेमाल करें।</p><a href="https://www.uppolice.gov.in/article/en/cctns">वैकल्पिक UP Police CCTNS ↗</a><a class="btn wide fir-action" href="https://cctnsup.gov.in/citizenportal/login.aspx?cd=MQA3ADEA">FIR वेब पोर्टल ↗</a></details><details><summary>मध्य प्रदेश</summary><p>मोबाइल नंबर या लॉगिन ID से सरकारी सत्यापन पूरा करें। FIR विवरण भरें और उपलब्ध कॉपी सेव करें।</p><a href="https://citizen.mppolice.gov.in/">वैकल्पिक नागरिक पोर्टल ↗</a></details><details><summary>राजस्थान</summary><p>Play Store पर Open या Install दबाएँ। RajCop Citizen में आवश्यक लॉगिन/सत्यापन करें और Download FIR / View FIR सेवा चुनें। वेबसाइट पर सीधा FIR फॉर्म सत्यापित नहीं है।</p><a class="btn wide fir-action" href="https://police.rajasthan.gov.in/portal/CitizenServices">नागरिक सेवा वेबसाइट ↗</a></details><details><summary>दिल्ली</summary><p>जिला, थाना, वर्ष और FIR नंबर भरें। नंबर न हो तो तारीख की सीमा व संबंधित व्यक्ति का नाम भरें। Search → View FIR → उपलब्ध PDF सेव करें।</p></details></details>
+  <details class="panel fir-help compact-detail"><summary>कैसे डाउनलोड करें? / वैकल्पिक लिंक</summary><p class="hint">जिला, थाना, वर्ष और FIR नंबर तैयार रखें। UP और राजस्थान में ऐप खोलना या इंस्टॉल करना पड़ सकता है।</p><details><summary>मध्य प्रदेश</summary><p>मोबाइल नंबर या लॉगिन ID से सरकारी सत्यापन पूरा करें। FIR विवरण भरें और उपलब्ध कॉपी सेव करें।</p><a href="https://citizen.mppolice.gov.in/">वैकल्पिक नागरिक पोर्टल ↗</a></details><details><summary>राजस्थान</summary><p>Play Store पर Open या Install दबाएँ। RajCop Citizen में आवश्यक लॉगिन/सत्यापन करें और Download FIR / View FIR सेवा चुनें। वेबसाइट पर सीधा FIR फॉर्म सत्यापित नहीं है।</p><a class="btn wide fir-action" href="https://police.rajasthan.gov.in/portal/CitizenServices">नागरिक सेवा वेबसाइट ↗</a></details><details><summary>उत्तर प्रदेश</summary><p>Play Store पर Open या Install दबाएँ। UPCOP में लॉगिन करें, View FIR चुनें, विवरण भरें और उपलब्ध कॉपी सेव करें। वेब लिंक न खुले तो UPCOP इस्तेमाल करें।</p><a href="https://www.uppolice.gov.in/article/en/cctns">वैकल्पिक UP Police CCTNS ↗</a><a class="btn wide fir-action" href="https://cctnsup.gov.in/citizenportal/login.aspx?cd=MQA3ADEA">FIR वेब पोर्टल ↗</a></details></details>
   <details class="panel fir-help compact-detail"><summary>FIR नहीं मिल रही? सहायता</summary>
     <details><summary>PDF कहाँ मिलेगी?</summary><p>सरकारी पोर्टल या ऐप में View / Download दबाएँ। ब्राउज़र से डाउनलोड की गई फाइल सामान्यतः फोन की Downloads में मिलेगी। PDF उपलब्ध हो तो वहीं से शेयर करें।</p></details>
     <details><summary>लिंक, OTP या CAPTCHA की समस्या</summary><p>वैकल्पिक सरकारी विकल्प इस्तेमाल करें। OTP, पासवर्ड व CAPTCHA केवल आधिकारिक सेवा में भरें। यह ऐप FIR या लॉगिन की जानकारी न मांगता है, न सेव करता है।</p></details>
