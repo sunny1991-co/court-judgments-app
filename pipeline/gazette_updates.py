@@ -4,15 +4,20 @@ Keep the previous feed if fetching or parsing fails.
 """
 import json
 import re
+import ssl
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.error import URLError
 from urllib.parse import urljoin, urlsplit
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler
 from html.parser import HTMLParser
+
+from pipeline.tls_repair import repaired_context
 
 HOME = "https://egazette.gov.in/"
 HOMES = (HOME, "https://www.egazette.gov.in/")
+_repaired = {}
 
 def official(url):
     try:
@@ -83,15 +88,30 @@ def main(out, previous=None):
     entries = []
     errors = []
     for home in HOMES:
+        host = urlsplit(home).hostname
         try:
-            req = Request(home, headers={"User-Agent": "KaagazKit public Gazette index/1.0"})
-            with build_opener(SafeRedirect()).open(req, timeout=40) as r:
-                if not official(r.geturl()):
-                    raise ValueError("unexpected redirect")
-                raw = r.read(4_000_001)
-                if len(raw) > 4_000_000:
-                    raise ValueError("listing exceeds size limit")
-                entries = parse(raw.decode("utf-8", "replace"), r.geturl())
+            while True:
+                handlers = [SafeRedirect()]
+                if host in _repaired:
+                    handlers.append(HTTPSHandler(context=_repaired[host]))
+                req = Request(home, headers={"User-Agent": "KaagazKit public Gazette index/1.0"})
+                try:
+                    with build_opener(*handlers).open(req, timeout=40) as r:
+                        if not official(r.geturl()):
+                            raise ValueError("unexpected redirect")
+                        raw = r.read(4_000_001)
+                        if len(raw) > 4_000_000:
+                            raise ValueError("listing exceeds size limit")
+                        entries = parse(raw.decode("utf-8", "replace"), r.geturl())
+                    break
+                except URLError as e:
+                    if isinstance(e.reason, ssl.SSLCertVerificationError) and host not in _repaired:
+                        fixed = repaired_context(host)
+                        if fixed is None:
+                            raise
+                        _repaired[host] = fixed
+                        continue
+                    raise
             if entries:
                 break
             raise ValueError("No Gazette rows")
