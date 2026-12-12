@@ -237,7 +237,7 @@ function journalCitations(raw) {
     ["SCR",/\b((?:19|20)\d{2})[\s)\]]+(\d+)\s+SCR\s+(\d+)\b/g],
     ["CRILJ",/\b((?:19|20)\d{2})[\s)\]]+CRI(?:MINAL)?\s*L(?:AW)?\s*J(?:OURNAL)?\s+(\d+)\b/g],
     ["NEUTRAL",/\b((?:19|20)\d{2})\s+(INSC|IN[A-Z]{2,10})\s+(\d+)\b/g],
-    ["NEUTRAL",/\b((?:19|20)\d{2}):([A-Z]{2,12}):(\d+)\b/g],
+    ["NEUTRAL",/\b((?:19|20)\d{2}):([A-Z]{2,12}(?:-[A-Z]{2,12})?):(\d+)\b/g],
   ];
   const out=[];
   for(const [journal,re] of patterns) for(const m of s.matchAll(re)) {
