@@ -104,3 +104,35 @@ def test_official_mphc_cross_year_copy_counted_once(tmp_path):
     shard("mphc_cit_2026.json.gz",cols,[early])
     failed=subprocess.run(["node","pipeline/journal_coverage.cjs",str(tmp_path)],cwd=root,capture_output=True)
     assert failed.returncode!=0
+
+def test_official_mphc_citation_year_may_differ_from_order_year(tmp_path):
+    def shard(name, cols, rows):
+        (tmp_path/name).write_bytes(gzip.compress(json.dumps({"cols":cols,"rows":rows}).encode()))
+
+    shard("sc.json.gz", ["citation"], [["AIR 1962 SC 123"]])
+    cols=["citation","case","date","pet","res","pet_adv","res_adv","pdf","hi_pdf","afr","judge"]
+    rows=[
+        ["2026:MPHC-JBP:98069","WP 3891/2011","2025-12-10","A","B","","",
+         "https://mphc.gov.in/storage/upload/jabalpur/MPHCJB/2025/WP/3891/a.pdf","",0,""],
+        ["2024:MPHC-IND:123","WP 40230/2025","2025-12-11","C","D","","",
+         "https://mphc.gov.in/storage/upload/indore/MPHCIND/2025/WP/40230/b.pdf","",0,""],
+    ]
+    shard("mphc_cit_2025.json.gz",cols,rows)
+    manifest={
+        "citation_schema":1,
+        "sc":{"file":"sc.json.gz","count":1},
+        "hc":[{"code":"23_23","name":"High Court of Madhya Pradesh",
+               "shards":[{"label":"2025","files":["hc_23_23_2025_1.json.gz"],"count":1}]}],
+    }
+    shard("hc_23_23_2025_1.json.gz",["citation"],[[""]])
+    (tmp_path/"manifest.json").write_text(json.dumps(manifest))
+    (tmp_path/"mphc_cit_index.json").write_text(json.dumps({
+        "years":{"2025":{"file":"mphc_cit_2025.json.gz","rows":2,"citations":2,"afr":0,"hindi":0}},
+        "citation_days_read":1,"oldest_day_read":"2025-01-01",
+    }))
+    root=Path(__file__).resolve().parents[1]
+    subprocess.run(["node","pipeline/journal_coverage.cjs",str(tmp_path)],cwd=root,check=True)
+    report=json.loads((tmp_path/"journal_coverage.json").read_text())
+    assert report["official_mphc_database"]["rows"]==2
+    assert report["official_mphc_database"]["neutral_citation_rows"]==2
+    assert report["official_mphc_database"]["years"]["2025"]["citations"]==2

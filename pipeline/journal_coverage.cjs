@@ -111,9 +111,12 @@ if(fs.existsSync(mphcIndexFile)){
       const listed=String(r[at.date]||"").slice(0,4),copy=listed!==year;
       if(copy){assert.ok(citation&&citation.slice(0,4)===year,"MPHC row in wrong year file "+year);all.copies++;}
       if(citation){
-        const cy=citation.slice(0,4),page=citation.split(":").pop();
-        assert.ok(Math.abs(+cy - +listed)<=1,"MPHC citation year far from listing year "+citation);
-        assert.equal(ctx.journalMatches(citation,"NEUTRAL",+cy,page).length,1,"invalid official MPHC neutral citation");
+        // Rows are stored by listing date; the official citation year may be one year earlier or later.
+        const match=citation.match(/^((?:19|20)\d{2}):MPHC-(JBP|IND|GWL):(\d{1,7})$/);
+        assert.ok(match,"invalid official MPHC neutral citation");
+        const cy=match[1];
+        assert.ok(Math.abs(+cy - +listed)<=1,"MPHC citation year differs from judgment year by more than one");
+        assert.equal(ctx.journalMatches(citation,"NEUTRAL",+cy,match[3]).length,1,"invalid official MPHC neutral citation");
         all.citations++;
       }
       if(Number(r[at.afr]))all.afr++;
