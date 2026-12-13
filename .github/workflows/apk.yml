@@ -57,6 +57,10 @@ jobs:
       - name: Keep the APK as a test file (pull requests)
         if: github.event_name == 'pull_request'
         run: cp android/app/build/outputs/apk/release/app-release.apk CourtJudgments.apk
+      - name: APK size and native libraries
+        run: |
+          ls -l CourtJudgments.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          unzip -l CourtJudgments.apk | awk '$4 ~ /^lib\// {split($4,a,"/"); s[a[2]]+=$1} END {for (k in s) printf "%s %.1f MB\n", k, s[k]/1048576}' | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: CourtJudgments-apk

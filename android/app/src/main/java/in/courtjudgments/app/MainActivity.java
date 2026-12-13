@@ -60,6 +60,17 @@ public class MainActivity extends Activity {
 
     static boolean allowed(String url) {
         if (url == null) return false;
+        // A prefix match alone would let "releases/download/../../../other/repo/..." or an encoded
+        // "%2e%2e" reach a different path once the server normalises it. Reject dot segments,
+        // backslashes, credentials, explicit ports and fragments before comparing prefixes.
+        try {
+            java.net.URI u = new java.net.URI(url);
+            if (!"https".equals(u.getScheme()) || u.getRawUserInfo() != null || u.getPort() != -1 || u.getRawFragment() != null) return false;
+            String path = u.getPath();
+            if (path == null || path.contains("\\") || ("/" + path + "/").contains("/../") || ("/" + path + "/").contains("/./")) return false;
+        } catch (Exception e) {
+            return false;
+        }
         for (String p : ALLOWED) if (url.startsWith(p)) return true;
         return false;
     }
