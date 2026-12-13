@@ -118,3 +118,12 @@ def test_repairs_two_missing_levels_with_p7c_cross_sign(tmp_path, monkeypatch):
         assert tr.repaired_context("localhost", timeout=5, port=port) is None
     finally:
         lsock.close(); http_srv.shutdown()
+
+
+def test_approved_ca_hosts():
+    assert tr._approved("http://yr1.i.lencr.org/")
+    assert tr._approved("http://r10.i.lencr.org/")
+    assert tr._approved("http://crt.sectigo.com/X.crt")
+    assert not tr._approved("http://i.lencr.org.attacker.example/")
+    assert not tr._approved("http://evil-i.lencr.org/")
+    assert not tr._approved(None)

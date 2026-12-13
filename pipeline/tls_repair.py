@@ -18,6 +18,14 @@ from urllib.request import urlopen
 
 CA_FETCH_HOSTS = {"crt.sectigo.com", "crt.usertrust.com", "crt.comodoca.com",
                    "cacerts.digicert.com", "secure.globalsign.com"}
+# Let's Encrypt serves each intermediate's issuer at <name>.i.lencr.org
+# (r10, e5, yr1, ...), so it is allowed by suffix.
+CA_FETCH_SUFFIXES = (".i.lencr.org",)
+
+
+def _approved(url):
+    host = (urlsplit(url).hostname or "") if url else ""
+    return host in CA_FETCH_HOSTS or host.endswith(CA_FETCH_SUFFIXES)
 
 
 def _ca_issuer_url(der_cert):
@@ -87,7 +95,7 @@ def repaired_context(host, timeout=20, depth=4, port=443):
         chain = []
         for _ in range(depth):
             issuer_url = _ca_issuer_url(cert)
-            if not issuer_url or urlsplit(issuer_url).hostname not in CA_FETCH_HOSTS:
+            if not _approved(issuer_url):
                 print(f"tls_repair {host}: no approved CA Issuers URL ({issuer_url})", file=sys.stderr)
                 return None
             with urlopen(issuer_url, timeout=timeout) as r:
