@@ -8,13 +8,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - run: |
-          for u in https://mphc.gov.in/ https://www.mphc.gov.in/ilr/index.html https://portal.mphc.gov.in/ http://mphc.gov.in/ \
-                   https://govtpressmp.nic.in/ https://www.govtpress.mp.gov.in/ https://govtpress.mp.gov.in/ \
-                   https://rcms.mp.gov.in/ https://sic.mp.gov.in/ https://www.rera.mp.gov.in/ https://rera.mp.gov.in/ \
-                   https://e-jagriti.gov.in/ https://confonet.nic.in/ https://services.mp.gov.in/ https://www.mpigr.gov.in/ https://igrs.mp.gov.in/ \
-                   https://sampada.mpigr.gov.in/ https://mpvidhansabha.nic.in/ https://law.mp.gov.in/ https://www.mp.gov.in/ \
-                   https://hcservices.ecourts.gov.in/ https://judgments.ecourts.gov.in/ https://services.ecourts.gov.in/ \
-                   https://mpscdrc.mp.gov.in/ https://www.mpscdrc.mp.gov.in/ https://ncdrc.nic.in/ https://egazette.mp.gov.in/; do
-            curl -s -o /tmp/b -L --max-time 25 -A "Mozilla/5.0" -w "%{http_code} %{time_total}s %{size_download}B $u -> %{url_effective}\n" "$u" || echo "FAIL($?) $u"
-          done
+          python - <<'PY'
+          import re, ssl, urllib.request
+          from pipeline.tls_repair import repaired_context
+          for host in ["mphc.gov.in", "www.mphc.gov.in"]:
+              ctx = repaired_context(host)
+              print("CTX", host, bool(ctx))
+              if not ctx: continue
+              op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx))
+              for path in ["/", "/ilr/index.html", "/index.php/judgements", "/judgement", "/rules", "/ilr/", "/index.php/ilr"]:
+                  try:
+                      r = op.open(urllib.request.Request(f"https://{host}{path}", headers={"User-Agent": "Mozilla/5.0"}), timeout=25)
+                      b = r.read(400000).decode("utf-8", "ignore")
+                      links = sorted(set(re.findall(r'href="([^"#]+)"', b)))
+                      print("OK", r.status, host+path, "->", r.geturl(), len(b), "title:", (re.search(r"<title>(.*?)</title>", b, re.S|re.I) or [None, ""])[1].strip()[:80])
+                      print("   links:", [l for l in links if re.search(r"ilr|judg|pdf|rule|citation|order", l, re.I)][:40])
+                  except Exception as e:
+                      print("ERR", host+path, type(e).__name__, str(e)[:150])
+          PY
