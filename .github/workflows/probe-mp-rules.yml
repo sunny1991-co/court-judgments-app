@@ -6,18 +6,27 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
       - run: |
-          MP_LEGAL_VERIFY=40 python pipeline/mp_legal_catalogue.py out
-          python - <<'PY'
-          import json, collections
-          d = json.load(open("out/mp_legal.json")); docs = d["documents"]
-          print("TOTAL", len(docs), dict(collections.Counter((x["source"], x["status"]) for x in docs)))
-          print("FAILURES", d["failures"])
-          for x in docs:
-              if x["status"] != "source_link": print("DOC", x["status"], x.get("bytes"), x.get("error", "")[:60], "|", x["title"][:100])
+          python3 - <<'PY'
+          import re, urllib.request
+          def get(u, n=3_000_000):
+              r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30)
+              return r.read(n).decode("utf-8", "ignore")
+          home = get("https://e-jagriti.gov.in/")
+          print("HOME", re.sub(r"\s+", " ", home)[:600])
+          js = re.findall(r'src="([^"]+\.js)"', home)
+          print("JS", js)
+          for s in js:
+              u = s if s.startswith("http") else "https://e-jagriti.gov.in/" + s.lstrip("/")
+              try:
+                  b = get(u, 15_000_000)
+              except Exception as e:
+                  print("ERRJS", u, e); continue
+              apis = sorted(set(re.findall(r'["\'`](https?://[a-z0-9.-]+(?:/[A-Za-z0-9_./-]*)?)["\'`]', b)))
+              paths = sorted(set(re.findall(r'["\'`](/?(?:api|services|v1|v2)/[A-Za-z0-9_./-]+)["\'`]', b)))
+              print("FILE", u[-60:], len(b))
+              print("  HOSTS", [a for a in apis if "e-jagriti" in a or "gov.in" in a or "nic.in" in a][:40])
+              print("  PATHS", [p for p in paths if re.search(r"judg|order|case|search|report|daily|state|commission", p, re.I)][:80])
           PY
