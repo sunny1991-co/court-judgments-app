@@ -6,49 +6,23 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
+          MPHC_SECONDS=360 python -m pipeline.mphc_citations out
+          ls -l out
+          cat out/mphc_cit_index.json
           python - <<'PY'
-          import re, json, urllib.request, http.cookiejar
-          from pipeline.tls_repair import repaired_context
-          cj = http.cookiejar.CookieJar()
-          op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=repaired_context("mphc.gov.in")), urllib.request.HTTPCookieProcessor(cj))
-          H = {"User-Agent": "Mozilla/5.0", "X-Requested-With": "XMLHttpRequest", "Accept": "application/json"}
-          def get(u, h=H):
-              r = op.open(urllib.request.Request(u, headers=h), timeout=40)
-              return r.status, r.headers.get("content-type"), r.read(3_000_000).decode("utf-8", "ignore")
-          def j(u):
-              s, ct, b = get(u); return json.loads(b)
-          d = j("https://mphc.gov.in/search-citation-datewise?citation_date=2026-12-10")
-          for r in d["result"][:2]: print("SAMPLE", json.dumps(r, ensure_ascii=False))
-          d2 = j("https://mphc.gov.in/search-citation-datewise?citation_date=2026-12-10&page=2")
-          print("PAGE2", d2["meta"], d2["result"][0]["citation_no"], "first page1:", d["result"][0]["citation_no"])
-          print("BENCHES", sorted(set(r["citation_no"].split(":")[1] for r in d["result"])))
-          a = j("https://mphc.gov.in/judgements-afr-between-dates?branch=1&from_date=2026-12-01&to_date=2026-12-12")
-          print("AFR", json.dumps(a["data"][0], ensure_ascii=False))
-          for b in (2, 3):
-              print("AFR branch", b, len(j(f"https://mphc.gov.in/judgements-afr-between-dates?branch={b}&from_date=2026-12-01&to_date=2026-12-12")["data"]))
-          dw = j("https://mphc.gov.in/datewise-judgement-search?from_date=2026-05-04&to_date=2026-05-04")
-          print("DATEWISE", json.dumps(dw["data"][0], ensure_ascii=False))
-          for day in ["2026-03-16", "2025-06-16", "2024-06-17", "2023-06-16", "2022-06-16", "2021-06-16", "2020-06-16", "2018-06-15"]:
-              try:
-                  m = j(f"https://mphc.gov.in/search-citation-datewise?citation_date={day}")["meta"]
-                  print("CITDAY", day, m.get("total"))
-              except Exception as e: print("CITDAY", day, "ERR", e)
-          for y in [2026, 2020, 2015, 2010, 2000]:
-              try:
-                  print("AFRYEAR", y, len(j(f"https://mphc.gov.in/judgements-afr-between-dates?branch=1&from_date={y}-01-01&to_date={y}-12-31")["data"]))
-              except Exception as e: print("AFRYEAR", y, "ERR", e)
-          import hashlib
-          for u in [d["result"][0]["pdf_url"], a["data"][0]["url"]]:
-              try:
-                  r = op.open(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=60)
-                  b = r.read(5_000_000)
-                  print("PDF", r.status, r.headers.get("content-type"), len(b), b[:5], r.geturl()[:200])
-              except Exception as e:
-                  print("PDF ERR", u[:200], e)
+          import gzip, json, random, collections
+          d = json.load(gzip.open("out/mphc_cit_2026.json.gz")); rows = d["rows"]; c = d["cols"]
+          print("ROWS2026", len(rows))
+          for r in random.Random(3).sample(rows, 3): print("ROW", json.dumps(dict(zip(c, r)), ensure_ascii=False))
+          print("BYDAY", collections.Counter(r[2] for r in rows).most_common(25))
+          s = json.load(open("out/mphc_cit_state.json"))
+          bad = {k: v for k, v in s["days"].items() if not v["complete"]}
+          print("INCOMPLETE", bad)
+          print("AFR", s["afr_years"]); print("HINDI", s.get("hindi_months"))
           PY
