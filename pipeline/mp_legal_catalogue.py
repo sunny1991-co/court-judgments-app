@@ -10,7 +10,7 @@ import sys
 import time
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit, quote, unquote
 from urllib.request import Request, urlopen, HTTPRedirectHandler, HTTPSHandler, build_opener
 from urllib.robotparser import RobotFileParser
@@ -326,9 +326,14 @@ def main(out, previous=None):
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     candidates = sorted(docs.values(), key=lambda d: (d.get("checked_at", ""), d["url"]))
+    down = 0  # consecutive network failures: mphc.gov.in may be unreachable for hours
     for d in candidates[:int(os.environ.get("MP_LEGAL_VERIFY", "40"))]:
+        if down >= 3:
+            print("Source not responding; leaving the remaining PDFs for the next run", flush=True)
+            break
         try:
             size, digest = check_pdf(d["url"])
+            down = 0
             d.update(status="verified_pdf", bytes=size, checked_at=now)
             if digest:
                 d["sha256"] = digest
@@ -337,6 +342,8 @@ def main(out, previous=None):
             d.pop("error", None)
         except Exception as e:
             gone = getattr(e, "code", None) in (404, 410)
+            network = isinstance(e, (URLError, OSError)) and not isinstance(e, HTTPError)
+            down = down + 1 if network else 0
             if not gone and d.get("status") == "verified_pdf":
                 # A timeout or DNS hiccup does not undo an earlier verification; the
                 # next run checks it again. Only 404/410 marks a verified PDF broken.

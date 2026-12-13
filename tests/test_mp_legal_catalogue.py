@@ -291,3 +291,41 @@ def test_timeout_keeps_earlier_verification(monkeypatch, tmp_path):
     docs = {d["url"]: d for d in json.loads((tmp_path / "b" / "mp_legal.json").read_text())["documents"]}
     one = docs["https://mphc.gov.in/docs/one.pdf"]
     assert one["status"] == "verified_pdf" and one["bytes"] == 10 and "timed out" in one["error"]
+
+
+def test_stops_checking_when_source_is_down(monkeypatch, tmp_path):
+    from urllib.error import URLError
+    def read(url, *args):
+        if url.endswith("/rules"):
+            return b"".join(b'<a href="/docs/r%d.pdf">MP Court Rules %d</a>' % (i, i) for i in range(10))
+        if url.endswith("index.html"):
+            return INDEX.encode()
+        return b"%PDF-1.7 ok"
+    calls = []
+    def check(url):
+        calls.append(url)
+        raise URLError("timed out")
+    monkeypatch.setattr(mp, "read", read)
+    monkeypatch.setattr(mp, "check_pdf", check)
+    monkeypatch.setattr(mp.time, "sleep", lambda n: None)
+    mp.main(tmp_path)
+    assert len(calls) == 3                                     # gave up after 3 network failures
+    assert (tmp_path / "mp_legal.json").exists()               # and still published the catalogue
+
+
+def test_non_network_errors_do_not_stop_checking(monkeypatch, tmp_path):
+    def read(url, *args):
+        if url.endswith("/rules"):
+            return b"".join(b'<a href="/docs/r%d.pdf">MP Court Rules %d</a>' % (i, i) for i in range(10))
+        if url.endswith("index.html"):
+            return INDEX.encode()
+        return b"%PDF-1.7 ok"
+    calls = []
+    def check(url):
+        calls.append(url)
+        raise ValueError("not a PDF")
+    monkeypatch.setattr(mp, "read", read)
+    monkeypatch.setattr(mp, "check_pdf", check)
+    monkeypatch.setattr(mp.time, "sleep", lambda n: None)
+    mp.main(tmp_path)
+    assert len(calls) > 3
