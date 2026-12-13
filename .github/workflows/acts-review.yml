@@ -1,5 +1,5 @@
 name: Kanoon acts review
-# Phone collector pushed new act lists (branch collector-data) → check them, compare with what the app
+# Act lists on branch collector-data (India Code API workflow, or the phone collector) → check them, compare with what the app
 # has, and open/refresh the PR "Naye kanoon / sanshodhan". Merging that PR = owner's approval.
 on:
   push:
@@ -38,7 +38,8 @@ jobs:
           ROWS: ${{ steps.r.outputs.rows }}
         run: |
           cd main
-          if git diff --quiet -- data/; then echo "No change for the app." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          # status, not diff: on the first run data/ is untracked and "git diff" would report no change
+          if [ -z "$(git status --porcelain -- data/)" ]; then echo "No change for the app." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           git config user.name "kanoon-collector"
           git config user.email "kanoon-collector@users.noreply.github.com"
           git checkout -B acts-update

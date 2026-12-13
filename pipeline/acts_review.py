@@ -98,7 +98,7 @@ def review(collected: Path, main: Path, today: str | None = None):
     (main / "data/acts.json").write_text(json.dumps(table, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (main / "data/acts_changes.json").write_text(json.dumps({"changes": all_changes, "updated": today}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     label = {"new": "🆕 नया", "amend": "✏️ संशोधन", "changed": "🔄 बदला", "removed": "❌ हटा"}
-    md = [f"## नए कानून / संशोधन: {len(changes)}", "", "Phone collector (India Code) से आया डेटा। **Merge करने पर ही** ये Kanoon Khoj app में जाएगा।", ""]
+    md = [f"## नए कानून / संशोधन: {len(changes)}", "", "India Code (सरकारी API) से आया डेटा। **Merge करने पर ही** ये Kanoon Khoj app में जाएगा।", ""]
     md += [f"- {n}" for n in notes] + [""]
     for c in changes[:80]:
         md.append(f"- {label[c['type']]} · {NAME[c['state']]} · [{c['title']}]({c['url']})")
