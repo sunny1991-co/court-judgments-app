@@ -27,18 +27,17 @@ jobs:
                   print("ERR", e.code, "rng" if rng else "", u[-90:])
               except Exception as e:
                   print("ERR", type(e).__name__, e, u[-90:])
-          for u in ["https://mphc.gov.in/ilr/assets/pdf_docs/2026/ILR_January_2026.pdf",
-                    "https://mphc.gov.in/ilr/assets/pdf_docs/2008/ILR_April_2008.pdf",
-                    "https://mphc.gov.in/ilr/assets/pdf_docs/2015/ILR_January_2015.pdf",
-                    "https://mphc.gov.in/ilr/assets/pdf_docs/2020/ILR_January_2020.pdf",
-                    "https://mphc.gov.in/ilr/docs/Yearly%20Digest%202024%20Final.pdf",
-                    "https://mphc.gov.in/PDF/RR/MP%20HIGH%20COURT%20RULES%20AMENDED%2014.03.2025.pdf",
-                    "https://mphc.gov.in/storage/PDF/web_pdf/RR/2026-06-25-Ex_166.pdf",
-                    "https://mphc.gov.in/storage/PDF/web_pdf/RR/MP%20HIGH%20COURT%20RULES%20%20(as%20amended%20upto%2002.10.2026).pdf"]:
-              try_(u, True)
-          b = op.open(urllib.request.Request("https://mphc.gov.in/ilr/ilr_monthly_issue.php", headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read().decode("utf-8","ignore")
-          i = b.find("2008/ILR_April")
-          print("CTX2008", re.sub(r"\s+", " ", b[i-300:i+200]))
-          f = op.open(urllib.request.Request("https://mphc.gov.in/ilr/flip.html", headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read().decode("utf-8","ignore")
-          print("FLIP", re.sub(r"\s+", " ", " ".join(re.findall(r"<script[^>]*>(.*?)</script>", f, re.S)))[:1500])
+          for ref in [None, "https://mphc.gov.in/ilr/flip.html?url=assets/pdf_docs/2026/ILR_January_2026.pdf", "https://mphc.gov.in/ilr/ilr_monthly_issue.php"]:
+              for u in ["https://mphc.gov.in/ilr/assets/pdf_docs/2026/ILR_January_2026.pdf", "https://mphc.gov.in/ilr/assets/pdf_docs/2008/ILR_April_2008.pdf",
+                        "https://mphc.gov.in/ilr/pdf/ILR_January_2024.pdf", "https://mphc.gov.in/assets/pdf_docs/2026/ILR_January_2026.pdf"]:
+                  h = {"User-Agent": "Mozilla/5.0", "Range": "bytes=0-2047"}
+                  if ref: h["Referer"] = ref
+                  try:
+                      r = op.open(urllib.request.Request(u, headers=h), timeout=20); x = r.read(64)
+                      print("OK ", r.status, x[:5], r.headers.get("Content-Range"), "ref" if ref else "noref", u[-60:])
+                  except urllib.error.HTTPError as e: print("ERR", e.code, "ref" if ref else "noref", u[-60:])
+                  except Exception as e: print("ERR", type(e).__name__, u[-60:])
+          f = op.open(urllib.request.Request("https://mphc.gov.in/ilr/flip.html", headers={"User-Agent": "Mozilla/5.0"}), timeout=20).read().decode("utf-8","ignore")
+          print("FLIPSRC", re.findall(r'<script[^>]+src="([^"]+)"', f))
+          print("FLIPBASE", re.findall(r"<base[^>]*>", f), re.findall(r"assetsUrl[^,]*|pdfUrl[^,]*|deeplinking[^,]*", f)[:6])
           PY
