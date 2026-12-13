@@ -12,6 +12,7 @@ import re
 import socket
 import ssl
 import subprocess
+import sys
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
@@ -30,25 +31,77 @@ def _ca_issuer_url(der_cert):
         return None
 
 
-def repaired_context(host, timeout=20):
-    """Return a verifying SSLContext extended with the missing intermediate
-    for `host`, or None if the chain could not be repaired (fail-closed)."""
+def _pem_certs(data):
+    """CA Issuers files come as one DER cert, PEM text, or a PKCS#7 (.p7c)
+    bundle. Return the certificates in it as a list of PEM strings."""
+    if data.lstrip().startswith(b"-----BEGIN CERTIFICATE"):
+        text = data.decode("ascii", "ignore")
+    else:
+        text = subprocess.run(["openssl", "pkcs7", "-inform", "DER", "-print_certs"], input=data,
+                              capture_output=True, timeout=10).stdout.decode("ascii", "ignore")
+        if "BEGIN CERTIFICATE" not in text:
+            return [ssl.DER_cert_to_PEM_cert(data)]
+    return re.findall(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----\n?", text, re.S)
+
+
+def _self_signed(pem):
+    out = subprocess.run(["openssl", "x509", "-noout", "-subject", "-issuer", "-nameopt", "RFC2253"],
+                         input=pem, capture_output=True, text=True, timeout=10).stdout
+    names = dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+    return names.get("subject") == names.get("issuer")
+
+
+def _verified(host, ctx, timeout, port=443):
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host):
+                return True
+    except Exception:
+        return False
+
+
+def _context(pems):
+    ctx = ssl.create_default_context()
+    # The fetched certificates only help build the chain: trust must still end
+    # at a root already in the system store, never at a fetched certificate.
+    ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0)
+    ctx.load_verify_locations(cadata="".join(pems))
+    return ctx
+
+
+def repaired_context(host, timeout=20, depth=4, port=443):
+    """Return a verifying SSLContext extended with the missing intermediate(s)
+    for `host`, or None if the chain could not be repaired (fail-closed).
+
+    Follows the AIA "CA Issuers" links up to `depth` levels, because newer
+    chains (e.g. Sectigo R36 -> Root R46) need a cross-signed certificate too.
+    Self-signed certificates found on the way are never added."""
     try:
         probe = ssl.create_default_context()
         probe.check_hostname = False
         probe.verify_mode = ssl.CERT_NONE
         probe.set_alpn_protocols(["h2", "http/1.1"])
-        with socket.create_connection((host, 443), timeout=timeout) as sock:
+        with socket.create_connection((host, port), timeout=timeout) as sock:
             with probe.wrap_socket(sock, server_hostname=host) as tls:
-                leaf = tls.getpeercert(binary_form=True)
-        issuer_url = _ca_issuer_url(leaf)
-        if not issuer_url or urlsplit(issuer_url).hostname not in CA_FETCH_HOSTS:
-            return None
-        with urlopen(issuer_url, timeout=timeout) as r:
-            data = r.read(1_000_000)
-        pem = data if data.startswith(b"-----BEGIN") else ssl.DER_cert_to_PEM_cert(data)
-        fixed = ssl.create_default_context()
-        fixed.load_verify_locations(cadata=pem)
-        return fixed
-    except Exception:
+                cert = tls.getpeercert(binary_form=True)
+        chain = []
+        for _ in range(depth):
+            issuer_url = _ca_issuer_url(cert)
+            if not issuer_url or urlsplit(issuer_url).hostname not in CA_FETCH_HOSTS:
+                print(f"tls_repair {host}: no approved CA Issuers URL ({issuer_url})", file=sys.stderr)
+                return None
+            with urlopen(issuer_url, timeout=timeout) as r:
+                found = [p for p in _pem_certs(r.read(1_000_000)) if not _self_signed(p)]
+            if not found:
+                print(f"tls_repair {host}: {issuer_url} gave only self-signed certificates", file=sys.stderr)
+                return None
+            chain += found
+            fixed = _context(chain)
+            if _verified(host, fixed, timeout, port):
+                return fixed
+            cert = ssl.PEM_cert_to_DER_cert(found[0])
+        print(f"tls_repair {host}: chain still unverified after {depth} levels", file=sys.stderr)
+        return None
+    except Exception as e:
+        print(f"tls_repair {host}: {type(e).__name__}: {e}", file=sys.stderr)
         return None
