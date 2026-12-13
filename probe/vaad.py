@@ -17,9 +17,9 @@ d = hidden(p); d.update({"__EVENTTARGET": pre + "ddlBoardType", pre + "ddlBoardT
 p = go(d); mem = [v for v, _ in opts(p, "ddlMember") if v not in ("", "0", "-1")]; print("after bt member", opts(p, "ddlMember")[:8])
 d = hidden(p); d.update({"__EVENTTARGET": pre + "ddlMember", pre + "ddlBoardType": "R", pre + "ddlMember": "Current"})
 p = go(d); ms = opts(p, "ddlMembers"); print("members", ms[:12])
-for mv, mn in [m for m in ms if m[0] in ("R000134","R00041")]:
-    d = hidden(p); d.update({pre + "ddlBoardType": "R", pre + "ddlMember": "Current", pre + "ddlMembers": mv, pre + "txt_dt_from": "01/01/2026", pre + "txt_dt_to": "30/11/2026", pre + "btn_submit": "आदेश देखें"})
-    q = go(d); print("==", mn, len(q), "captcha" in q.lower())
+for mv, mn, f, t2 in [("R000134","x",a,b) for a,b in (("01-11-2026","30-11-2026"),("11/01/2026","11/30/2026"),("01/11/2026","30/11/2026"))]:
+    d = hidden(p); d.update({pre + "ddlBoardType": "R", pre + "ddlMember": "Current", pre + "ddlMembers": mv, pre + "txt_dt_from": f, pre + "txt_dt_to": t2, pre + "btn_submit": "आदेश देखें"})
+    d.pop("__EVENTTARGET",None); d["__EVENTTARGET"]=""; d["__EVENTARGUMENT"]=""; q = go(d); print("==", f, len(q), "captcha" in q.lower())
     print("A", sorted(set(re.findall(r'<a [^>]*href="([^"]+)"', q)))[:20])
     print("OC", sorted(set(re.findall(r"onclick=\"([^\"]{0,200})", q)))[:8])
     tb = re.search(r"(?s)<table[^>]*(?:GridView|grd|gv)[^>]*>.*?</table>", q)
