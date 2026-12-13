@@ -1,0 +1,56 @@
+name: MP High Court official judgments (neutral citations)
+# Daily: read the public JSON search of mphc.gov.in (neutral citations from 2020, AFR from 2011,
+# official Hindi translations), merge with the previous files and publish them in data-latest.
+# The first runs also fill older days, newest first, within the time budget.
+on:
+  schedule:
+    - cron: "20 19 * * *"   # 00:50 IST
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Time budget for reading mphc.gov.in (minutes)"
+        default: "40"
+  push:
+    branches: [main]
+    paths: [".github/workflows/mphc-citations.yml", "pipeline/mphc_citations.py"]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: mphc-citations
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Previous files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p prev
+          gh release download data-latest -p 'mphc_cit_*' -D prev || echo "No previous MPHC files (first run)."
+          ls -l prev
+      - name: Read mphc.gov.in
+        env:
+          MPHC_SECONDS: ${{ (github.event.inputs.minutes || '40') }}
+        run: |
+          export MPHC_SECONDS=$((MPHC_SECONDS * 60))
+          python -m pipeline.mphc_citations out prev | tee report.json
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("report.json")); i = json.load(open("out/mphc_cit_index.json"))
+          print(f"MPHC: {r['rows_total']} rows, {r['days_read']} days read this run, {r['calls']} requests, {r['error_count']} errors")
+          print(f"Days read so far: {i['citation_days_read']} (oldest {i['oldest_day_read']})")
+          for y, v in sorted(i["years"].items(), reverse=True):
+              print(f"- {y}: {v['rows']} judgments, {v['citations']} with neutral citation, {v['afr']} AFR, {v['hindi']} with Hindi PDF")
+          PY
+      - name: Publish to data-latest and refresh the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload data-latest out/mphc_cit_* --clobber
+          gh workflow run web-data.yml --ref main --repo "$GITHUB_REPOSITORY"
