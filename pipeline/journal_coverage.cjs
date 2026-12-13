@@ -85,14 +85,7 @@ const isOfficialPdf=value=>{
     u.pathname.endsWith(".pdf") && !u.search && !u.hash &&
     parts.every(part=>/^[A-Za-z0-9_.-]+$/.test(part));
 };
-const isOfficialPdf=value=>{
-  let u; try{u=new URL(value);}catch{return false;}
-  const allowed=["/storage/upload/","/upload/","/order_translated/"].some(prefix=>u.pathname.startsWith(prefix));
-  const parts=u.pathname.split("/").filter(Boolean);
-  return u.protocol==="https:" && u.hostname==="mphc.gov.in" && allowed &&
-    u.pathname.endsWith(".pdf") && !u.search && !u.hash &&
-    parts.every(part=>/^[A-Za-z0-9_.-]+$/.test(part));
-};
+
 if(fs.existsSync(mphcIndexFile)){
   const idx=JSON.parse(fs.readFileSync(mphcIndexFile));
   assert.ok(idx.years&&typeof idx.years==="object"&&!Array.isArray(idx.years),"invalid MPHC year index");
