@@ -6,7 +6,7 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,7 +20,7 @@ jobs:
               h = {"User-Agent": "Mozilla/5.0"}
               if rng: h["Range"] = "bytes=0-2047"
               try:
-                  r = op.open(urllib.request.Request(u, headers=h), timeout=40)
+                  r = op.open(urllib.request.Request(u, headers=h), timeout=20)
                   b = r.read(4096)
                   print("OK ", r.status, b[:5], r.headers.get("Content-Range"), r.headers.get("Content-Length"), "rng" if rng else "", u[-90:])
               except urllib.error.HTTPError as e:
@@ -35,7 +35,7 @@ jobs:
                     "https://mphc.gov.in/PDF/RR/MP%20HIGH%20COURT%20RULES%20AMENDED%2014.03.2025.pdf",
                     "https://mphc.gov.in/storage/PDF/web_pdf/RR/2026-06-25-Ex_166.pdf",
                     "https://mphc.gov.in/storage/PDF/web_pdf/RR/MP%20HIGH%20COURT%20RULES%20%20(as%20amended%20upto%2002.10.2026).pdf"]:
-              try_(u); try_(u, True)
+              try_(u, True)
           b = op.open(urllib.request.Request("https://mphc.gov.in/ilr/ilr_monthly_issue.php", headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read().decode("utf-8","ignore")
           i = b.find("2008/ILR_April")
           print("CTX2008", re.sub(r"\s+", " ", b[i-300:i+200]))
