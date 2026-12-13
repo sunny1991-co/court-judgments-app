@@ -13,7 +13,7 @@ jobs:
         run: |
           set +e
           UA="AdvocateLegalCatalogue/1.0"; V=https://vaad.up.gov.in
-          curl -sk -A "$UA" -m 25 -w "robots %{http_code}\n" $V/robots.txt -o rb; head -c 400 rb; echo
-          curl -sk -A "$UA" -m 25 $V/ -o v.html -w "home %{http_code}\n"
-          tr '\n' ' ' < v.html | grep -io '<a [^>]*href="[^"#]*"[^>]*>[^<]*' | grep -iv "facebook\|twitter\|javascript\|nic.in/\|gov.in/\"\|amrit\|swachh\|rashtra" | sed 's/<a [^>]*href="\([^"]*\)"[^>]*>/\1 | /' | head -60
-          for p in Site_Map_Form.aspx; do curl -sk -A "$UA" -m 25 "$V/$p" -o s.html; tr '\n' ' ' < s.html | grep -io '<a [^>]*href="[^"#]*"[^>]*>[^<]*' | sed 's/<a [^>]*href="\([^"]*\)"[^>]*>/\1 | /' | head -60; done
+          for p in Search_Judgement.aspx search_judgment_date_wise.aspx MemberWise_Judgement_Search.aspx; do
+            curl -sk -A "$UA" -m 25 "$V/$p" -o p.html -w "=== $p %{http_code} %{size_download}\n"
+            tr '\n' ' ' < p.html | grep -io '<input [^>]*>\|<select[^>]*>\|captcha[^ "]*\|<img [^>]*captcha[^>]*>' | grep -v 'type="hidden"' | cut -c1-200 | head -25
+          done
