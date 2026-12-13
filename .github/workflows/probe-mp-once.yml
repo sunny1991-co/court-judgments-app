@@ -13,25 +13,41 @@ jobs:
         with: { python-version: "3.12" }
       - run: |
           python - <<'PY'
-          import re, urllib.request
+          import re, json, urllib.request, http.cookiejar
           from pipeline.tls_repair import repaired_context
-          op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=repaired_context("mphc.gov.in")))
-          def get(u, n=600000):
-              r = op.open(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30)
-              return r.read(n).decode("utf-8", "ignore")
-          for path in ["/judgements", "/neutral-citation", "/judgements-afr-front", "/hi-judgements", "/ilr/ilr_monthly_issue.php", "/ilr/afr_judgemnt_report.php", "/ilrs", "/circulars-orders", "/high-court-rules"]:
+          cj = http.cookiejar.CookieJar()
+          op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=repaired_context("mphc.gov.in")), urllib.request.HTTPCookieProcessor(cj))
+          H = {"User-Agent": "Mozilla/5.0", "X-Requested-With": "XMLHttpRequest", "Accept": "application/json"}
+          def get(u, h=H):
+              r = op.open(urllib.request.Request(u, headers=h), timeout=40)
+              return r.status, r.headers.get("content-type"), r.read(3_000_000).decode("utf-8", "ignore")
+          s, ct, page = get("https://mphc.gov.in/judgements", {"User-Agent": "Mozilla/5.0"})
+          for fid in ["datewiseForm", "citationDatewiseForm", "judgement_between_dates_afr", "naturewiseForm"]:
+              m = re.search(r'<form[^>]+id="%s".*?</form>' % fid, page, re.S)
+              if m: print("FORMFIELDS", fid, re.findall(r'name="([^"]+)"(?:[^>]*value="([^"]*)")?', m.group(0))[:20])
+          # the JS that builds the datewise URL
+          for m in re.finditer(r"datewiseForm|citationDatewiseForm", page):
+              print("JSCTX", re.sub(r"\s+", " ", page[m.start(): m.start()+900])[:900]); break
+          tests = [
+            "https://mphc.gov.in/datewise-judgement-search?from_date=2026-12-10&to_date=2026-12-10",
+            "https://mphc.gov.in/datewise-judgement-search?branch=01&from_date=2026-12-10&to_date=2026-12-10",
+            "https://mphc.gov.in/search-citation-datewise?citation_date=2026-12-10",
+            "https://mphc.gov.in/judgements-afr-between-dates?branch=1&from_date=2026-12-01&to_date=2026-12-12",
+            "https://mphc.gov.in/datewise-judgement-search?from_date=2026-05-04&to_date=2026-05-04",
+          ]
+          for u in tests:
               try:
-                  b = get("https://mphc.gov.in" + path)
+                  s, ct, b = get(u)
+                  print("=====", s, ct, len(b), u)
+                  try:
+                      j = json.loads(b)
+                      def shape(x, d=0):
+                          if isinstance(x, dict): return {k: shape(v, d+1) if d < 2 else type(v).__name__ for k, v in list(x.items())[:25]}
+                          if isinstance(x, list): return [len(x), shape(x[0], d+1) if x else None]
+                          return x if isinstance(x, (int, float)) or (isinstance(x, str) and len(x) < 120) else type(x).__name__
+                      print("  SHAPE", json.dumps(shape(j), ensure_ascii=False)[:2500])
+                  except Exception:
+                      print("  BODY", re.sub(r"\s+", " ", b)[:1200])
               except Exception as e:
-                  print("ERR", path, e); continue
-              print("=====", path, len(b))
-              for m in re.finditer(r"(fetch\(|\$\.(?:ajax|get|post)\(|url\s*:|axios\.|action=\"|XMLHttpRequest|api/)", b):
-                  s = b[max(0, m.start()-120): m.start()+260].replace("\n", " ")
-                  print("  JS>", re.sub(r"\s+", " ", s))
-              for s in re.findall(r'<script[^>]+src="([^"]+)"', b): print("  SRC", s)
-              forms = re.findall(r"<form.*?</form>", b, re.S)
-              for f in forms[:3]: print("  FORM", re.sub(r"\s+", " ", f)[:700])
-              if "ilr" in path:
-                  print("  TEXT", re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", b))[:1500])
-                  print("  LINKS", sorted(set(re.findall(r'href="([^"#]+)"', b)))[:80])
+                  print("ERR", u, e)
           PY
