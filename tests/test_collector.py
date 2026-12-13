@@ -20,7 +20,8 @@ def test_parse_browse_rows():
 def test_discover_and_match():
     found = ic.discover([(F / "home.html").read_text()])
     assert found["central"][0] == "1362" and found["up"][0] == "2510"
-    assert found["mp"] == ["2433"] and found["rj"] == ["2490"] and found["dl"] == ["2389"]
+    assert found["mp"] == ["2433"] and found["rj"] == ["2490"]
+    assert "dl" not in found
     page = (F / "browse_up.html").read_text()
     assert ic.collection_matches(page, "up") and not ic.collection_matches(page, "mp")
 

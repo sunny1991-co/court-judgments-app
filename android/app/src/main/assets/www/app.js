@@ -560,16 +560,15 @@ const IC = "https://indiacode.gov.in/";  // India Code moved here from www.india
 const icSearchUrl = q => IC + "search?query=" + encodeURIComponent(q);
 const ACT_LINKS = [
   ["🇮🇳 Kendriya adhiniyam (Acts — naye pehle)", IC + "collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6?spc.sf=dc.date.issued&spc.sd=DESC"],
-  ["Uttar Pradesh ke adhiniyam", icSearchUrl("Uttar Pradesh")],
   ["Madhya Pradesh ke adhiniyam", icSearchUrl("Madhya Pradesh")],
   ["Rajasthan ke adhiniyam", icSearchUrl("Rajasthan")],
-  ["Delhi ke adhiniyam", icSearchUrl("Delhi")],
+  ["Uttar Pradesh ke adhiniyam", icSearchUrl("Uttar Pradesh")],
   ["📰 Gazette (Bharat ka Rajpatra) — naye notification", "https://egazette.gov.in/"],
 ];
 function linkList(list) {
   return list.map(([t, u, n]) => `<a class="btn wide" style="text-align:left;text-decoration:none" href="${esc(u)}">${esc(t)} ↗${n ? `<br><small class="hint">${esc(n)}</small>` : ""}</a>`).join("");
 }
-const STATE_NAME = { central: "Kendra", up: "Uttar Pradesh", mp: "Madhya Pradesh", rj: "Rajasthan", dl: "Delhi" };
+const STATE_NAME = { central: "Kendra", mp: "Madhya Pradesh", rj: "Rajasthan", up: "Uttar Pradesh" };
 // Curated official-source starter catalogue, available even if acts.json is absent.
 const BOOK_STARTER = [
   [
@@ -681,6 +680,15 @@ const BOOK_STARTER = [
     "en"
   ],
   [
+    "rj",
+    "Rajasthan Land Revenue Act, 1956",
+    "राजस्थान भू-राजस्व अधिनियम, 1956",
+    "RJLRA",
+    "https://www.indiacode.nic.in/bitstream/123456789/18761/1/the_rajasthan_land_revenue_act._1956.pdf",
+    "property",
+    "en"
+  ],
+  [
     "up",
     "Uttar Pradesh Revenue Code, 2006",
     "उत्तर प्रदेश राजस्व संहिता, 2006",
@@ -695,24 +703,6 @@ const BOOK_STARTER = [
     "उत्तर प्रदेश नगरीय परिसर किरायेदारी विनियमन अधिनियम, 2021",
     "UPTENANCY",
     "https://www.indiacode.nic.in/bitstream/123456789/21157/1/english_16_of_2021.pdf",
-    "property",
-    "en"
-  ],
-  [
-    "dl",
-    "Delhi Rent Control Act, 1958",
-    "दिल्ली किराया नियंत्रण अधिनियम, 1958",
-    "DRC",
-    "https://www.indiacode.nic.in/bitstream/123456789/19223/1/a1958-59.pdf",
-    "property",
-    "en"
-  ],
-  [
-    "rj",
-    "Rajasthan Land Revenue Act, 1956",
-    "राजस्थान भू-राजस्व अधिनियम, 1956",
-    "RJLRA",
-    "https://www.indiacode.nic.in/bitstream/123456789/18761/1/the_rajasthan_land_revenue_act._1956.pdf",
     "property",
     "en"
   ]
@@ -771,7 +761,7 @@ function openPdfTranslation(url,title,backup="") {
 function actCard(a) {
   const btn=(u,t)=>u?`<a class="btn" style="text-decoration:none" href="${esc(u)}">${t} ↗</a>`:"";
   const amend=(a.amend||[]).length?`<details><summary class="hint">संशोधन / अधिसूचना (${a.amend.length})</summary>${a.amend.map(([t,u])=>`<div><a href="${esc(u)}">${esc(t)} ↗</a>${/\.pdf(?:[?#]|$)/i.test(u)?pdfTranslationButton(u,t):""}</div>`).join("")}</details>`:"";
-  const name={central:"केंद्र",up:"उत्तर प्रदेश",mp:"मध्य प्रदेश",rj:"राजस्थान",dl:"दिल्ली"}[a.state]||a.state||"";
+  const name={central:"केंद्र",up:"उत्तर प्रदेश",mp:"मध्य प्रदेश",rj:"राजस्थान"}[a.state]||a.state||"";
   return `<article class="card"><b>${esc(a.hi||a.title)}</b>${a.hi?`<div class="hint">${esc(a.title)}</div>`:""}<div class="hint">${esc(name)}${a.no?" · अधिनियम संख्या "+esc(a.no):""}${a.date?" · "+esc(a.date):""}${a.archiveType?" · "+esc(ARCHIVE_KIND_HI[a.archiveType]||"सरकारी संग्रह"):""}</div>
   <div class="actions">${archivedLawLink(a.url)}${a.pdf_hi&&a.pdf_hi!==a.url?archivedLawLink(a.pdf_hi):""}${a.pdf_en&&a.pdf_en!==a.url&&a.pdf_en!==a.pdf_hi?archivedLawLink(a.pdf_en):""}${btn(a.pdf_hi,"हिंदी PDF")}${btn(a.pdf_en,"अंग्रेजी PDF")}${a.pdf_en?pdfTranslationButton(a.pdf_en,a.title):!a.pdf_hi&&/\.pdf(?:[?#]|$)/i.test(a.url)?pdfTranslationButton(a.url,a.title):""}${!a.pdf_hi&&!a.pdf_en?btn(a.url,"मूल कानून खोलें"):""}</div>
   ${!a.pdf_hi?'<p class="hint">मूल हिंदी PDF उपलब्ध नहीं हो तो अंग्रेजी PDF का मशीन अनुवाद करें।</p>':""}
@@ -835,7 +825,7 @@ async function showMpCatalogue(root) {
 function showKanoon() {
   $("#view").innerHTML=$("#tpl-kanoon").innerHTML;
   const input=$("#kq"),state=$("#kstate"),box=$("#kresults"),stat=$("#kstatus"),findBtn=$("#kfind"),more=$("#kmore"),changes=$("#kchanges"),external=$("#kexternal");
-  const links=ACT_LINKS.map((x,i)=>[[ "केंद्रीय अधिनियम","उत्तर प्रदेश के कानून","मध्य प्रदेश के कानून","राजस्थान के कानून","दिल्ली के कानून","भारत का राजपत्र"][i]||x[0],x[1],x[2]]);
+  const links=ACT_LINKS.map((x,i)=>[[ "केंद्रीय अधिनियम","मध्य प्रदेश के कानून","राजस्थान के कानून","उत्तर प्रदेश के कानून","भारत का राजपत्र"][i]||x[0],x[1],x[2]]);
   $("#klinks").innerHTML=linkList(links);
   let seq=0,topic="",visible=20,hits=[];
   const render=()=>{box.innerHTML=hits.length?hits.slice(0,visible).map(actCard).join(""):'<section class="panel"><p class="hint">स्थानीय सूची में कानून नहीं मिला। सरकारी स्रोत से खोजें।</p></section>';more.hidden=visible>=hits.length;};

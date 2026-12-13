@@ -116,10 +116,12 @@ def test_compact_fir_state_links():
     shell = (root/"android/app/src/main/assets/www/index.html").read_text()
     fir = shell.split('<template id="tpl-fir">', 1)[1].split("</template>", 1)[0]
     assert 'fir-quick' in fir and 'fir-favorite' not in fir
-    for state in ("up", "mp", "rj", "dl"):
+    for state in ("up", "mp", "rj"):
         assert fir.count(f'data-state="{state}"') == 1
-    for url in ("cctns.delhipolice.gov.in/citizen/firSearch.htm", "citizen.mppolice.gov.in/FirView.aspx", "id=uttarpradesh.citizen.app", "id=com.datainfosys.rajasthanpolice.publicapp"):
+    assert fir.count('data-state="dl"') == 0
+    for url in ("citizen.mppolice.gov.in/FirView.aspx", "id=uttarpradesh.citizen.app", "id=com.datainfosys.rajasthanpolice.publicapp"):
         assert url in fir
+    assert "cctns.delhipolice.gov.in" not in fir
 
 
 def test_judgment_translation_and_paid_summary_separate():
@@ -169,9 +171,9 @@ def test_law_library_search_behaviour():
 const assert = require("node:assert/strict");
 (async () => {
   const list = await loadActs();
-  assert.equal(list.length, 16);
+  assert.equal(list.length, 15);
   assert.equal(list.starterOnly, true);
-  for (const [st,key] of [["mp","MPLRC"],["up","UPRC"],["rj","RJLRA"],["dl","DRC"]]) {
+  for (const [st,key] of [["mp","MPLRC"],["up","UPRC"],["rj","RJLRA"]]) {
     assert.ok(filterBooks(list,"जमीन / किराया",st).some(a=>a.key===key), st);
     assert.ok(filterBooks(list,"जमीन / किराया",st,"property").every(a=>a.state===st), st);
   }
@@ -194,8 +196,9 @@ def test_law_pdf_library_guide(tmp_path):
     guide = (out / "law-pdf-library" / "index.html").read_text()
     assert f'href="{BASE}#kanoon"' in guide
     assert f'href="{BASE}law-pdf-library/"' in (out / "index.html").read_text()
-    for phrase in ("उत्तर प्रदेश", "मध्य प्रदेश", "राजस्थान", "दिल्ली", "India Code", "संशोधन", "पुराने और नए संस्करण", "गारंटी नहीं"):
+    for phrase in ("उत्तर प्रदेश", "मध्य प्रदेश", "राजस्थान", "India Code", "संशोधन", "पुराने और नए संस्करण", "गारंटी नहीं"):
         assert phrase in guide
+    assert "दिल्ली" not in guide
     assert 'href="https://egazette.gov.in/"' in guide
     shell = Path(__file__).resolve().parents[1] / "android/app/src/main/assets/www/index.html"
     assert 'id="tpl-kanoon"' in shell.read_text()

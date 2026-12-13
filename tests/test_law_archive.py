@@ -53,9 +53,9 @@ def test_state_alternatives(tmp_path):
 
 
 def test_ministry_and_new_india_code_sources(tmp_path):
-    from pipeline.law_archive import CENTRAL_PDFS, DELHI_PDF, candidates, official
+    from pipeline.law_archive import CENTRAL_PDFS, candidates, official
     rows=list(candidates(tmp_path))
-    for url in list(CENTRAL_PDFS.values())+[DELHI_PDF]:
+    for url in CENTRAL_PDFS.values():
         assert official(url)
         assert any(url in row["pdfs"] for row in rows)
     assert not official("https://indiacode.gov.in.example.org/server/api/core/bitstreams/1/content")
@@ -124,3 +124,14 @@ def test_fetch_stays_failed_when_chain_cannot_be_repaired(monkeypatch):
     monkeypatch.setattr(la, "repaired_context", lambda host: None)
     with pytest.raises(RuntimeError, match="CERTIFICATE|issuer"):
         la.fetch("https://egazette.gov.in/WriteReadData/2026/271439.pdf")
+
+def test_archive_order_skips_retired_delhi_queue():
+    from pipeline.law_archive import archive_order
+    rows={"dl_new":{"state":"dl","title":"Delhi Act 2026"},
+          "dl_failed":{"state":"dl","attempted":"2026-12-01","error":"x"},
+          "mp_new":{"state":"mp","title":"MP Act 2026"},
+          "rj_old":{"state":"rj","title":"RJ Act 1955"}}
+    order=archive_order(rows,"2026-12-10")
+    assert "dl_new" not in order and "dl_failed" not in order
+    assert set(order)=={"mp_new","rj_old"}
+    assert "dl_new" in rows  # queue row kept in the published index, not deleted

@@ -7,7 +7,7 @@ can be written against the real pages. Public pages only: no login, no captcha, 
 contents (FIR portals are only checked for "does the page open").
 
 Usage:  python collector/kanoon_collect.py samples      (needs the GitHub token, see install)
-        python collector/kanoon_collect.py acts         (act lists: Kendra, UP, MP, Rajasthan, Delhi)
+        python collector/kanoon_collect.py acts         (act lists: Kendra, MP, Rajasthan, UP)
         python collector/kanoon_collect.py glossary     (official English-Hindi Legal Glossary PDFs, Law Ministry)
         add --dry-run to only print and send nothing
 """
@@ -58,8 +58,6 @@ SOURCES = [
     ("fir_up_cctns", "status", "https://cctnsup.gov.in/cctnsfir/"),
     ("fir_mp", "status", "https://citizen.mppolice.gov.in/"),
     ("fir_rj", "status", "https://police.rajasthan.gov.in/"),
-    ("fir_dl", "status", "https://delhipolice.gov.in/viewfir"),
-    ("fir_dl_cctns", "status", "https://cctns.delhipolice.gov.in/citizen/firSearch.htm"),
     ("fir_national", "status", "https://digitalpolice.gov.in/"),
     # the exact FIR pages the app opens (checked daily for broken links)
     ("fir_up_page", "status", "https://www.uppolice.gov.in/article/en/cctns"),

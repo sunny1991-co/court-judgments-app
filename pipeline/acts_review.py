@@ -1,6 +1,6 @@
 """Kanoon Khoj: turn the phone collector's act lists into the app's data, for the owner to approve.
 
-Reads   <collected>/acts/{central,up,mp,rj,dl}.json  (branch collector-data)
+Reads   <collected>/acts/{central,mp,rj,up}.json  (branch collector-data)
         <main>/data/acts.json, <main>/data/acts_changes.json  (what the app has now)
 Writes  <main>/data/acts.json, <main>/data/acts_changes.json, and review.md (PR text).
 Safety: only official links; a state whose list shrank a lot (or is missing) keeps its old rows;
@@ -15,8 +15,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 COLS = ["id", "state", "no", "year", "date", "title", "pdf_en", "pdf_hi", "url", "amend"]
-STATES = ["central", "up", "mp", "rj", "dl"]
-NAME = {"central": "केंद्र", "up": "उत्तर प्रदेश", "mp": "मध्य प्रदेश", "rj": "राजस्थान", "dl": "दिल्ली"}
+STATES = ["central", "mp", "rj", "up"]
+NAME = {"central": "केंद्र", "mp": "मध्य प्रदेश", "rj": "राजस्थान", "up": "उत्तर प्रदेश"}
 SHRINK = 0.7
 OFFICIAL = re.compile(r"^https://(?:[a-z0-9-]+\.)*(?:gov\.in|nic\.in)(?:/|$)")
 IC = re.compile(r"^https://(?:www\.indiacode\.nic\.in|indiacode\.gov\.in)/")
