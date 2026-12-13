@@ -214,6 +214,7 @@ def test_journal_search_metadata_only():
     assert 'tab === "journal") showJournal()' in js
     assert 'data.cols.indexOf("citation")' in js
     code = js[js.index("function journalCitations("):js.index("async function showJournal(")]
+    code = "const norm=s=>String(s).toLowerCase();" + code + js[js.index("const isMPHC ="):js.index("async function showHC(")]
     subprocess.run(["node", "-e", code + """
 const assert = require('node:assert/strict');
 assert.equal(journalMatches('AIR 1962 SC 123','AIR',1962,'123').length,1);
@@ -234,6 +235,20 @@ assert.equal(journalMatches('2025:MPHC-GWL:6296','NEUTRAL',2025,'6296').length,1
 assert.equal(journalMatches('2025:MPHC-IND:11909','NEUTRAL',2025,'1190').length,0);
 assert.equal(journalMatches('2025:MPHC-:123','NEUTRAL',2025,'123').length,0);
 assert.equal(journalMatches('IPC 420; CNR UPHC010012342024','',0,'').length,0);
+assert.equal(caseKeyOf('WP/1077/2002 of REGIONAL PROVIDENT FUND Vs EPFO'),'WP 1077/2002');
+assert.equal(caseKeyOf('WP 1077/2002 — A बनाम B'),'WP 1077/2002');
+assert.equal(caseKeyOf('M.Cr.C. 39742/2023 — A'),'MCrC 39742/2023'.toUpperCase());
+assert.equal(caseKeyOf('no case here'),'');
+const it=mphcItem({citation:'2026:MPHC-JBP:98069',case:'WP 3891/2011',date:'2026-12-10',pet:'PREM',res:'CMD',pet_adv:'X',res_adv:'Y',
+  pdf:'https://mphc.gov.in/storage/upload/jabalpur/MPHCJB/2011/WP/3891/WP_3891_2011_FinalOrder_10-12-2026_digi.pdf',hi_pdf:'https://evil.example/x.pdf',afr:1,judge:''},{name:'High Court of Madhya Pradesh'});
+assert.equal(it.title,'WP 3891/2011 — PREM बनाम CMD');
+assert.ok(it.pdf.startsWith('https://mphc.gov.in/storage/upload/'));
+assert.equal(it.hiPdf,'');  /* only mphc.gov.in links are used */
+assert.ok(it.extra.includes('Neutral Citation: 2026:MPHC-JBP:98069') && it.extra.includes('AFR'));
+assert.ok(it.text.includes('wp 3891/2011') || it.text.includes('3891'));
+const list=[{title:'WP/3891/2011 of PREM Vs CMD',date:'2026-12-10'}];
+assert.equal(addMphc(list,[it]),0);  /* same case and date already present from eCourts data */
+assert.equal(addMphc(list,[{...it,date:'2026-12-11'}]),1);
 assert.equal(journalMatches('', 'AIR', 2024,'').length,0);
 """], check=True)
 

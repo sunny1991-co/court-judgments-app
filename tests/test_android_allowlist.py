@@ -26,6 +26,12 @@ CASES = [
     ("https://kaagazkit-faisla.pages.dev.evil.com/x", False),
     ("https://kaagazkit-faisla.pages.dev/x#frag", False),
     ("not a url", False),
+    ("https://mphc.gov.in/storage/upload/jabalpur/MPHCJB/2011/WP/3891/WP_3891_2011_FinalOrder_10-12-2026_digi.pdf", True),
+    ("https://mphc.gov.in/order_translated/1/2026/CRR/850/CRR_850_2026_Order_04-May-2026.pdf", True),
+    ("https://mphc.gov.in/upload/indore/MPHCIND/2025/WP/14860/WP_14860_2025_FinalOrder_05-05-2025_digi.pdf", True),
+    ("https://mphc.gov.in/judgements", False),
+    ("https://mphc.gov.in/storage/upload/../../login", False),
+    ("https://mphc.gov.in.evil.com/storage/upload/x.pdf", False),
 ]
 
 

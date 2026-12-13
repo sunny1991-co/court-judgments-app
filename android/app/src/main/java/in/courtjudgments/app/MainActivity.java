@@ -49,6 +49,10 @@ public class MainActivity extends Activity {
             "https://indian-supreme-court-judgments.s3.ap-south-1.amazonaws.com/",
             "https://indian-high-court-judgments.s3.amazonaws.com/",
             "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/",
+            // MP High Court's own judgment PDFs (English, and the official Hindi translations)
+            "https://mphc.gov.in/storage/upload/",
+            "https://mphc.gov.in/upload/",
+            "https://mphc.gov.in/order_translated/",
     };
     private static final long CACHE_MS = 6L * 3600 * 1000;
     private WebView web;
