@@ -107,7 +107,7 @@ if(fs.existsSync(mphcIndexFile)){
       if(citation){
         // The collector stores rows by judgment/order date, while the official
         // neutral-citation year may be one year earlier or later.
-        const match=citation.match(/^((?:19|20)\\d{2}):MPHC-(JBP|IND|GWL):(\\d{1,7})$/);
+        const match=citation.match(/^((?:19|20)\d{2}):MPHC-(JBP|IND|GWL):(\d{1,7})$/);
         assert.ok(match,"invalid official MPHC neutral citation");
         const citationYear=Number(match[1]);
         assert.ok(Math.abs(citationYear-Number(year))<=1,
