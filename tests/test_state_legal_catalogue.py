@@ -13,7 +13,7 @@ def test_seed_is_valid_and_consistent(state):
     assert data["state"] == state
     assert all(s["state"] == state for s in data["sources"])
     assert len({s["id"] for s in data["sources"]}) == len(data["sources"])
-    assert all(s["mode"] in ("rules", "portal", "existing") for s in data["sources"])
+    assert all(s["mode"] in ("rules", "portal", "existing", "uprera_judgments") for s in data["sources"])
     # Every state must declare at least one page the pipeline can scrape for rules.
     assert any(s["mode"] == "rules" for s in data["sources"])
 
@@ -43,7 +43,9 @@ def test_rule_table_generic_view_link():
 
 @pytest.mark.parametrize("state", ["mp", "rj", "up"])
 def test_verifies_pdf_and_preserves_previous(monkeypatch, tmp_path, state):
-    def fake_read(url, hosts, limit=slc.MAX, check=True):
+    def fake_read(url, hosts, limit=slc.MAX, check=True, post=None):
+        if url.endswith("loadjudgement"):
+            return RERA
         if url.rstrip("/").endswith(("rules", "rules.php", "publications.html")):
             return b'<a href="/docs/one.pdf">Court Rules</a>'
         return b"%PDF-1.7 test"
@@ -117,3 +119,40 @@ def test_read_gives_up_after_max_transient_retries(monkeypatch):
     monkeypatch.setattr(slc.time, "sleep", lambda n: None)
     with pytest.raises(URLError):
         slc.read("https://example.gov.in/x.pdf", {"example.gov.in"}, check=False)
+
+
+# Shape copied from the live UP-RERA web service, December 2026.
+RERA = json.dumps({"d": "<thead><tr><th>S.no.</th><th>Complaint Number</th></tr></thead><tbody>"
+    "<tr><td>1</td><td>320188133</td><td>Flat owners of Lion Enclave</td><td>KBN INFRATECH PRIVATE LIMITED</td>"
+    "<td>LION ENCLAVE</td><td>Divisonal  Lucknow</td><td>27-01-2026</td><td ><a href='ViewDocument?Param=813327012026141326169KBN.pdf' target='_blank'>View</a></td></tr>"
+    "<tr><td>2</td><td>x</td><td>a</td><td>b</td><td>c</td><td>d</td><td>05-09-2025</td><td><a href='https://evil.test/x.pdf'>View</a></td></tr></tbody>"}).encode()
+
+
+def test_uprera_items_only_official_order_links():
+    items = slc.uprera_items(RERA, "https://www.up-rera.in/")
+    assert len(items) == 1
+    x = items[0]
+    assert x["url"] == "https://www.up-rera.in/ViewDocument?Param=813327012026141326169KBN.pdf"
+    assert x["date"] == "2026-01-27" and x["title"] == "Flat owners of Lion Enclave बनाम KBN INFRATECH PRIVATE LIMITED"
+    assert x["bench"] == "Divisonal Lucknow" and x["case"] == "शिकायत 320188133"
+
+
+def test_up_judgments_collected_verified_and_kept(monkeypatch, tmp_path):
+    def fake_read(url, hosts, limit=slc.MAX, check=True, post=None):
+        if url.endswith("loadjudgement"):
+            assert post == b"{}"
+            return RERA
+        if "ViewDocument" in url:
+            return b"%PDF-1.4 order"
+        if url.endswith("publications.html"):
+            return b""
+        return b"%PDF-1.7"
+    monkeypatch.setattr(slc, "read", fake_read)
+    monkeypatch.setattr(slc.time, "sleep", lambda n: None)
+    prev = tmp_path / "prev.json"
+    old = {"url": "https://www.up-rera.in/ViewDocument?Param=old.pdf", "source": "rera", "date": "2024-01-01", "title": "old"}
+    prev.write_text(json.dumps({"state": "up", "documents": [], "judgments": [old]}))
+    slc.main("up", tmp_path, prev)
+    j = json.loads((tmp_path / "up_legal.json").read_text())["judgments"]
+    assert [x["date"] for x in j] == ["2026-01-27", "2024-01-01"]  # newest first; old order kept
+    assert all(x["status"] == "verified_pdf" for x in j)

@@ -4,7 +4,7 @@ name: Mirror judgment data to Cloudflare (for the KaagazKit website)
 # in release data-latest (never a half-built folder), after a changed data build.
 on:
   workflow_run:
-    workflows: ["Build judgment data", "MP legal catalogue"]
+    workflows: ["Build judgment data", "MP legal catalogue", "State legal catalogue (RJ, UP)"]
     types: [completed]
   workflow_dispatch:
   push:
@@ -60,6 +60,10 @@ jobs:
           if gh release view mp-legal-data >/dev/null 2>&1; then
             gh release download mp-legal-data -p mp_legal.json -D web
             python3 -c 'import json; assert json.load(open("web/mp_legal.json"))["state"] == "mp"'
+          fi
+          if gh release view state-legal-data >/dev/null 2>&1; then
+            gh release download state-legal-data -p rj_legal.json -p up_legal.json -D web
+            python3 -c 'import json; assert [json.load(open(f"web/{s}_legal.json"))["state"] for s in ("rj","up")] == ["rj","up"]'
           fi
           n=$(ls web | wc -l)
           echo "downloaded $n files"

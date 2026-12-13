@@ -16,7 +16,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 async function getJSON(name) {
   if (cache[name] && !fresh) return cache[name];
   let j = null, last = null;
-  for (const base of [MIRROR, name === 'mp_legal.json' ? 'https://github.com/sunny1991-co/court-judgments-app/releases/download/mp-legal-data/' : DATA]) {
+  const own = { "mp_legal.json": "mp-legal-data", "rj_legal.json": "state-legal-data", "up_legal.json": "state-legal-data" }[name];
+  for (const base of [MIRROR, own ? `https://github.com/sunny1991-co/court-judgments-app/releases/download/${own}/` : DATA]) {
     try {
       const r = await fetch("/data?u=" + encodeURIComponent(base + name) + (fresh ? "&fresh=1" : ""));
       const x = await r.json();
@@ -875,20 +876,27 @@ function showLawUpdates(changes,focus) {
   });
   getJSON("acts_changes.json").then(d=>{if(!changes.isConnected)return;const ch=(d.changes||[]).filter(x=>x.type!=="removed"&&safe(x.url)).slice(0,25);if(ch.length)changes.querySelector("#law-approved-changes").innerHTML="<h3>समीक्षित सूची में बदलाव</h3>"+ch.map(x=>`<p class="hint">${esc(x.seen||"")} · <a href="${esc(safe(x.url))}">${esc(x.title)} ↗</a></p>`).join("");}).catch(()=>{});
 }
-async function showMpCatalogue(root) {
+const STATE_CATALOGUE = { mp: "मध्य प्रदेश", rj: "राजस्थान", up: "उत्तर प्रदेश" };
+async function showStateCatalogue(root, st) {
   const status=root.querySelector(".mp-status"),out=root.querySelector(".mp-results"),query=root.querySelector(".mp-query");
+  const id=root.dataset.req=String(Number(root.dataset.req||0)+1);
+  out.innerHTML="";status.textContent="सूची खुल रही है…";
   let data;
-  try {data=await getJSON("mp_legal.json");}
-  catch(_){try{data=await fetch("mp_legal_seed.json").then(r=>r.json());}catch(e){status.textContent="MP सूची उपलब्ध नहीं है।";return;}}
-  if(!root.isConnected||data.state!=="mp")return;
+  try {data=await getJSON(st+"_legal.json");}
+  catch(_){try{data=await fetch(st+"_legal_seed.json").then(r=>r.json());}catch(e){if(root.dataset.req===id)status.textContent=STATE_CATALOGUE[st]+" सूची उपलब्ध नहीं है।";return;}}
+  if(!root.isConnected||root.dataset.req!==id||data.state!==st)return;
   function render(){
     const q=norm(query.value), matches=t=>!q||norm(t).includes(q);
-    const docs=(data.documents||[]).filter(x=>x.status!=="broken"&&matches(x.title));
-    const src=(data.sources||[]).filter(x=>x.state==="mp"&&matches(x.title));
-    status.textContent=(data.documents||[]).filter(x=>x.status!=="broken").length+" दस्तावेज संदर्भ · "+(data.documents||[]).filter(x=>x.status==="verified_pdf").length+" मूल PDF सत्यापित · PDF मूल स्रोत पर हैं।";
-    out.innerHTML=docs.slice(0,100).map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+(x.status==="verified_pdf"?"मूल PDF जाँची गई":"स्रोत लिंक — सत्यापन बाकी")+'</p><a class="btn" href="'+esc(url)+'">मूल PDF ↗</a>'+pdfTranslationButton(url,x.title)+'</article>':"";}).join("")+
+    const live=(data.documents||[]).filter(x=>x.status!=="broken");
+    const docs=live.filter(x=>matches(x.title));
+    const orders=(data.judgments||[]).filter(x=>x.status!=="broken"&&translationPdfUrl(x.url)&&matches([x.title,x.case,x.project,x.bench].join(" ")));
+    const src=(data.sources||[]).filter(x=>x.state===st&&["rules","portal","existing"].includes(x.mode)&&matches(x.title));
+    status.textContent=live.length+" दस्तावेज संदर्भ · "+live.filter(x=>x.status==="verified_pdf").length+" मूल PDF सत्यापित"+((data.judgments||[]).length?" · "+(data.judgments||[]).length+" आधिकारिक फैसले/आदेश":"")+" · PDF मूल स्रोत पर हैं।";
+    out.innerHTML=orders.slice(0,60).map(x=>{const url=translationPdfUrl(x.url);
+        return '<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+esc([x.court,x.case,x.project,x.bench,x.date].filter(Boolean).join(" · "))+'</p><p class="hint">'+(x.status==="verified_pdf"?"मूल आदेश PDF जाँची गई":"स्रोत लिंक — सत्यापन बाकी")+'</p><a class="btn" href="'+esc(url)+'">मूल आदेश PDF ↗</a>'+pdfTranslationButton(url,x.title)+'</article>';}).join("")+
+      docs.slice(0,100).map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+(x.status==="verified_pdf"?"मूल PDF जाँची गई":"स्रोत लिंक — सत्यापन बाकी")+'</p><a class="btn" href="'+esc(url)+'">मूल PDF ↗</a>'+pdfTranslationButton(url,x.title)+'</article>':"";}).join("")+
       src.map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+(x.mode==="existing"?"मौजूदा फैसले डेटाबेस":"सरकारी पोर्टल — सामूहिक संग्रह अभी नहीं")+'</p><a class="btn" href="'+esc(url)+'">सरकारी स्रोत ↗</a></article>':"";}).join("")+
-      '<p class="hint">अभी संग्रह बाकी: '+esc((data.pending||[]).join(" · "))+'</p>';
+      ((data.pending||[]).length?'<p class="hint">अभी संग्रह बाकी: '+esc((data.pending||[]).join(" · "))+'</p>':"");
   }
   query.oninput=render;render();
 }
@@ -929,8 +937,8 @@ function showKanoon() {
   sessionStorage.removeItem("kQuery");sessionStorage.removeItem("kFocus");
   if(handed){input.value=handed;find();}else {if(focus==="state")state.focus();find();}
   showLawUpdates(changes,focus);
-  const mp=document.createElement("details");mp.className="panel";mp.innerHTML='<summary>मध्य प्रदेश — कानूनी डेटा संग्रह</summary><input class="search mp-query" placeholder="MP दस्तावेज / स्रोत खोजें"><p class="hint mp-status">सूची खुल रही है…</p><div class="mp-results"></div>';
-  changes.insertAdjacentElement("afterend",mp);mp.addEventListener("toggle",()=>{if(mp.open&&!mp.dataset.loaded){mp.dataset.loaded="1";showMpCatalogue(mp);}});
+  const mp=document.createElement("details");mp.className="panel";mp.innerHTML='<summary>राज्य — नियम, आदेश और कानूनी डेटा संग्रह</summary><select class="mp-state" aria-label="राज्य">'+Object.entries(STATE_CATALOGUE).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select><input class="search mp-query" placeholder="दस्तावेज / आदेश / स्रोत खोजें"><p class="hint mp-status">सूची खुल रही है…</p><div class="mp-results"></div>';
+  changes.insertAdjacentElement("afterend",mp);const mpState=mp.querySelector(".mp-state");mpState.onchange=()=>showStateCatalogue(mp,mpState.value);mp.addEventListener("toggle",()=>{if(mp.open&&!mp.dataset.loaded){mp.dataset.loaded="1";showStateCatalogue(mp,mpState.value);}});
   getJSON("law_archive.json").then(async d=>{
     if(!box.isConnected)return;lawArchive=d;
     const base=await loadActs();if(!box.isConnected)return;
