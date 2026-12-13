@@ -47,7 +47,7 @@ def test_official_mphc_database_coverage(tmp_path):
     cols=["citation","case","date","pet","res","pet_adv","res_adv","pdf","hi_pdf","afr","judge"]
     rows=[["2026:MPHC-JBP:123","WP 1/2026","2026-01-02","A","B","","",
            "https://mphc.gov.in/storage/upload/jabalpur/a.pdf",
-           "https://mphc.gov.in/order_translated/1/2026/a.pdf",1,"Judge"]]
+           "https://mphc.gov.in/hindi-orders/2026/CRR%20850%20Order.pdf",1,"Judge"]]
     shard("mphc_cit_2026.json.gz",cols,rows)
     manifest={"citation_schema":1,"sc":{"file":"sc.json.gz","count":1},
               "hc":[{"code":"23_23","name":"High Court of Madhya Pradesh",
@@ -63,3 +63,17 @@ def test_official_mphc_database_coverage(tmp_path):
     assert report["rows"]==1 and report["neutral_citation_rows"]==1
     assert report["afr_rows"]==1 and report["hindi_pdf_rows"]==1
     assert report["years"]["2026"]["pdf"]==1
+
+    # Official Hindi PDFs may live outside the three English-order directories
+    # and may use percent-encoded spaces in their filenames.
+    for bad_url in (
+        "http://mphc.gov.in/hindi.pdf",
+        "https://mphc.gov.in.evil.example/hindi.pdf",
+        "https://mphc.gov.in/hindi/../case.pdf",
+        "https://mphc.gov.in/hindi.pdf?download=1",
+    ):
+        rows[0][8]=bad_url
+        shard("mphc_cit_2026.json.gz",cols,rows)
+        failed=subprocess.run(["node","pipeline/journal_coverage.cjs",str(tmp_path)],
+                              cwd=root,capture_output=True)
+        assert failed.returncode!=0, bad_url
