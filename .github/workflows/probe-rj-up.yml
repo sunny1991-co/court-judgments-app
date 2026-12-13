@@ -14,9 +14,9 @@ jobs:
           set +e
           E=https://elegalix.allahabadhighcourt.in/elegalix
           J=/tmp/cj; UA="Mozilla/5.0"
-          curl -sk -c $J -b $J -A "$UA" -m 25 $E/StartWebSearch.do -o s.html; echo "== start $(wc -c < s.html)"
-          sed -e 's/<[^>]*>/ /g' s.html | tr -s ' \n' | head -c 1500; echo
-          echo "== forms"; grep -io '<form[^>]*>\|<input[^>]*>\|<select[^>]*>\|<a [^>]*href="[^"]*"' s.html | head -60
-          for p in WebShowJudgment.do WebDownloadJudgmentDocument.do WebSearchJudgmentByDate.do; do curl -sk -b $J -A "$UA" -m 20 -o /dev/null -w "$p %{http_code} %{size_download}\n" "$E/$p"; done
-          echo "== vaad"; curl -sk -A "$UA" -m 25 https://vaad.up.gov.in/ -o v.html; grep -io '<a [^>]*href="[^"]*"[^>]*>[^<]*' v.html | head -40
-          echo "== uprera"; curl -sk -A "$UA" -m 25 https://www.up-rera.in/ -o r.html; grep -io '<a [^>]*href="[^"]*"[^>]*>[^<]*' r.html | grep -i "order\|judg\|complain\|decision" | head -30
+          curl -sk -c $J -b $J -A "$UA" -m 25 $E/StartWebSearch.do -o /dev/null
+          for p in NewWebStartJudgmentDateSearch.do NewWebStartNeutralCitationSearch.do WebStartAFRSearch.do WebStartHindiJudgmentSearch.do; do
+            curl -sk -c $J -b $J -A "$UA" -m 25 "$E/$p" -o p.html; echo "=== $p $(wc -c < p.html)"
+            tr '\n' ' ' < p.html | grep -io '<form[^>]*>\|<input[^>]*>\|<select[^>]*>\|<option[^>]*>[^<]*\|<script[^>]*src[^>]*>\|captcha[^ ]*' | grep -v "option value=\"[0-9]*\">[0-9]*$" | head -40
+          done
+          echo "=== JudgementView"; curl -sk -A "$UA" -m 25 https://www.up-rera.in/JudgementView -o r.html; echo "$(wc -c < r.html)"; tr '\n' ' ' < r.html | grep -io '<form[^>]*>\|<input[^>]*>\|<select[^>]*>\|<th[^>]*>[^<]*\|<a [^>]*href="[^"]*\.pdf"' | head -40
