@@ -1,0 +1,30 @@
+name: Probe MP rules HTML (one-off)
+on:
+  push:
+    branches: [probe/mp-rules-html]
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          python - <<'PY'
+          import re, urllib.request
+          from pipeline.tls_repair import repaired_context
+          op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=repaired_context("mphc.gov.in")))
+          def get(u):
+              return op.open(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read(3_000_000).decode("utf-8", "ignore")
+          print("ROBOTS", get("https://mphc.gov.in/robots.txt")[:600].replace("\n", " | "))
+          for path in ["/rules", "/high-court-rules", "/ilr/index.html", "/ilr/ilr_monthly_issue.php"]:
+              b = get("https://mphc.gov.in" + path)
+              i = b.lower().find(".pdf")
+              print("=====", path, len(b), "pdf links:", len(re.findall(r'href="[^"]+\.pdf"', b, re.I)))
+              print("SNIP", re.sub(r"\s+", " ", b[max(0, i-1500): i+1200]))
+              # anchor texts for pdf links
+              for m in list(re.finditer(r'<a[^>]+href="([^"]+\.pdf)"[^>]*>(.*?)</a>', b, re.S | re.I))[:12]:
+                  print("A", m.group(1)[-80:], "||", re.sub(r"<[^>]+>|\s+", " ", m.group(2)).strip()[:120])
+          PY
