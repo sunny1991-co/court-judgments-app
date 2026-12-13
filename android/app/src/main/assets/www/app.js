@@ -104,6 +104,7 @@ function card(item, q) {
       <button class="btn" data-act="dl">⬇️ Download</button>
       <button class="btn" data-act="saar">📄 पूरी PDF हिंदी में</button>
       <button class="btn" data-act="paid-saar">🔒 सारांश · Paid</button>` : `<span class="meta">PDF uplabdh nahi</span>`}
+      ${item.hiPdf ? `<button class="btn" data-act="hipdf">📄 आधिकारिक हिंदी अनुवाद (MPHC)</button>` : ""}
       ${item.archivePdf ? `<button class="btn" data-act="archive">⬇️ संग्रहित मूल PDF</button>` : ""}
       ${item.cnr ? `<button class="btn" data-act="official">✔️ Official check</button>` : ""}
       <button class="btn" data-act="save">${star}</button>
@@ -200,6 +201,7 @@ $("#view").addEventListener("click", e => {
   if (!item) return;
   const act = b.dataset.act;
   if (act === "open") N.openPdf(item.pdf);
+  if (act === "hipdf" && item.hiPdf) N.openPdf(item.hiPdf);
   if (act === "dl") N.download(item.pdf, (item.fileName || item.title).slice(0, 80));
   if (act === "archive" && item.archivePdf) N.download(item.archivePdf, (item.fileName || item.title).slice(0, 80));
   if (act === "official") {
@@ -350,7 +352,15 @@ async function showJournal() {
       }
       if(!root.isConnected)return;
       let officialCount=0;
-      for(const [citation,title,date,pdf] of mpOfficialCitationRows(c,c?.shards[+shard.value]?.label,j,y,p)){
+      if(isMPHC(c)&&(!j||j==="NEUTRAL")){
+        const label=c.shards[+shard.value]?.label, years=/^\d{4}$/.test(label)?[+label]:[];
+        if(y&&!years.includes(+y)&&/^\d{4}$/.test(y))years.push(+y);
+        busy("MP हाई कोर्ट Neutral Citation (mphc.gov.in) खोज…");
+        const official=await mphcItems(c,years,(it,a)=>!!a.citation&&journalMatches(a.citation,"NEUTRAL",y,p).length>0&&ok(it));
+        if(!root.isConnected)return;
+        for(const it of official){if(matches.some(x=>x.id===it.id))continue;matches.push(it);officialCount++;}
+      }
+      for(const [citation,title,date,pdf] of officialCount?[]:mpOfficialCitationRows(c,c?.shards[+shard.value]?.label,j,y,p)){
         const it={id:"mp-official:"+citation,court:c.name,title,date,disposal:"",judge:"",desc:"",
           extra:"आधिकारिक MPHC PDF से Citation: "+citation+" · स्वतंत्र प्रारंभिक संग्रह",cnr:"",
           pdf,fileName:citation.replace(/:/g,"_"),text:norm([title,citation].join(" "))};
@@ -446,6 +456,53 @@ function hcItem(r, court) {
   };
 }
 
+// MP High Court's own records (mphc.gov.in neutral-citation, AFR and Hindi-translation search),
+// collected daily into data-latest as mphc_cit_<year>.json.gz. Only links on mphc.gov.in are used.
+const isMPHC = c => !!c && /madhya\s+pradesh/i.test(c.name || "");
+const MPHC_PDF = /^https:\/\/mphc\.gov\.in\/(?:storage\/upload|upload|order_translated)\/[^?#]+\.pdf$/i;
+function mphcItem(a, court) {
+  const parties = a.pet && a.res ? a.pet + " बनाम " + a.res : a.pet || a.res || "";
+  return {
+    id: "mphc:" + (a.citation || a.pdf) + ":" + a.case, court: court?.name || "High Court of Madhya Pradesh",
+    title: [a.case, parties].filter(Boolean).join(" — "), date: a.date, disposal: "", judge: a.judge || "", desc: "",
+    extra: [a.citation ? "Neutral Citation: " + a.citation : "", a.afr ? "AFR — रिपोर्टिंग हेतु स्वीकृत" : "",
+      a.pet_adv ? "याचिकाकर्ता अधिवक्ता: " + a.pet_adv : "", a.res_adv ? "प्रतिवादी अधिवक्ता: " + a.res_adv : "",
+      "स्रोत: mphc.gov.in"].filter(Boolean).join(" · "),
+    cnr: "", pdf: MPHC_PDF.test(a.pdf) ? a.pdf : "", hiPdf: MPHC_PDF.test(a.hi_pdf || "") ? a.hi_pdf : "",
+    fileName: String(a.citation || a.case).replace(/[^A-Za-z0-9_-]+/g, "_"),
+    text: norm([a.case, a.case.replace(" ", "/"), parties, a.citation, a.pet_adv, a.res_adv, a.judge].join(" ")),
+  };
+}
+// All official MPHC items of the given years that pass ok(); [] when the files are not published yet.
+async function mphcItems(court, years, ok = () => true) {
+  if (!isMPHC(court)) return [];
+  let index;
+  try { index = await getJSON("mphc_cit_index.json"); } catch (_) { return []; }
+  const out = [];
+  for (const y of years) {
+    const f = index?.years?.[String(y)]?.file;
+    if (!f || !/^mphc_cit_\d{4}\.json\.gz$/.test(f)) continue;
+    let data;
+    try { data = await getJSON(f); } catch (_) { continue; }
+    if (!Array.isArray(data?.cols) || !Array.isArray(data?.rows)) continue;
+    for (const r of data.rows) {
+      const a = {}; data.cols.forEach((k, i) => { a[k] = r[i]; });
+      if (typeof a.case !== "string" || typeof a.date !== "string") continue;
+      const it = mphcItem(a, court);
+      if (it.pdf && ok(it, a)) out.push(it);
+    }
+  }
+  return out;
+}
+// "WP/1077/2002 of X Vs Y" (eCourts open data) and "WP 1077/2002" (MPHC) name the same case.
+const caseKeyOf = t => { const m = String(t || "").toUpperCase().match(/^([A-Z][A-Z.()-]*)[\s/]+0*(\d+)\/(\d{4})\b/); return m ? m[1].replace(/[.]/g, "") + " " + m[2] + "/" + m[3] : ""; };
+function addMphc(list, extra) {
+  const seen = new Set(list.map(it => caseKeyOf(it.title) + "@" + String(it.date).slice(0, 10)));
+  let added = 0;
+  for (const it of extra) { const k = caseKeyOf(it.title) + "@" + it.date; if (seen.has(k)) continue; seen.add(k); list.push(it); added++; }
+  return added;
+}
+
 async function showHC() {
   $("#view").innerHTML = $("#tpl-hc").innerHTML;
   const hcQuery = sessionStorage.getItem("hcQuery"); sessionStorage.removeItem("hcQuery"); if(hcQuery) $("#q").value = hcQuery;
@@ -503,7 +560,9 @@ async function showHC() {
       const shards = c.shards.filter(s => { const [a, b] = shardYears(s); return b >= Math.min(lo, hi) && a <= Math.max(lo, hi); });
       if (!shards.length) { status("Is tareekh ka data is court mein nahi hai"); return; }
       const okq = q ? matcher(q) : () => true;
-      if (!(await scan(c, shards, it => inDates(it, d1 <= d2 ? d1 : d2, d1 <= d2 ? d2 : d1) && okq(it), "tareekh", false))) return;
+      const lo2 = d1 <= d2 ? d1 : d2, hi2 = d1 <= d2 ? d2 : d1;
+      if (!(await scan(c, shards, it => inDates(it, lo2, hi2) && okq(it), "tareekh", false))) return;
+      if (isMPHC(c)) { const ys = []; for (let y = +hi2.slice(0, 4); y >= +lo2.slice(0, 4); y--) ys.push(y); addMphc(results, await mphcItems(c, ys, it => inDates(it, lo2, hi2) && okq(it))); }
       results.sort((x, y) => String(y.date).localeCompare(String(x.date)));
       shown = PAGE;
       status(`${results.length.toLocaleString("en-IN")} judgments mile — ${esc(c.name)}, ${d1}${d2 !== d1 ? " se " + d2 : ""}` + (q ? ` · "${esc(q)}"` : ""));
@@ -534,8 +593,15 @@ async function showHC() {
       for (const r of data.rows) { const it = hcItem(r, c); if (ok(it)) results.push(it); }
       if (s.files.length > 1) delete cache[s.files[k]];
     }
+    let official = 0;
+    if (isMPHC(c)) {
+      busy("MP हाई कोर्ट की आधिकारिक सूची (mphc.gov.in) भी देख रहे हैं…");
+      const [a, b] = shardYears(s), ys = []; for (let y = b; y >= a && y >= 2011; y--) ys.push(y);
+      official = addMphc(results, await mphcItems(c, ys, ok));
+      results.sort((x, y) => String(y.date).localeCompare(String(x.date)));
+    }
     shown = PAGE;
-    status(`${results.length.toLocaleString("en-IN")} judgments mile — ${esc(c.name)}, ${esc(s.label)}` + (q ? ` · "${esc(q)}"` : ""));
+    status(`${results.length.toLocaleString("en-IN")} judgments mile — ${esc(c.name)}, ${esc(s.label)}` + (q ? ` · "${esc(q)}"` : "") + (official ? ` · इनमें ${official.toLocaleString("en-IN")} सीधे mphc.gov.in से` : ""));
     render(q);
   };
   $("#latest-judgments").onclick=async()=>{
@@ -545,8 +611,12 @@ async function showHC() {
     try{
       const data=await getJSON(s.files[0]);
       if(!root.isConnected)return;
-      results=data.rows.slice(0,50).map(r=>hcItem(r,c));shown=PAGE;
-      status("नवीनतम "+results.length+" उपलब्ध फैसले · "+c.name+" · संग्रह, लाइव फीड नहीं");
+      results=data.rows.slice(0,50).map(r=>hcItem(r,c));
+      const now=new Date().getFullYear(), official=await mphcItems(c,[now,now-1]);
+      if(!root.isConnected)return;
+      if(official.length){addMphc(results,official);results.sort((x,y)=>String(y.date).localeCompare(String(x.date)));results=results.slice(0,50);}
+      shown=PAGE;
+      status("नवीनतम "+results.length+" उपलब्ध फैसले · "+c.name+(official.length?" · mphc.gov.in की दैनिक सूची सहित":" · संग्रह, लाइव फीड नहीं"));
       render("");
     }catch(_){if(root.isConnected)status("डेटा नहीं खुला। इंटरनेट जाँचें।");}
   };
