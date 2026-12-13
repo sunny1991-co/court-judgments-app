@@ -263,3 +263,19 @@ def test_journal_coverage_separates_official_mp_references(tmp_path):
     assert pilot["count"] == 5
     assert pilot["courts"]["mp"]["by_year"] == {"2024": 2, "2025": 3}
     assert pilot["pdf_bytes_verified"] is False
+
+
+def test_domain_root_branding(tmp_path):
+    out = tmp_path / "advocate"
+    out.mkdir()
+    (out / "index.html").write_text('<head><title>x</title></head><main id="view"></main>')
+    build(out)
+    root = parse(tmp_path / "index.html")
+    assert root.title == BRAND and root.h1 == BRAND
+    assert root.meta["og:site_name"] == BRAND
+    website = next(d for d in json.loads("".join(root.ld)) if d["@type"] == "WebSite")
+    assert website["url"] == BASE.removesuffix("advocate/")
+    assert "kaagazkit-faisla" in website["alternateName"]
+    assert (tmp_path / "favicon.svg").is_file()
+    assert 'href="/favicon.svg"' in (out / "index.html").read_text()
+    assert f'href="{BASE}"' in (tmp_path / "index.html").read_text()
