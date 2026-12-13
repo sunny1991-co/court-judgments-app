@@ -23,3 +23,44 @@ def test_recovered_failure_first_and_healthy_sources_backed_up():
     pending={u:{"date":"2020","court":"SC"} for u in ("healthy","failed","new")}
     result=list(dict(select_jobs(pending,{},{"failed":now-86401},now,{"healthy":now-60})))
     assert result[0]=="failed" and set(result)=={"failed","healthy","new"}
+
+
+def _run_main(monkeypatch, tmp_path, n, clock, max_bytes=None):
+    import gzip, json
+    import pipeline.journal_pdf_archive as jpa
+    sc = {"cols": ["citation", "year", "path", "date"],
+          "rows": [[f"AIR 2020 SC {i}", 2020, f"c{i}", f"2020-01-{i+1:02d}"] for i in range(n)]}
+    files = {"manifest.json": {"sc": {"file": "sc.json.gz"}, "hc": []}, "sc.json.gz": sc}
+    def download(work, item):
+        name = item[0]
+        raw = json.dumps(files[name]).encode()
+        (work / name).write_bytes(gzip.compress(raw) if name.endswith(".gz") else raw)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(jpa, "inventory", lambda repo: {k: k for k in files})
+    monkeypatch.setattr(jpa, "download", download)
+    monkeypatch.setattr(jpa, "fetch_pdf", lambda url: (b"%PDF-" + url.encode(), 1))
+    monkeypatch.setattr(jpa, "store", lambda raw, work, repo: (str(len(raw)) + raw.decode()[-4:], "https://x/" + raw.decode()[-4:]))
+    monkeypatch.setattr(jpa.time, "monotonic", clock)
+    if max_bytes is not None:
+        monkeypatch.setattr(jpa, "MAX_BYTES", max_bytes)
+    jpa.main(tmp_path)
+    return json.loads((tmp_path / jpa.INDEX).read_text())["last_run"]
+
+
+def test_run_stops_at_time_budget(monkeypatch, tmp_path):
+    import pipeline.journal_pdf_archive as jpa
+    ticks = iter([0] + [i * 60 for i in range(1000)])
+    # Each archived PDF "takes" one minute; the run must stop at RUN_MINUTES.
+    run = _run_main(monkeypatch, tmp_path, 200, lambda: next(ticks))
+    assert int(jpa.RUN_MINUTES) <= run["saved"] <= int(jpa.RUN_MINUTES) + 1 < 200
+    assert run["attempted"] == run["saved"]
+
+
+def test_run_stops_at_storage_cap(monkeypatch, tmp_path):
+    run = _run_main(monkeypatch, tmp_path, 50, lambda: 0, max_bytes=500)
+    assert run["deferred"] == 1 and run["bytes"] <= 500 and run["attempted"] == run["saved"] + 1
+
+
+def test_default_cap_allows_full_backup():
+    import pipeline.journal_pdf_archive as jpa
+    assert jpa.MAX_BYTES >= 20 * 1024**3 and jpa.MAX_ATTEMPTS >= 3000

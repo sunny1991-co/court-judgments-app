@@ -2,7 +2,9 @@ name: Archive journal judgment PDFs
 on:
   workflow_dispatch:
   schedule:
-    - cron: '15 1,7,13,19 * * *'
+    - cron: '15 1,4,7,10,13,16,19 * * *'
+    # Only this daily run republishes the website (Cloudflare free plan: 500 deploys a month).
+    - cron: '15 22 * * *'
   push:
     branches: [main]
     paths: ['pipeline/journal_pdf_archive.py', '.github/workflows/journal-pdf-archive.yml']
@@ -28,4 +30,4 @@ jobs:
         run: |
           python -m pipeline.journal_pdf_archive journal-work
           gh release upload data-latest journal-work/journal_pdf_archive.json --clobber
-          gh workflow run web-data.yml --ref main
+          if [ "${{ github.event_name }}" != schedule ] || [ "${{ github.event.schedule }}" = '15 22 * * *' ]; then gh workflow run web-data.yml --ref main; fi
