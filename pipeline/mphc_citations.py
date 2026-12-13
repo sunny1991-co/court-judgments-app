@@ -159,26 +159,64 @@ class Source:
     def __init__(self, opener, pause=PAUSE):
         self.opener, self.pause, self.calls = opener, pause, 0
 
-    def get(self, path, **params):
-        time.sleep(self.pause)
+    def get(self, path, deadline=None, clock=time.monotonic, **params):
+        """Fetch one API page without allowing retries to run past the collector budget."""
+        def remaining():
+            return None if deadline is None else deadline - clock()
+
+        def check():
+            left = remaining()
+            if left is not None and left <= 0:
+                raise TimeoutError("MPHC run time budget exhausted")
+            return left
+
+        left = check()
+        pause = self.pause if left is None else min(self.pause, left)
+        if pause > 0:
+            time.sleep(pause)
+        check()
         self.calls += 1
         url = BASE + path + "?" + urlencode(params)
         last = None
         for attempt in range(3):
+            left = check()
+            if left is not None and left < 0.05:
+                raise TimeoutError("MPHC run time budget exhausted")
+            timeout = 60 if left is None else min(60, left)
             try:
-                with self.opener.open(urllib.request.Request(url, headers=UA), timeout=60) as r:
-                    return json.loads(r.read(20_000_000))
-            except Exception as e:  # network/JSON errors: retry, then give up for this unit
+                with self.opener.open(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                    data = json.loads(r.read(20_000_000))
+                check()
+                return data
+            except Exception as e:  # network/JSON errors: retry only while budget remains
                 last = e
-                time.sleep(3 * (attempt + 1))
+                left = remaining()
+                if left is not None and left <= 0:
+                    raise TimeoutError("MPHC run time budget exhausted") from e
+                if attempt < 2:
+                    delay = 3 * (attempt + 1)
+                    if left is not None:
+                        if left <= delay:
+                            if left > 0:
+                                time.sleep(left)
+                            raise TimeoutError("MPHC run time budget exhausted") from e
+                    time.sleep(delay)
         raise RuntimeError(f"{url}: {last}")
 
 
-def read_day(src, day):
+def _check_deadline(deadline, clock):
+    if deadline is not None and clock() >= deadline:
+        raise TimeoutError("MPHC run time budget exhausted")
+
+
+def read_day(src, day, deadline=None, clock=time.monotonic):
     """All rows for one day, or raise if any page fails (the day then keeps old rows)."""
     rows, page, total = [], 1, None
     while True:
-        d = src.get("/search-citation-datewise", citation_date=day, page=page)
+        _check_deadline(deadline, clock)
+        d = src.get("/search-citation-datewise", citation_date=day, page=page,
+                    deadline=deadline, clock=clock)
+        _check_deadline(deadline, clock)
         if not d.get("success", False):
             raise RuntimeError(f"{day}: success=false")
         meta = d.get("meta") or {}
@@ -193,10 +231,13 @@ def read_day(src, day):
     return good, int(total or 0), len(rows)
 
 
-def read_hindi(src, first, last):
+def read_hindi(src, first, last, deadline=None, clock=time.monotonic):
     out, page = [], 1
     while True:
-        d = src.get("/datewise-judgement-search", from_date=first, to_date=last, page=page)
+        _check_deadline(deadline, clock)
+        d = src.get("/datewise-judgement-search", from_date=first, to_date=last, page=page,
+                    deadline=deadline, clock=clock)
+        _check_deadline(deadline, clock)
         if not d.get("success", False):
             raise RuntimeError(f"hindi {first}: success=false")
         for r in d.get("data") or []:
@@ -243,16 +284,18 @@ def month_range(ym):
 
 def run(src, archive, today, budget=BUDGET, clock=time.monotonic):
     """Order: recent days, AFR this year, Hindi recent months, then the backfill
-    (older days newest first, older AFR years, older Hindi months) while time lasts."""
+    (older days newest first, older AFR years, older Hindi months) while time lasts.
+    The deadline is checked inside every paginated endpoint as well as between units."""
     start, st, log = clock(), archive.state, []
+    deadline = start + budget
     st.setdefault("days", {}); st.setdefault("afr_years", {}); st.setdefault("hindi_months", {})
     now = today.isoformat()
-    over = lambda: clock() - start > budget
+    over = lambda: clock() >= deadline
     counts = {"days_read": 0, "rows_read": 0}
 
     def day(d):
         try:
-            good, total, listed = read_day(src, d)
+            good, total, listed = read_day(src, d, deadline=deadline, clock=clock)
         except Exception as e:
             log.append(f"day {d}: {e}")
             return
@@ -265,7 +308,10 @@ def run(src, archive, today, budget=BUDGET, clock=time.monotonic):
 
     def afr(y):
         try:
-            d = src.get("/judgements-afr-between-dates", branch=1, from_date=f"{y}-01-01", to_date=f"{y}-12-31")
+            _check_deadline(deadline, clock)
+            d = src.get("/judgements-afr-between-dates", branch=1, from_date=f"{y}-01-01",
+                        to_date=f"{y}-12-31", deadline=deadline, clock=clock)
+            _check_deadline(deadline, clock)
         except Exception as e:
             log.append(f"afr {y}: {e}")
             return
@@ -276,7 +322,7 @@ def run(src, archive, today, budget=BUDGET, clock=time.monotonic):
 
     def hindi(ym):
         try:
-            pairs = read_hindi(src, *month_range(ym))
+            pairs = read_hindi(src, *month_range(ym), deadline=deadline, clock=clock)
         except Exception as e:
             log.append(f"hindi {ym}: {e}")
             return
