@@ -78,12 +78,17 @@ report.official_mphc_references=pilot;
 const mphcIndexFile=path.join(dir,"mphc_cit_index.json");
 const mphcDb={published:false,rows:0,neutral_citation_rows:0,afr_rows:0,hindi_pdf_rows:0,pdf_rows:0,years:{},citation_days_read:0,oldest_day_read:null};
 const isOfficialPdf=value=>{
-  let u; try{u=new URL(value);}catch{return false;}
-  const allowed=["/storage/upload/","/upload/","/order_translated/"].some(prefix=>u.pathname.startsWith(prefix));
-  const parts=u.pathname.split("/").filter(Boolean);
-  return u.protocol==="https:" && u.hostname==="mphc.gov.in" && allowed &&
-    u.pathname.endsWith(".pdf") && !u.search && !u.hash &&
-    parts.every(part=>/^[A-Za-z0-9_.-]+$/.test(part));
+  // Match the collector's trust boundary: exact HTTPS mphc.gov.in host, no
+  // port/query/fragment, and a PDF path. The court uses more than one public
+  // directory for English and Hindi orders; do not assume a fixed path prefix
+  // or reject percent-encoded spaces in official filenames.
+  const raw=String(value||"");
+  const match=raw.match(/^https:\/\/mphc\.gov\.in(\/[^?#]*)$/i);
+  if(!match)return false;
+  let decoded; try{decoded=decodeURIComponent(match[1]);}catch{return false;}
+  if(!decoded.toLowerCase().endsWith(".pdf") || decoded.includes("\\") ||
+     /[\u0000-\u001f\u007f]/.test(decoded))return false;
+  return !decoded.split("/").some(part=>part==="."||part==="..");
 };
 
 if(fs.existsSync(mphcIndexFile)){
