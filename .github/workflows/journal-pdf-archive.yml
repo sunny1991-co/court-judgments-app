@@ -37,5 +37,5 @@ jobs:
           python -m pipeline.journal_pdf_archive --next journal-work/journal_pdf_archive.json | tee next.txt
           . ./next.txt
           # GitHub starts only some scheduled runs; keep going until every cited PDF is saved.
-          if [ "$chain" = 1 ]; then gh workflow run journal-pdf-archive.yml --ref main -f chain=1; fi
+          if [ "$chain" = 1 ]; then gh workflow run journal-pdf-archive.yml --ref "${{ github.ref_name }}" -f chain=1; fi
           if [ "$publish" = 1 ] || { [ "${{ github.event_name }}" != schedule ] && [ "${{ inputs.chain }}" != 1 ]; } || [ "${{ github.event.schedule }}" = '15 22 * * *' ]; then gh workflow run web-data.yml --ref main; fi
