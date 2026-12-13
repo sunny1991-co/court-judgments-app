@@ -1032,7 +1032,7 @@ function sectionCard(law, s, why, requested=s.no) {
   const oldL = LAWS[law].old;
   const old = (s.old || []).length ? `<div class="hint">⇄ पुरानी ${oldL} धारा: <b>${s.old.map(esc).join(", ")}</b></div>` : `<div class="hint">⇄ ${oldL} का मिलान उपलब्ध तालिका में नहीं मिला</div>`;
   const none = law === "BNS" ? '<div class="hint">इस धारा का दंड / वर्गीकरण उपलब्ध तालिका में नहीं मिला। मूल कानून देखें।</div>' : "";
-  return `<article class="card"><div class="hint">${esc(s.chapter)} ${esc(s.chapter_title || "")}${s.change === "new" ? " · 🆕 नया" : s.change === "changed" ? " · ✏️ संशोधित" : ""}${why ? " · " + esc(why) : ""}</div>
+  return `<article class="card"><div class="hint">${esc(s.chapter)} ${esc(s.chapter_title || "")}${s.change === "new" ? ` · 🆕 नई धारा (${esc(oldL)} में नहीं)` : s.change === "changed" ? ` · ✏️ ${esc(oldL)} की तुलना में बदली` : ""}${why ? " · " + esc(why) : ""}</div>
     <b style="font-size:16px">${law} धारा ${esc(requested)} — ${local?esc(local[0]):`<span data-mt="${esc(s.title||"")}">${esc(s.title||"कानूनी प्रावधान")}</span>`}</b>
     ${local?`<p><b>सरल हिंदी सार:</b> ${esc(local[1])}</p>`:""}
     ${rows?`<div class="hint">केंद्रीय नियम — BNSS प्रथम अनुसूची</div>`+rows:none}
