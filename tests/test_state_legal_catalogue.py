@@ -156,3 +156,31 @@ def test_up_judgments_collected_verified_and_kept(monkeypatch, tmp_path):
     j = json.loads((tmp_path / "up_legal.json").read_text())["judgments"]
     assert [x["date"] for x in j] == ["2026-01-27", "2024-01-01"]  # newest first; old order kept
     assert all(x["status"] == "verified_pdf" for x in j)
+
+
+def test_doc_limit_allows_declared_large_official_pdf_but_capped():
+    assert slc.doc_limit({}) == slc.MAX
+    assert slc.doc_limit({"max_bytes": 32 * 1024 * 1024}) == 32 * 1024 * 1024
+    assert slc.doc_limit({"max_bytes": 10 ** 12}) == slc.DOC_MAX
+    assert slc.doc_limit({"max_bytes": "bad"}) == slc.MAX
+
+
+def test_up_revenue_code_verified_with_its_declared_limit(monkeypatch, tmp_path):
+    limits = {}
+
+    def fake_read(url, hosts, limit=slc.MAX, check=True, post=None):
+        limits[url] = limit
+        if url.endswith("loadjudgement"):
+            return RERA
+        if url.endswith("publications.html"):
+            return b""
+        return b"%PDF-1.7 test"
+    monkeypatch.setattr(slc, "read", fake_read)
+    monkeypatch.setattr(slc.time, "sleep", lambda n: None)
+    slc.main("up", tmp_path)
+    data = json.loads((tmp_path / "up_legal.json").read_text())
+    code = [d for d in data["documents"] if d["id"] == "up-revenue-code-2006"]
+    assert len(code) == 1 and code[0]["status"] == "verified_pdf"
+    assert limits[code[0]["url"]] == 32 * 1024 * 1024
+    assert code[0]["url"].startswith("https://vaad.up.gov.in/")
+    assert any(s["id"] == "revenue" and s["mode"] == "portal" for s in data["sources"])
