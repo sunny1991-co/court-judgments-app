@@ -138,7 +138,6 @@ def test_read_day_stops_before_next_page_when_budget_expires():
             return self.value
 
     src = FakeSrc({
-        (" /search-citation-datewise", "2026-12-10", 1): None,
         ("/search-citation-datewise", "2026-12-10", 1): {
             "success": True, "result": [cit(1)], "meta": {"total": 2, "has_more": True, "last_page": 2}},
         ("/search-citation-datewise", "2026-12-10", 2): {
