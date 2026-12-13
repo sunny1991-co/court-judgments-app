@@ -14,19 +14,10 @@ jobs:
           def get(u, n=3_000_000):
               r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30)
               return r.read(n).decode("utf-8", "ignore")
-          home = get("https://e-jagriti.gov.in/")
-          print("HOME", re.sub(r"\s+", " ", home)[:600])
-          js = re.findall(r'src="([^"]+\.js)"', home)
-          print("JS", js)
-          for s in js:
-              u = s if s.startswith("http") else "https://e-jagriti.gov.in/" + s.lstrip("/")
-              try:
-                  b = get(u, 15_000_000)
-              except Exception as e:
-                  print("ERRJS", u, e); continue
-              apis = sorted(set(re.findall(r'["\'`](https?://[a-z0-9.-]+(?:/[A-Za-z0-9_./-]*)?)["\'`]', b)))
-              paths = sorted(set(re.findall(r'["\'`](/?(?:api|services|v1|v2)/[A-Za-z0-9_./-]+)["\'`]', b)))
-              print("FILE", u[-60:], len(b))
-              print("  HOSTS", [a for a in apis if "e-jagriti" in a or "gov.in" in a or "nic.in" in a][:40])
-              print("  PATHS", [p for p in paths if re.search(r"judg|order|case|search|report|daily|state|commission", p, re.I)][:80])
+          b = get("https://e-jagriti.gov.in/static/js/main.6a86a415.js", 20_000_000)
+          hits = sorted(set(re.findall(r'["\'`]((?:/?[a-zA-Z0-9_-]+/){0,4}[a-zA-Z0-9_-]*(?:[Jj]udg|[Oo]rder|DailyOrder|caseStatus|getCase|[Ss]earch|captcha|Captcha)[a-zA-Z0-9_/-]*)["\'`]', b)))
+          print("HITS", len(hits)); print("LIST", hits[:200])
+          for k in ["getJudgment", "judgment", "captcha"]:
+              i = b.find(k)
+              print("CTX", k, re.sub(r"\s+", " ", b[max(0,i-400):i+400]) if i>=0 else None)
           PY
