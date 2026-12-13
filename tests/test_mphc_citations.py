@@ -155,3 +155,19 @@ def test_recent_work_comes_before_backfill():
     first_afr = calls.index("/judgements-afr-between-dates")
     assert calls[:mc.RECENT_DAYS] == ["/search-citation-datewise"] * mc.RECENT_DAYS
     assert first_afr == mc.RECENT_DAYS and calls[first_afr + 1] == "/datewise-judgement-search"
+
+
+def test_cross_year_citation_copied_to_its_year_file_and_merged_on_reload(tmp_path):
+    # Real case: 2026:MPHC-IND:9 was listed on 2025-12-31.
+    late = mc.citation_row(dict(CIT, citation_no="2026:MPHC-IND:9", disp_dt="31-12-2025"))
+    same = mc.citation_row(dict(CIT, citation_no="2026:MPHC-JBP:5", case_no_part="5", disp_dt="02-01-2026",
+                                pdf_url=CIT["pdf_url"].replace("3891", "5")))
+    arc = mc.Archive([late, same])
+    idx = mc.save(arc, tmp_path)
+    y25 = json.load(gzip.open(tmp_path / "mphc_cit_2025.json.gz"))["rows"]
+    y26 = json.load(gzip.open(tmp_path / "mphc_cit_2026.json.gz"))["rows"]
+    assert [r[0] for r in y25] == ["2026:MPHC-IND:9"]
+    assert sorted(r[0] for r in y26) == ["2026:MPHC-IND:9", "2026:MPHC-JBP:5"]
+    assert idx["years"]["2025"]["copies"] == 0 and idx["years"]["2026"]["copies"] == 1
+    again = mc.load(tmp_path)
+    assert len(again.rows) == 2                                # the copy merges back into one row
