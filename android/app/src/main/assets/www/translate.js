@@ -111,10 +111,17 @@ const Tr = (() => {
   }
 
   // what must be the same in source and translation: numbers (incl. sections, dates, amounts) and names
+  // A comma inside digits is a thousands/lakh separator only in Indian grouping ("1,50,000"):
+  // every group but the last is exactly 2 digits and the last is exactly 3 ("1,500" also fits,
+  // with no middle group). Anything else ("Sections 34,35", "धारा 34,35") is a list, not one number.
+  const GROUPED = /^\d{1,3}(?:,\d{2})*,\d{3}$/;
   function numbers(s) {
     const out = {};
     // "05" and "5" are the same number (dates come back without the leading zero)
-    for (const m of toAscii(s).replace(/(\d),(\d)/g, "$1$2").match(/\d+/g) || []) { const k = m.replace(/^0+(?=\d)/, ""); out[k] = (out[k] || 0) + 1; }
+    for (const run of toAscii(s).match(/\d+(?:,\d+)*/g) || []) {
+      const parts = GROUPED.test(run) ? [run.replace(/,/g, "")] : run.split(",");
+      for (const m of parts) { if (!m) continue; const k = m.replace(/^0+(?=\d)/, ""); out[k] = (out[k] || 0) + 1; }
+    }
     return out;
   }
   function check(src, out, dir, opts = {}) {

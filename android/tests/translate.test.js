@@ -30,6 +30,16 @@ assert.ok(f.some(x => x.includes("BNS/IPC")));
 f = Tr.check("धारा १०३ BNS, 5 मार्च 2024", "Section 103 BNS, 5 March 2024", "hi-en");
 assert.ok(!f.some(x => x.startsWith("❗")), f.join("\n"));
 
+// a comma-separated section list ("34,35") is not an Indian-grouped number ("1,50,000") and must not be
+// merged into one wrong figure — each number must be checked separately
+f = Tr.check("Sections 34,35 and 36 of IPC apply.", "भा.दं.सं. की धारा 34, 35 और 36 लागू होती हैं।", "en-hi");
+assert.ok(!f.some(x => x.startsWith("❗") && /34|35|36/.test(x)), f.join("\n"));
+f = Tr.check("Sections 34,35 and 36 of IPC apply.", "भा.दं.सं. की धारा 34 और 36 लागू होती हैं।", "en-hi");
+assert.ok(f.some(x => x.startsWith("❗") && x.includes("35")), "dropped number 35 must still be caught: " + f.join("\n"));
+// a genuinely Indian-grouped amount is still read as one number, not split on its commas
+f = Tr.check("The fine is Rs. 1,50,000/-.", "जुर्माना ₹1,50,000/- है।", "en-hi");
+assert.ok(!f.some(x => x.startsWith("❗")), f.join("\n"));
+
 // the official glossary: a term whose official equivalent is missing is suggested
 const G = JSON.parse(fs.readFileSync(path.join(__dirname, "../app/src/main/assets/www/legal-glossary.json"), "utf8"));
 assert.ok(G.terms.length > 2000 && G.source.url.startsWith("https://"));
