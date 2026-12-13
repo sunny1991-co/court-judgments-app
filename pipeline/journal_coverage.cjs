@@ -105,8 +105,15 @@ if(fs.existsSync(mphcIndexFile)){
     for(const r of d.rows){
       const citation=String(r[at.citation]||""),pdf=String(r[at.pdf]||""),hi=String(r[at.hi_pdf]||"");
       if(citation){
-        const page=citation.split(":").pop();
-        assert.equal(ctx.journalMatches(citation,"NEUTRAL",+year,page).length,1,"invalid official MPHC neutral citation");
+        // The collector stores rows by judgment/order date, while the official
+        // neutral-citation year may be one year earlier or later.
+        const match=citation.match(/^((?:19|20)\d{2}):MPHC-(JBP|IND|GWL):(\d{1,7})$/);
+        assert.ok(match,"invalid official MPHC neutral citation");
+        const citationYear=Number(match[1]);
+        assert.ok(Math.abs(citationYear-Number(year))<=1,
+          "MPHC citation year differs from judgment year by more than one");
+        assert.equal(ctx.journalMatches(citation,"NEUTRAL",citationYear,match[3]).length,1,
+          "invalid official MPHC neutral citation");
         n.citations++;
       }
       if(Number(r[at.afr]))n.afr++;
