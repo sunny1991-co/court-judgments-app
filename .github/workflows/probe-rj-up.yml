@@ -13,4 +13,8 @@ jobs:
       - shell: bash
         run: |
           set +e
-          python3 probe/vaad.py
+          echo | openssl s_client -connect vaad.up.gov.in:443 -servername vaad.up.gov.in 2>/dev/null | openssl x509 > leaf.pem
+          AIA=$(openssl x509 -in leaf.pem -noout -text | grep -o 'CA Issuers - URI:[^ ]*' | cut -d: -f2-); echo "AIA=$AIA"
+          curl -s "${AIA#URI:}" -o int.der && openssl x509 -inform der -in int.der -out int.pem && cat /etc/ssl/certs/ca-certificates.crt int.pem > bundle.pem
+          openssl x509 -in int.pem -noout -subject -issuer
+          SSL_CERT_FILE=$PWD/bundle.pem python3 probe/vaad.py
