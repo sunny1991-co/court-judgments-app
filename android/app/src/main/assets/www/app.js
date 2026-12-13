@@ -983,6 +983,16 @@ const HG = { hatya: "murder", qatl: "murder", katl: "murder", chori: "theft", dh
   jamanat: "bail", zamanat: "bail", giraftari: "arrest", griftari: "arrest", talashi: "search", hirasat: "custody", saboot: "evidence", gawah: "witness",
   gawahi: "evidence", bayan: "statement", kabooli: "confession", ikbal: "confession", sammaan: "summons", warant: "warrant", kurki: "attachment",
   ashtahar: "proclamation", nyayalay: "court", adalat: "court", appeal: "appeal", nigrani: "revision", chargesheet: "report", aarop: "charge" };
+// Bail grounds block of the combined report: statutory ground first, then verified SC judgments.
+function bailHtml(list) {
+  if (!list.length) return "";
+  const J = BailGrounds.J;
+  return `<details class="compact-detail"><summary>⚖️ जमानत के आधार और सुप्रीम कोर्ट फैसले</summary>
+    ${list.map(g => `<div class="bail-ground"><p><b>${esc(g.title)}</b><br>${esc(g.text)}<br><small>${esc(g.basis)}</small></p>
+      ${g.cases.map(id => `<p class="hint">📘 <b>${esc(J[id].name)}</b> · ${esc(J[id].scr)} · ${esc(J[id].insc)}<br>${esc(J[id].held)}<br><small>${esc(J[id].old)}</small>
+        <button type="button" class="btn" data-bail-pdf="${esc(BailGrounds.pdf(id))}">मूल फैसला PDF</button></p>`).join("")}</div>`).join("")}
+    <p class="hint">फैसलों का सार उनकी मूल PDF के headnote से लिया गया है। पुराने फैसले CrPC के समय के हैं; BNSS की समान धारा साथ लिखी है। लागू होना मामले के तथ्यों पर निर्भर है; बहस से पहले पूरा फैसला पढ़ें।</p></details>`;
+}
 async function showCaseAnalysis() {
   $("#view").innerHTML=$("#tpl-case-analysis").innerHTML;
   const input=$("#case-input"),out=$("#case-results"),stat=$("#case-status"),sel=$("#special-act"),num=$("#special-no"),go=$("#case-go");
@@ -1030,6 +1040,7 @@ async function showCaseAnalysis() {
       ${rep.out.length || rep.notes.length ? `<details class="compact-detail"><summary>ⓘ आधार और सीमाएँ</summary>
         ${rep.out.map(o => `<p><b>${esc(o.title)}</b><br>${esc(o.text)}<br><small>${esc(o.basis)}</small></p>`).join("")}
         ${rep.notes.map(n => `<p>${esc(n)}</p>`).join("")}</details>` : ""}
+      ${bailHtml(BailGrounds.grounds(rep.rows, others.some(o => o.kind === "special")))}
       ${sectionDetails}
       ${sources.length ? '<p class="hint">🔒 AI विश्लेषण · पेड सदस्यता अभी उपलब्ध नहीं है।</p>' : ""}
     </article>`;
@@ -1038,7 +1049,7 @@ async function showCaseAnalysis() {
   };
   const reset=document.createElement("button");reset.type="button";reset.className="btn wide";reset.textContent="नई खोज";go.after(reset);reset.onclick=()=>{token++;go.disabled=false;input.value="";num.value="";out.innerHTML="";stat.textContent="";input.focus();};
   if(handed)go.click();
-  out.onclick=e=>{const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,sectionAction}=b.dataset;if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
+  out.onclick=e=>{const pdf=e.target.closest("[data-bail-pdf]");if(pdf){N.openPdf(pdf.dataset.bailPdf);return;}const b=e.target.closest("[data-section-action]");if(!b)return;const {lawId,no,sectionAction}=b.dataset;if(sectionAction==="draft")handoff("draft",{draftSection:lawId+" "+no});else openJudgmentSection(lawId+" "+no,"sc");};
 }
 function showMapping() {
   $("#view").innerHTML=$("#tpl-mapping").innerHTML;
