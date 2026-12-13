@@ -12,26 +12,18 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
+          MPHC_SECONDS=420 python -m pipeline.mphc_citations out
           python - <<'PY'
-          import time
-          from pipeline import mphc_citations as mc
-          src = mc.Source(mc.opener(), pause=0.2)
-          day = "2026-12-10"
-          for extra in [{"per_page": 1000}, {"perPage": 1000}, {"limit": 1000}, {"length": 1000}, {"per_page": 200}]:
-              t = time.time(); d = src.get("/search-citation-datewise", citation_date=day, **extra)
-              print("TRY", extra, d.get("meta"), len(d.get("result") or []), round(time.time()-t, 1), "s")
-          seen, allrows = [], []
-          for rnd in range(2):
-              cits = []
-              for p in range(1, 14):
-                  d = src.get("/search-citation-datewise", citation_date=day, page=p)
-                  cits += [r["citation_no"] for r in d["result"]]
-              print("ROUND", rnd, "rows", len(cits), "unique", len(set(cits)))
-              seen.append(set(cits))
-          print("UNION", len(seen[0] | seen[1]), "DIFF", len(seen[0] ^ seen[1]))
-          bad = [r for r in d["result"] if mc.citation_row(r) is None]
-          print("INVALID on last page", len(bad), bad[:2])
-          for s in ["order_date", "citation_no", "id"]:
-              d1 = src.get("/search-citation-datewise", citation_date=day, page=1, sort=s)
-              print("SORT", s, d1["result"][0]["citation_no"])
+          import gzip, json, collections
+          s = json.load(open("out/mphc_cit_state.json"))
+          print("DAY1210", s["days"].get("2026-12-10"))
+          print("INCOMPLETE", {k: v for k, v in s["days"].items() if not v["complete"]})
+          print("AFR", s["afr_years"]); print("HINDI", s.get("hindi_months"))
+          i = json.load(open("out/mphc_cit_index.json")); print("INDEX", i["years"])
+          d = json.load(gzip.open("out/mphc_cit_2026.json.gz")); c = d["cols"]
+          rows = [dict(zip(c, r)) for r in d["rows"]]
+          print("BYDATE1210", sum(1 for r in rows if r["date"] == "2026-12-10"))
+          for r in [r for r in rows if r["hi_pdf"]][:2]: print("HIROW", json.dumps(r, ensure_ascii=False))
+          for r in [r for r in rows if r["afr"] and r["citation"]][:2]: print("AFRROW", json.dumps(r, ensure_ascii=False))
+          print("AFR_NO_CIT", sum(1 for r in rows if r["afr"] and not r["citation"]))
           PY
