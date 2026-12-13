@@ -1,0 +1,20 @@
+name: Probe MP sources (one-off)
+on:
+  push:
+    branches: [probe/mp-sources-once]
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          for u in https://mphc.gov.in/ https://www.mphc.gov.in/ilr/index.html https://portal.mphc.gov.in/ http://mphc.gov.in/ \
+                   https://govtpressmp.nic.in/ https://www.govtpress.mp.gov.in/ https://govtpress.mp.gov.in/ \
+                   https://rcms.mp.gov.in/ https://sic.mp.gov.in/ https://www.rera.mp.gov.in/ https://rera.mp.gov.in/ \
+                   https://e-jagriti.gov.in/ https://confonet.nic.in/ https://services.mp.gov.in/ https://www.mpigr.gov.in/ https://igrs.mp.gov.in/ \
+                   https://sampada.mpigr.gov.in/ https://mpvidhansabha.nic.in/ https://law.mp.gov.in/ https://www.mp.gov.in/ \
+                   https://hcservices.ecourts.gov.in/ https://judgments.ecourts.gov.in/ https://services.ecourts.gov.in/ \
+                   https://mpscdrc.mp.gov.in/ https://www.mpscdrc.mp.gov.in/ https://ncdrc.nic.in/ https://egazette.mp.gov.in/; do
+            curl -s -o /tmp/b -L --max-time 25 -A "Mozilla/5.0" -w "%{http_code} %{time_total}s %{size_download}B $u -> %{url_effective}\n" "$u" || echo "FAIL($?) $u"
+          done
