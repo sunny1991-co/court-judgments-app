@@ -7,18 +7,12 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: feature/rj-up-catalogue-in-app }
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
       - shell: bash
         run: |
           set +e
-          python -m pipeline.state_legal_catalogue up out
-          python - <<'PY'
-          import json
-          d=json.load(open("out/up_legal.json"))
-          print("RESULT", json.dumps({"failures":d["failures"],"judgments":d["judgments"]},ensure_ascii=False))
-          PY
+          U=https://elegalix.allahabadhighcourt.in/elegalix/rssfeed.do
+          for ua in "AdvocateLegalCatalogue/1.0" "Mozilla/5.0" "AdvocateLegalCatalogue/1.0"; do curl -sk -A "$ua" -m 25 -o /tmp/r -w "UA=$ua %{http_code} %{size_download}\n" $U; sleep 5; done
+          curl -sk -A "AdvocateLegalCatalogue/1.0" -m 25 -o /tmp/rb -w "robots %{http_code}\n" https://elegalix.allahabadhighcourt.in/robots.txt; head -c 300 /tmp/rb; echo
+          curl -sk -A "AdvocateLegalCatalogue/1.0" -m 25 -o /dev/null -w "rss-after-robots %{http_code}\n" $U
