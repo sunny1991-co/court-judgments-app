@@ -1,0 +1,45 @@
+name: State legal catalogue (RJ, UP)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pipeline/state_legal_catalogue.py'
+      - 'pipeline/tls_repair.py'
+      - '.github/workflows/state-legal.yml'
+      - 'android/app/src/main/assets/www/rj_legal_seed.json'
+      - 'android/app/src/main/assets/www/up_legal_seed.json'
+  schedule:
+    - cron: '40 1 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: state-legal-catalogue
+  cancel-in-progress: false
+jobs:
+  collect:
+    strategy:
+      matrix:
+        state: [rj, up]
+      fail-fast: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preserve previous ${{ matrix.state }} catalogue
+        run: |
+          mkdir -p previous out
+          if gh release view state-legal-data >/dev/null 2>&1; then
+            gh release download state-legal-data -p ${{ matrix.state }}_legal.json -D previous || true
+          fi
+      - name: Collect and verify public ${{ matrix.state }} legal references
+        run: python -m pipeline.state_legal_catalogue ${{ matrix.state }} out previous/${{ matrix.state }}_legal.json
+      - name: Publish ${{ matrix.state }} catalogue
+        run: |
+          gh release view state-legal-data >/dev/null 2>&1 || gh release create state-legal-data --title 'State legal catalogue (RJ, UP)' --notes 'Official source references; PDF bytes remain at source. See mp-legal-data for Madhya Pradesh.' --latest=false
+          gh release upload state-legal-data out/${{ matrix.state }}_legal.json --clobber

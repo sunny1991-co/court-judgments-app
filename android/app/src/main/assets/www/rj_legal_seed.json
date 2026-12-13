@@ -1,0 +1,55 @@
+{
+  "state": "rj",
+  "sources": [
+    {
+      "id": "highcourt",
+      "title": "राजस्थान उच्च न्यायालय — फैसले",
+      "url": "https://hcraj.nic.in/hcraj/",
+      "mode": "existing",
+      "state": "rj"
+    },
+    {
+      "id": "rules",
+      "title": "राजस्थान उच्च न्यायालय के नियम",
+      "url": "https://hcraj.nic.in/hcraj/rules.php",
+      "mode": "rules",
+      "state": "rj"
+    },
+    {
+      "id": "consumer",
+      "title": "उपभोक्ता आयोग — राजस्थान चयन करें",
+      "url": "https://e-jagriti.gov.in/",
+      "mode": "portal",
+      "state": "rj"
+    },
+    {
+      "id": "rera",
+      "title": "राजस्थान RERA — आदेश",
+      "url": "https://rera.rajasthan.gov.in/",
+      "mode": "portal",
+      "state": "rj"
+    },
+    {
+      "id": "gazette",
+      "title": "राजस्थान राजपत्र / विधि विभाग",
+      "url": "https://lawdepartment.rajasthan.gov.in/",
+      "mode": "portal",
+      "state": "rj"
+    },
+    {
+      "id": "stamp",
+      "title": "राजस्थान स्टाम्प और पंजीयन (IGRS)",
+      "url": "https://igrs.rajasthan.gov.in/",
+      "mode": "portal",
+      "state": "rj"
+    }
+  ],
+  "documents": [],
+  "pending": [
+    "राजस्थान राज्य सूचना आयोग के सार्वजनिक आदेश — आधिकारिक डोमेन अपुष्ट (कई परस्पर-विरोधी स्रोत मिले, अभी नहीं जोड़ा)",
+    "राजस्थान राज्य विधिक सेवा प्राधिकरण के सार्वजनिक आदेश",
+    "राजस्व न्यायालय के अंतिम आदेश — पोर्टल अपुष्ट",
+    "राजस्थान विधि आयोग की रिपोर्ट"
+  ],
+  "note": "केवल सार्वजनिक राजस्थान दस्तावेज; पोर्टल लिंक को डाउनलोड किया गया डेटा न मानें।"
+}

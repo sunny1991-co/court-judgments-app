@@ -23,6 +23,13 @@
       "state": "mp"
     },
     {
+      "id": "rules_portal",
+      "title": "MP उच्च न्यायालय के नियम (पोर्टल)",
+      "url": "https://portal.mphc.gov.in/rules",
+      "mode": "rules",
+      "state": "mp"
+    },
+    {
       "id": "circulars",
       "title": "MP उच्च न्यायालय — सर्कुलर व आदेश",
       "url": "https://portal.mphc.gov.in/circulars-orders",
