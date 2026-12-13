@@ -36,6 +36,8 @@ jobs:
         run: node android/tests/saar.test.js
       - name: Sanyukt report (multi-section rules)
         run: node android/tests/combine.test.js
+      - name: Bail grounds (BNSS text + verified SC judgments)
+        run: node android/tests/bail.test.js
       - name: Test inactive subscription and saved drafts
         run: node android/tests/ai-providers.test.js
       - name: Build release APK
