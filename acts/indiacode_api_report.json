@@ -1,0 +1,34 @@
+{
+ "mp": {
+  "state": "OK",
+  "total": 269,
+  "acts": 269,
+  "skipped_repealed_or_invalid": 0,
+  "with_pdf": 264,
+  "pdf_lookups": 269
+ },
+ "rj": {
+  "state": "OK",
+  "total": 481,
+  "acts": 481,
+  "skipped_repealed_or_invalid": 0,
+  "with_pdf": 123,
+  "pdf_lookups": 131
+ },
+ "up": {
+  "state": "OK",
+  "total": 424,
+  "acts": 424,
+  "skipped_repealed_or_invalid": 0,
+  "with_pdf": 0,
+  "pdf_lookups": 0
+ },
+ "central": {
+  "state": "OK",
+  "total": 848,
+  "acts": 848,
+  "skipped_repealed_or_invalid": 0,
+  "with_pdf": 0,
+  "pdf_lookups": 0
+ }
+}
