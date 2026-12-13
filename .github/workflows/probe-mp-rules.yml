@@ -6,24 +6,39 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
-          MP_LEGAL_VERIFY=25 python pipeline/mp_legal_catalogue.py out
           python - <<'PY'
-          import json, collections
-          d = json.load(open("out/mp_legal.json"))
-          docs = d["documents"]
-          print("TOTAL", len(docs), collections.Counter((x["source"], x["status"]) for x in docs))
-          print("FAILURES", d["failures"])
-          for x in docs:
-              if x["source"] == "rules": print("RULE", x["status"], x.get("bytes"), "|", x["title"][:110])
-          ilr = [x for x in docs if x["source"] == "ilr"]
-          yrs = collections.Counter(x["id"][4:8] for x in ilr if x["id"][4:8].isdigit())
-          print("ILR years", sorted(yrs.items()))
-          for x in ilr:
-              if x["status"] == "verified_pdf" or "digest" in x["id"]: print("ILR", x["status"], x.get("bytes"), x.get("error", "")[:80], "|", x["title"])
+          import re, urllib.request, urllib.error
+          from pipeline.tls_repair import repaired_context
+          op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=repaired_context("mphc.gov.in")))
+          def try_(u, rng=False):
+              h = {"User-Agent": "Mozilla/5.0"}
+              if rng: h["Range"] = "bytes=0-2047"
+              try:
+                  r = op.open(urllib.request.Request(u, headers=h), timeout=40)
+                  b = r.read(4096)
+                  print("OK ", r.status, b[:5], r.headers.get("Content-Range"), r.headers.get("Content-Length"), "rng" if rng else "", u[-90:])
+              except urllib.error.HTTPError as e:
+                  print("ERR", e.code, "rng" if rng else "", u[-90:])
+              except Exception as e:
+                  print("ERR", type(e).__name__, e, u[-90:])
+          for u in ["https://mphc.gov.in/ilr/assets/pdf_docs/2026/ILR_January_2026.pdf",
+                    "https://mphc.gov.in/ilr/assets/pdf_docs/2008/ILR_April_2008.pdf",
+                    "https://mphc.gov.in/ilr/assets/pdf_docs/2015/ILR_January_2015.pdf",
+                    "https://mphc.gov.in/ilr/assets/pdf_docs/2020/ILR_January_2020.pdf",
+                    "https://mphc.gov.in/ilr/docs/Yearly%20Digest%202024%20Final.pdf",
+                    "https://mphc.gov.in/PDF/RR/MP%20HIGH%20COURT%20RULES%20AMENDED%2014.03.2025.pdf",
+                    "https://mphc.gov.in/storage/PDF/web_pdf/RR/2026-06-25-Ex_166.pdf",
+                    "https://mphc.gov.in/storage/PDF/web_pdf/RR/MP%20HIGH%20COURT%20RULES%20%20(as%20amended%20upto%2002.10.2026).pdf"]:
+              try_(u); try_(u, True)
+          b = op.open(urllib.request.Request("https://mphc.gov.in/ilr/ilr_monthly_issue.php", headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read().decode("utf-8","ignore")
+          i = b.find("2008/ILR_April")
+          print("CTX2008", re.sub(r"\s+", " ", b[i-300:i+200]))
+          f = op.open(urllib.request.Request("https://mphc.gov.in/ilr/flip.html", headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read().decode("utf-8","ignore")
+          print("FLIP", re.sub(r"\s+", " ", " ".join(re.findall(r"<script[^>]*>(.*?)</script>", f, re.S)))[:1500])
           PY
