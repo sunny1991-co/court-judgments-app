@@ -254,3 +254,40 @@ def test_ilr_book_checked_by_header_only(monkeypatch):
     monkeypatch.setattr(mp, "build_opener", lambda *h: Opener())
     size, digest = mp.check_pdf("https://mphc.gov.in/ilr/docs/Yearly%20Digest%202024%20Final.pdf")
     assert (size, digest) == (48123456, "") and seen["range"] == "bytes=0-2047"
+
+
+def test_large_rule_book_downloaded_with_raised_limit(monkeypatch):
+    seen = {}
+
+    def fake_read(url, limit=mp.MAX, check=True):
+        seen["limit"] = limit
+        return b"%PDF-1.7 " + b"x" * 10
+    monkeypatch.setattr(mp, "read", fake_read)
+    url = "https://mphc.gov.in/storage/PDF/web_pdf/RR/Rules%202017.pdf"
+    size, digest = mp.check_pdf(url)
+    assert seen["limit"] == mp.PDF_MAX >= 20 * 1024 * 1024
+    assert size == 19 and len(digest) == 64
+
+
+def test_timeout_keeps_earlier_verification(monkeypatch, tmp_path):
+    from urllib.error import URLError
+    def read(url, *args):
+        if url.endswith("/rules"):
+            return b'<a href="/docs/one.pdf">MP Court Rules</a>'
+        if url.endswith("index.html"):
+            return INDEX.encode()
+        return b"%PDF-1.7 ok"
+    state = {"fail": False}
+    def check(url):
+        if state["fail"]:
+            raise URLError("timed out")
+        return 10, "a" * 64
+    monkeypatch.setattr(mp, "read", read)
+    monkeypatch.setattr(mp, "check_pdf", check)
+    monkeypatch.setattr(mp.time, "sleep", lambda n: None)
+    mp.main(tmp_path / "a")
+    state["fail"] = True
+    mp.main(tmp_path / "b", tmp_path / "a" / "mp_legal.json")
+    docs = {d["url"]: d for d in json.loads((tmp_path / "b" / "mp_legal.json").read_text())["documents"]}
+    one = docs["https://mphc.gov.in/docs/one.pdf"]
+    assert one["status"] == "verified_pdf" and one["bytes"] == 10 and "timed out" in one["error"]
