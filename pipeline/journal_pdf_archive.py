@@ -1,4 +1,7 @@
-"""Source-first link checks; keep a backup only after a failed source recovers."""
+"""Back up journal-cited judgment PDFs (original bytes, verified) up to the storage cap.
+
+The app always opens the public source first; the backup is used if that link stops working.
+Supreme Court judgments are archived first, then High Courts, newest and oldest in turn."""
 import gzip
 import hashlib
 import json
@@ -17,7 +20,7 @@ from pipeline.mirror_public_assets import inventory, download
 SC = "https://indian-supreme-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/"
 HC = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/"
 INDEX = "journal_pdf_archive.json"
-MAX_ATTEMPTS = 25
+MAX_ATTEMPTS = int(os.environ.get("JOURNAL_ARCHIVE_ATTEMPTS", "300"))  # per run; 4 runs a day
 MAX_BYTES = 2 * 1024**3  # deliberately bounded pilot; increase only after storage review
 MAX_PDF = 24 * 1024**2
 ATTRIBUTION = "Indian Supreme Court Judgments / Indian High Court Judgments, Pradeep Vanga / Dattam Labs, AWS Open Data Registry, CC BY 4.0; original PDF bytes unchanged."
@@ -116,15 +119,22 @@ def store(raw, directory, repo):
             p.unlink(missing_ok=True)
     return digest, f"https://github.com/{repo}/releases/download/{tag}/{name}"
 
-def select_jobs(pending, entries, failures, now, checked=None):
-    checked = checked or {}
-    ready = [(u,x) for u,x in pending.items() if u not in entries and now-failures.get(u,0)>=86400
-             and (u in failures or u not in checked or now-checked[u]>=30*86400)]
-    # Recovered failures are the highest priority; ordinary checks rotate.
+def select_jobs(pending, entries, failures, now, checked=None, limit=None):
+    """Next PDFs to back up: recovered failures first, then Supreme Court, then High Courts;
+    within each, newest and oldest alternate. A source that failed is retried after a day."""
+    limit = MAX_ATTEMPTS if limit is None else limit
+    ready = [(u,x) for u,x in pending.items() if u not in entries and now-failures.get(u,0)>=86400]
     retry = sorted((a for a in ready if a[0] in failures),key=lambda a:failures[a[0]])[:5]
-    newest = sorted(ready,key=lambda a:(a[1]["date"],a[0]),reverse=True)
-    oldest = sorted(ready,key=lambda a:(a[1]["date"],a[0]))
-    return list(dict(retry+newest[:10]+oldest[:15]+newest[10:]).items())[:MAX_ATTEMPTS]
+    def mixed(rows):
+        newest = sorted(rows,key=lambda a:(a[1]["date"],a[0]),reverse=True)
+        oldest = newest[::-1]
+        out = []
+        for a,b in zip(newest,oldest):
+            out += [a,b]
+        return out
+    sc = [a for a in ready if a[1].get("court")=="SC"]
+    hc = [a for a in ready if a[1].get("court")!="SC"]
+    return list(dict(retry+mixed(sc)+mixed(hc)).items())[:limit]
 
 def main(work):
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -161,10 +171,7 @@ def main(work):
         attempted+=1
         try:
             raw,pages=fetch_pdf(url)
-            if url not in failures:
-                checked[url]=now
-                healthy+=1
-                continue  # Healthy original remains on its public source; no duplicate upload.
+            healthy+=1
             if total+len(raw)>MAX_BYTES:
                 print("Backup storage limit reached",flush=True)
                 deferred+=1
