@@ -171,3 +171,15 @@ def test_cross_year_citation_copied_to_its_year_file_and_merged_on_reload(tmp_pa
     assert idx["years"]["2025"]["copies"] == 0 and idx["years"]["2026"]["copies"] == 1
     again = mc.load(tmp_path)
     assert len(again.rows) == 2                                # the copy merges back into one row
+
+
+def test_day_with_rejected_rows_is_not_reread_forever():
+    # Old state: whole listing read, a few rows failed the official check -> complete=False.
+    today = dt.date(2026, 12, 13)
+    st = {"days": {"2024-03-07": {"total": 545, "got": 516, "listed": 545, "complete": False, "checked": "2026-12-13"},
+                   "2024-03-08": {"total": 545, "got": 300, "listed": 300, "complete": False, "checked": "2026-12-13"},
+                   "2024-03-09": {"total": 0, "got": 0, "listed": 0, "complete": False, "checked": "2026-12-13"}}}
+    plan = mc.plan_days(st, today)
+    assert "2024-03-07" not in plan                # all listed rows were read
+    assert "2024-03-08" in plan and "2024-03-09" in plan  # partial listing / empty answer -> read again
+    assert "2022-02-01" in plan

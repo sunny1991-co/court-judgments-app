@@ -219,8 +219,11 @@ def plan_days(state, today, recent=RECENT_DAYS):
     while d >= FIRST_CITATION_DAY:
         s = d.isoformat()
         info = done.get(s)
-        # complete = every listed row was read, and it was read at least a week after that day
-        if not (info and info.get("complete") and info.get("checked", "") >= (d + dt.timedelta(days=7)).isoformat()):
+        # complete = the whole listing was read, at least a week after that day. Rows that
+        # fail the official-data check (no neutral citation / PDF / case) are dropped for
+        # good; re-reading the day would not change them, so they do not make it incomplete.
+        whole = info and (info.get("complete") or int(info.get("listed", 0)) >= int(info.get("total", 1)) > 0)
+        if not (whole and info.get("checked", "") >= (d + dt.timedelta(days=7)).isoformat()):
             older.append(s)
         d -= dt.timedelta(days=1)
     return recent_days + older
@@ -259,7 +262,7 @@ def run(src, archive, today, budget=BUDGET, clock=time.monotonic):
         for r in good:
             archive.put(r)
         st["days"][d] = {"total": total, "got": len(good), "listed": listed, "checked": now,
-                         "complete": listed >= total and len(good) == listed}
+                         "rejected": listed - len(good), "complete": listed >= total}
         counts["days_read"] += 1
         counts["rows_read"] += len(good)
 
