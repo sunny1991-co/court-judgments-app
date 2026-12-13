@@ -20,8 +20,12 @@ from pipeline.mirror_public_assets import inventory, download
 SC = "https://indian-supreme-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/"
 HC = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/"
 INDEX = "journal_pdf_archive.json"
-MAX_ATTEMPTS = int(os.environ.get("JOURNAL_ARCHIVE_ATTEMPTS", "300"))  # per run; 4 runs a day
-MAX_BYTES = 2 * 1024**3  # deliberately bounded pilot; increase only after storage review
+MAX_ATTEMPTS = int(os.environ.get("JOURNAL_ARCHIVE_ATTEMPTS", "5000"))  # per run; 8 runs a day
+# Each run stops after this many minutes, so the job always ends inside its timeout.
+RUN_MINUTES = float(os.environ.get("JOURNAL_ARCHIVE_MINUTES", "50"))
+# Owner asked (13-12-2026) to back up every journal-cited PDF that can be downloaded.
+# All ~35,700 cited PDFs average about 0.5 MB (about 18 GB); the cap leaves headroom.
+MAX_BYTES = int(float(os.environ.get("JOURNAL_ARCHIVE_MAX_GB", "40")) * 1024**3)
 MAX_PDF = 24 * 1024**2
 ATTRIBUTION = "Indian Supreme Court Judgments / Indian High Court Judgments, Pradeep Vanga / Dattam Labs, AWS Open Data Registry, CC BY 4.0; original PDF bytes unchanged."
 PATTERNS = (
@@ -157,17 +161,21 @@ def main(work):
     # Rotate across historical HC shards and revisit newest per court over successive runs.
     if shards:
         pos=int(state.get("cursor",0))%len(shards)
-        for i in range(min(2,len(shards))):
+        for i in range(min(4,len(shards))):
             f,c=shards[(pos+i)%len(shards)]
             pending.update(candidates(read_asset(f),c))
-        state["cursor"]=(pos+min(2,len(shards)))%len(shards)
+        state["cursor"]=(pos+min(4,len(shards)))%len(shards)
     # Retain only unarchived candidates. Never overwrite an archived original.
     for u in entries:
         pending.pop(u,None)
     total=sum(int(e["bytes"]) for e in entries.values())
     now=int(time.time())
     saved=attempted=healthy=deferred=0
+    deadline=time.monotonic()+RUN_MINUTES*60
     for url,item in select_jobs(pending,entries,failures,now,checked):
+        if time.monotonic()>deadline:
+            print("Run time budget reached",flush=True)
+            break
         attempted+=1
         try:
             raw,pages=fetch_pdf(url)
@@ -175,7 +183,7 @@ def main(work):
             if total+len(raw)>MAX_BYTES:
                 print("Backup storage limit reached",flush=True)
                 deferred+=1
-                continue
+                break
             digest,link=store(raw,work,repo)
             entries[url]={**item,"sha256":digest,"bytes":len(raw),"pages":pages,"url":link}
             total+=len(raw); saved+=1
