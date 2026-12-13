@@ -57,7 +57,7 @@ class Redirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def read(url, hosts, limit=MAX, check=True):
+def read(url, hosts, limit=MAX, check=True, post=None):
     if not allowed(url, hosts):
         raise ValueError("unapproved URL")
     host = urlsplit(url).hostname
@@ -83,7 +83,10 @@ def read(url, hosts, limit=MAX, check=True):
         if host in _repaired:
             handlers.append(HTTPSHandler(context=_repaired[host]))
         try:
-            with build_opener(*handlers).open(Request(url, headers={"User-Agent": AGENT}), timeout=45) as res:
+            headers = {"User-Agent": AGENT}
+            if post is not None:
+                headers["Content-Type"] = "application/json; charset=utf-8"
+            with build_opener(*handlers).open(Request(url, data=post, headers=headers), timeout=45) as res:
                 data = res.read(limit + 1)
             break
         except URLError as e:
@@ -100,6 +103,17 @@ def read(url, hosts, limit=MAX, check=True):
     if len(data) > limit:
         raise ValueError("response exceeds size limit")
     return data
+
+
+DOC_MAX = 40 * 1024 * 1024
+
+
+def doc_limit(d):
+    """Seed documents may declare a larger official PDF (e.g. a full code); capped at DOC_MAX."""
+    try:
+        return min(DOC_MAX, max(MAX, int(d.get("max_bytes", 0))))
+    except (TypeError, ValueError):
+        return MAX
 
 
 class Links(HTMLParser):
@@ -144,6 +158,87 @@ class Links(HTMLParser):
             self.row = None
 
 
+def _date(text):
+    """First d/m/yyyy or d-m-yyyy date in text, as yyyy-mm-dd ('' if none)."""
+    m = re.search(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b", text or "")
+    return f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}" if m else ""
+
+
+class _Rows(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows, self.row, self.cell, self.href = [], None, None, None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "tr":
+            self.row = []
+        elif tag == "td" and self.row is not None:
+            self.cell = []
+        elif tag == "a" and self.row is not None and a.get("href"):
+            self.href = a["href"]
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "td" and self.cell is not None:
+            self.row.append(" ".join(" ".join(self.cell).split()))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            if self.row:
+                self.rows.append((self.row, self.href))
+            self.row, self.href = None, None
+
+
+def uprera_items(raw, base):
+    """UP-RERA 'Important Judgement' list (official web service; order PDFs on up-rera.in)."""
+    p = _Rows()
+    p.feed(json.loads(raw)["d"])
+    out = []
+    for cells, href in p.rows:
+        if len(cells) < 7 or not href or not href.startswith("ViewDocument?Param="):
+            continue
+        _, number, complainant, promoter, project, bench, date = cells[:7]
+        out.append({"id": "uprera-" + re.sub(r"[^A-Za-z0-9]+", "-", number).strip("-"),
+                    "title": f"{complainant} बनाम {promoter}", "case": "शिकायत " + number,
+                    "project": project, "bench": bench, "date": _date(date), "url": urljoin(base, href),
+                    "source": "rera", "court": "UP RERA"})
+    return out
+
+
+def collect_judgments(seed, hosts, previous_items, failures, now):
+    """Official judgment / order lists declared in the seed; earlier items are kept."""
+    items = {x["url"]: x for x in previous_items if allowed(x.get("url", ""), hosts)}
+    for src in seed["sources"]:
+        try:
+            if src["mode"] == "uprera_judgments":
+                new = uprera_items(read(src["url"], hosts, 2 * 1024 * 1024, post=b"{}"), src["url"].rsplit("/", 2)[0] + "/")
+            else:
+                continue
+            print(src["id"], "official items:", len(new), flush=True)
+            for x in new:
+                items[x["url"]] = {**items.get(x["url"], {}), **x}
+        except Exception as e:
+            failures.append({"source": src["url"], "reason": str(e)[:200]})
+            print("Judgment source unavailable:", src["url"], type(e).__name__, str(e)[:180], flush=True)
+    # Verify the order PDFs (UP-RERA).
+    todo = sorted((x for x in items.values() if x["source"] == "rera"), key=lambda x: x.get("checked_at", ""))
+    for x in todo[:12]:
+        try:
+            data = read(x["url"], hosts)
+            if b"%PDF-" not in data[:1024]:
+                raise ValueError("not a PDF")
+            x.update(status="verified_pdf", bytes=len(data), checked_at=now)
+            x.pop("error", None)
+        except Exception as e:
+            x.update(status="broken" if isinstance(e, HTTPError) and e.code in (404, 410) else "source_link",
+                     checked_at=now, error=str(e)[:200])
+        time.sleep(1)
+    return sorted(items.values(), key=lambda x: (x.get("date", ""), x["url"]), reverse=True)
+
+
 def main(state, out, previous=None):
     if state not in SEEDS:
         raise ValueError("unknown state: " + state)
@@ -154,6 +249,7 @@ def main(state, out, previous=None):
         raise ValueError("seed/state mismatch")
     hosts = seed_hosts(seed)
     docs = {d["url"]: d for d in seed["documents"]}
+    old = {}
     if previous and Path(previous).is_file():
         old = json.loads(Path(previous).read_text())
         if old.get("state") != state:
@@ -182,7 +278,7 @@ def main(state, out, previous=None):
     candidates = sorted(docs.values(), key=lambda d: (d.get("checked_at", ""), d["url"]))
     for d in candidates[:12]:
         try:
-            data = read(d["url"], hosts)
+            data = read(d["url"], hosts, doc_limit(d))
             if b"%PDF-" not in data[:1024]:
                 raise ValueError("not a PDF")
             d.update(status="verified_pdf", bytes=len(data), sha256=hashlib.sha256(data).hexdigest(), checked_at=now)
@@ -193,11 +289,12 @@ def main(state, out, previous=None):
             d.pop("sha256", None)
             print("PDF verification unavailable:", d["id"], type(e).__name__, str(e)[:180], flush=True)
         time.sleep(1)
-    seed.update(documents=sorted(docs.values(), key=lambda d: d["title"]), updated_at=now, failures=failures)
+    judgments = collect_judgments(seed, hosts, old.get("judgments", []), failures, now)
+    seed.update(documents=sorted(docs.values(), key=lambda d: d["title"]), judgments=judgments, updated_at=now, failures=failures)
     (out / (state + "_legal.json")).write_text(json.dumps(seed, ensure_ascii=False, indent=2), encoding="utf-8")
     print(state.upper(), "catalogue:", len(docs), "document references;",
           sum(d["status"] == "verified_pdf" for d in docs.values()), "verified source PDFs;",
-          len(failures), "source failures", flush=True)
+          len(judgments), "official judgments/orders;", len(failures), "source failures", flush=True)
 
 
 if __name__ == "__main__":

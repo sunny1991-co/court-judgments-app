@@ -133,6 +133,43 @@ def nav():
         f'<li><a href="{BASE}{slug}/">{escape(p[0])}</a></li>' for slug,p in PAGES.items()
     ) + '</ul></nav>'
 
+
+def write_favicon_png(path):
+    """Write a square PNG favicon supported by Google Search."""
+    import struct, zlib
+    n = 96
+    px = bytearray([23, 50, 77, 255] * n * n)
+    def dot(x, y, radius=2):
+        for yy in range(max(0,y-radius), min(n,y+radius+1)):
+            for xx in range(max(0,x-radius), min(n,x+radius+1)):
+                if (xx-x)**2 + (yy-y)**2 <= radius*radius:
+                    i=(yy*n+xx)*4
+                    px[i:i+4]=bytes((255,255,255,255))
+    def line(x0,y0,x1,y1):
+        dx,dy=abs(x1-x0),abs(y1-y0)
+        sx=1 if x0<x1 else -1
+        sy=1 if y0<y1 else -1
+        err=dx-dy
+        while True:
+            dot(x0,y0)
+            if x0==x1 and y0==y1: break
+            e=2*err
+            if e > -dy: err-=dy; x0+=sx
+            if e < dx: err+=dx; y0+=sy
+    line(48,14,48,80)
+    line(27,80,69,80)
+    line(17,31,79,31)
+    for x in (22,74):
+        line(x,31,x-12,60)
+        line(x,31,x+12,60)
+        line(x-12,60,x+12,60)
+    raw=b"".join(bytes((0,))+bytes(px[y*n*4:(y+1)*n*4]) for y in range(n))
+    def chunk(kind,data):
+        return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+    png=bytes.fromhex("89504e470d0a1a0a")+chunk(b"IHDR",struct.pack(">2I5B",n,n,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b"")
+    Path(path).write_bytes(png)
+
+
 def build(out):
     out = Path(out)
     index = out / "index.html"
@@ -142,11 +179,12 @@ def build(out):
     html, count = re.subn(r"<title>[^<]*</title>", lambda m: head, html, count=1)
     assert count == 1, "index.html has no <title>"
     html = html.replace('<main id="view"></main>', '<main id="view"></main><details class="panel seo-guides compact-detail"><summary>कानूनी जानकारी एवं सहायता</summary><h1 style="font-size:1rem">' + BRAND + '</h1><p class="hint">स्वतंत्र कानूनी सूचना सेवा, सरकारी ऐप नहीं।</p>' + nav() + '</details>')
-    icon = '<link rel="icon" type="image/svg+xml" href="/favicon.svg">'
+    icon = '<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg">'
     index.write_text(html.replace("</head>", icon + "</head>", 1))
     root = out.parent / "index.html"
     if not root.exists():
         root.write_text(f'<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{BRAND}</title><link rel="canonical" href="{ORIGIN}/">{og(BRAND, HOME_DESC, ORIGIN + "/")}{json_ld()}{icon}</head><body><main><h1>{BRAND}</h1><p>{escape(HOME_DESC)}</p><a href="{BASE}">Advocate खोलें</a>{nav()}</main></body></html>', encoding="utf-8")
+    write_favicon_png(out.parent / "favicon-96x96.png")
     (out.parent / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#17324d"/><path d="M32 10v42M19 52h26M10 20h44M16 20l-8 20h16zM48 20l-8 20h16z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>', encoding="utf-8")
     for slug,(title,desc,sections,route,cta,links) in PAGES.items():
         directory=out/slug

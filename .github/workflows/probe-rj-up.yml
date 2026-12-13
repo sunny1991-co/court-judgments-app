@@ -13,4 +13,4 @@ jobs:
       - shell: bash
         run: |
           set +e
-          bash probe/vaad_pdfs.sh
+          bash probe/run_up.sh

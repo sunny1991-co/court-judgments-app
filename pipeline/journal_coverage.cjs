@@ -71,5 +71,57 @@ if(m.hc.some(c=>/madhya\s+pradesh/i.test(c.name||"") && c.shards.some(s=>["2024"
   assert.ok(pilot.count>0,"No official MPHC reference reachable through manifest court/year selection");
 }
 report.official_mphc_references=pilot;
+
+// The separate official MP High Court collector is published as mphc_cit_index.json
+// plus yearly shards. Count its real rows here; the five static pilot links above
+// are only a fallback and must not be mistaken for the full official database.
+const mphcIndexFile=path.join(dir,"mphc_cit_index.json");
+const mphcDb={published:false,rows:0,neutral_citation_rows:0,afr_rows:0,hindi_pdf_rows:0,pdf_rows:0,years:{},citation_days_read:0,oldest_day_read:null};
+const isOfficialPdf=value=>{
+  // Match the collector's trust boundary: exact HTTPS mphc.gov.in host, no
+  // port/query/fragment, and a PDF path. The court uses more than one public
+  // directory for English and Hindi orders; do not assume a fixed path prefix
+  // or reject percent-encoded spaces in official filenames.
+  const raw=String(value||"");
+  const match=raw.match(/^https:\/\/mphc\.gov\.in(\/[^?#]*)$/i);
+  if(!match)return false;
+  let decoded; try{decoded=decodeURIComponent(match[1]);}catch{return false;}
+  if(!decoded.toLowerCase().endsWith(".pdf") || decoded.includes("\\") ||
+     /[\u0000-\u001f\u007f]/.test(decoded))return false;
+  return !decoded.split("/").some(part=>part==="."||part==="..");
+};
+
+if(fs.existsSync(mphcIndexFile)){
+  const idx=JSON.parse(fs.readFileSync(mphcIndexFile));
+  assert.ok(idx.years&&typeof idx.years==="object"&&!Array.isArray(idx.years),"invalid MPHC year index");
+  for(const [year,info] of Object.entries(idx.years).sort((a,b)=>a[0].localeCompare(b[0]))){
+    if(year.length!==4 || ![...year].every(ch=>ch>="0"&&ch<="9")) throw new Error("invalid MPHC year");
+    assert.ok(info && info.file === "mphc_cit_" + year + ".json.gz","invalid MPHC shard name");
+    const d=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir,info.file))));
+    assert.ok(Array.isArray(d.cols)&&Array.isArray(d.rows));
+    const at=Object.fromEntries(["citation","pdf","hi_pdf","afr"].map(k=>[k,d.cols.indexOf(k)]));
+    for(const k of ["citation","pdf","hi_pdf","afr"])assert.ok(at[k]>=0,"MPHC shard missing "+k);
+    const n={rows:d.rows.length,citations:0,afr:0,hindi:0,pdf:0};
+    for(const r of d.rows){
+      const citation=String(r[at.citation]||""),pdf=String(r[at.pdf]||""),hi=String(r[at.hi_pdf]||"");
+      if(citation){
+        const page=citation.split(":").pop();
+        assert.equal(ctx.journalMatches(citation,"NEUTRAL",+year,page).length,1,"invalid official MPHC neutral citation");
+        n.citations++;
+      }
+      if(Number(r[at.afr]))n.afr++;
+      if(hi)n.hindi++;
+      if(pdf){assert.ok(isOfficialPdf(pdf),"invalid official MPHC PDF URL");n.pdf++;}
+      if(hi)assert.ok(isOfficialPdf(hi),"invalid official MPHC Hindi PDF URL");
+    }
+    for(const k of ["rows","citations","afr","hindi"])assert.equal(n[k],Number(info[k]),"MPHC index mismatch "+year+" "+k);
+    mphcDb.rows+=n.rows;mphcDb.neutral_citation_rows+=n.citations;mphcDb.afr_rows+=n.afr;mphcDb.hindi_pdf_rows+=n.hindi;mphcDb.pdf_rows+=n.pdf;
+    mphcDb.years[year]=n;
+  }
+  mphcDb.published=Object.keys(mphcDb.years).length>0;
+  mphcDb.citation_days_read=Number(idx.citation_days_read||0);
+  mphcDb.oldest_day_read=idx.oldest_day_read||null;
+}
+report.official_mphc_database=mphcDb;
 console.log("Journal coverage (actual data rows, not unique judgments):",JSON.stringify(report));
 fs.writeFileSync(path.join(dir,"journal_coverage.json"),JSON.stringify(report));
