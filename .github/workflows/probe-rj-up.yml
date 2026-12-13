@@ -9,33 +9,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
       - shell: bash
         run: |
           set +e
-          for u in \
-            https://hcraj.nic.in/ \
-            https://hcraj.nic.in/cishcraj-jdp/ \
-            https://hcraj.nic.in/hcraj/ \
-            https://www.allahabadhighcourt.in/ \
-            https://elegalix.allahabadhighcourt.in/elegalix/StartWebSearch.do \
-            https://allahabadhighcourt.in/apps/judgments/ \
-            https://www.allahabadhighcourt.in/apps/status_ccms/index.php/judgment-search \
-            https://egazette.rajasthan.gov.in/ \
-            https://finance.rajasthan.gov.in/ \
-            https://rera.rajasthan.gov.in/ \
-            https://www.up-rera.in/ \
-            https://upgazette.up.gov.in/ \
-            https://dpsup.up.gov.in/ \
-            https://upsic.up.gov.in/ \
-            https://ric.rajasthan.gov.in/ \
-            https://igrs.up.gov.in/ \
-            https://epanjiyan.rajasthan.gov.in/ \
-            https://vaad.up.nic.in/ \
-            https://rrcourt.rajasthan.gov.in/ \
-            https://lrc.rajasthan.gov.in/ \
-            https://landrevenue.rajasthan.gov.in/ \
-            https://scdrc.rajasthan.gov.in/ \
-            https://upscdrc.gov.in/ \
-            https://hcservices.ecourts.gov.in/ \
-            ; do r=$(curl -sk -L -m 20 -o /tmp/p -w "%{http_code} %{size_download} %{url_effective}" -A "Mozilla/5.0" "$u" 2>&1); t=$(grep -o -i "<title>[^<]*" /tmp/p 2>/dev/null | head -1 | cut -c8-80); c=$(grep -c -i "captcha" /tmp/p 2>/dev/null); echo "$r | captcha:$c | $t"; done
+          E=https://elegalix.allahabadhighcourt.in/elegalix
+          J=/tmp/cj; UA="Mozilla/5.0"
+          curl -sk -c $J -b $J -A "$UA" -m 25 $E/StartWebSearch.do -o s.html; echo "== start $(wc -c < s.html)"
+          sed -e 's/<[^>]*>/ /g' s.html | tr -s ' \n' | head -c 1500; echo
+          echo "== forms"; grep -io '<form[^>]*>\|<input[^>]*>\|<select[^>]*>\|<a [^>]*href="[^"]*"' s.html | head -60
+          for p in WebShowJudgment.do WebDownloadJudgmentDocument.do WebSearchJudgmentByDate.do; do curl -sk -b $J -A "$UA" -m 20 -o /dev/null -w "$p %{http_code} %{size_download}\n" "$E/$p"; done
+          echo "== vaad"; curl -sk -A "$UA" -m 25 https://vaad.up.gov.in/ -o v.html; grep -io '<a [^>]*href="[^"]*"[^>]*>[^<]*' v.html | head -40
+          echo "== uprera"; curl -sk -A "$UA" -m 25 https://www.up-rera.in/ -o r.html; grep -io '<a [^>]*href="[^"]*"[^>]*>[^<]*' r.html | grep -i "order\|judg\|complain\|decision" | head -30
