@@ -10,7 +10,9 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - shell: bash
+        run: |
+          set +e
           for u in \
             https://hcraj.nic.in/ \
             https://hcraj.nic.in/cishcraj-jdp/ \
