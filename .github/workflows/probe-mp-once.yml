@@ -13,20 +13,25 @@ jobs:
         with: { python-version: "3.12" }
       - run: |
           python - <<'PY'
-          import re, ssl, urllib.request
+          import re, urllib.request
           from pipeline.tls_repair import repaired_context
-          for host in ["mphc.gov.in", "www.mphc.gov.in"]:
-              ctx = repaired_context(host)
-              print("CTX", host, bool(ctx))
-              if not ctx: continue
-              op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx))
-              for path in ["/", "/ilr/index.html", "/index.php/judgements", "/judgement", "/rules", "/ilr/", "/index.php/ilr"]:
-                  try:
-                      r = op.open(urllib.request.Request(f"https://{host}{path}", headers={"User-Agent": "Mozilla/5.0"}), timeout=25)
-                      b = r.read(400000).decode("utf-8", "ignore")
-                      links = sorted(set(re.findall(r'href="([^"#]+)"', b)))
-                      print("OK", r.status, host+path, "->", r.geturl(), len(b), "title:", (re.search(r"<title>(.*?)</title>", b, re.S|re.I) or [None, ""])[1].strip()[:80])
-                      print("   links:", [l for l in links if re.search(r"ilr|judg|pdf|rule|citation|order", l, re.I)][:40])
-                  except Exception as e:
-                      print("ERR", host+path, type(e).__name__, str(e)[:150])
+          op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=repaired_context("mphc.gov.in")))
+          def get(u, n=600000):
+              r = op.open(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30)
+              return r.read(n).decode("utf-8", "ignore")
+          for path in ["/judgements", "/neutral-citation", "/judgements-afr-front", "/hi-judgements", "/ilr/ilr_monthly_issue.php", "/ilr/afr_judgemnt_report.php", "/ilrs", "/circulars-orders", "/high-court-rules"]:
+              try:
+                  b = get("https://mphc.gov.in" + path)
+              except Exception as e:
+                  print("ERR", path, e); continue
+              print("=====", path, len(b))
+              for m in re.finditer(r"(fetch\(|\$\.(?:ajax|get|post)\(|url\s*:|axios\.|action=\"|XMLHttpRequest|api/)", b):
+                  s = b[max(0, m.start()-120): m.start()+260].replace("\n", " ")
+                  print("  JS>", re.sub(r"\s+", " ", s))
+              for s in re.findall(r'<script[^>]+src="([^"]+)"', b): print("  SRC", s)
+              forms = re.findall(r"<form.*?</form>", b, re.S)
+              for f in forms[:3]: print("  FORM", re.sub(r"\s+", " ", f)[:700])
+              if "ilr" in path:
+                  print("  TEXT", re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", b))[:1500])
+                  print("  LINKS", sorted(set(re.findall(r'href="([^"#]+)"', b)))[:80])
           PY
