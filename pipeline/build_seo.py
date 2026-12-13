@@ -146,7 +146,7 @@ def build(out):
     index.write_text(html.replace("</head>", icon + "</head>", 1))
     root = out.parent / "index.html"
     if not root.exists():
-        root.write_text(f'<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{BRAND}</title><link rel="canonical" href="{ORIGIN}/">{og(BRAND, HOME_DESC, ORIGIN + "/")}{json_ld()}{icon}</head><body><main><h1>{BRAND}</h1><p>{escape(HOME_DESC)}</p><a href="{BASE}">Advocate खोलें</a></main></body></html>', encoding="utf-8")
+        root.write_text(f'<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{BRAND}</title><link rel="canonical" href="{ORIGIN}/">{og(BRAND, HOME_DESC, ORIGIN + "/")}{json_ld()}{icon}</head><body><main><h1>{BRAND}</h1><p>{escape(HOME_DESC)}</p><a href="{BASE}">Advocate खोलें</a>{nav()}</main></body></html>', encoding="utf-8")
     (out.parent / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#17324d"/><path d="M32 10v42M19 52h26M10 20h44M16 20l-8 20h16zM48 20l-8 20h16z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>', encoding="utf-8")
     for slug,(title,desc,sections,route,cta,links) in PAGES.items():
         directory=out/slug
