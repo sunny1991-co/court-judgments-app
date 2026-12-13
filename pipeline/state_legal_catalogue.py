@@ -105,6 +105,17 @@ def read(url, hosts, limit=MAX, check=True, post=None):
     return data
 
 
+DOC_MAX = 40 * 1024 * 1024
+
+
+def doc_limit(d):
+    """Seed documents may declare a larger official PDF (e.g. a full code); capped at DOC_MAX."""
+    try:
+        return min(DOC_MAX, max(MAX, int(d.get("max_bytes", 0))))
+    except (TypeError, ValueError):
+        return MAX
+
+
 class Links(HTMLParser):
     def __init__(self, base, hosts):
         super().__init__(convert_charrefs=True)
@@ -267,7 +278,7 @@ def main(state, out, previous=None):
     candidates = sorted(docs.values(), key=lambda d: (d.get("checked_at", ""), d["url"]))
     for d in candidates[:12]:
         try:
-            data = read(d["url"], hosts)
+            data = read(d["url"], hosts, doc_limit(d))
             if b"%PDF-" not in data[:1024]:
                 raise ValueError("not a PDF")
             d.update(status="verified_pdf", bytes=len(data), sha256=hashlib.sha256(data).hexdigest(), checked_at=now)
