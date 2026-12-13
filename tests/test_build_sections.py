@@ -42,3 +42,29 @@ def test_bnss_and_bsa_tables():
 63           65B         Admissibility of electronic records."""
     got = dict(bs.pairs_for(bsa, "BSA"))
     assert got["1"] == ["1"] and got["2"] == ["3"] and got["2(1)(a)"] == ["3"] and got["63"] == ["65B"]
+
+
+def test_wrapped_and_tight_columns_from_official_tables():
+    # Layouts copied from the official BNSS-CrPC and BSA-IEA comparison tables.
+    bnss = """35   When police may arrest         41 &        A new subsection 7 is added: "No arrest shall be made
+     without warrant.               41A         without prior permission of an officer not below the rank of
+36   Procedure of arrest and         41B        The words "any other person" is added are clause (c)."""
+    got = dict(bs.pairs_for(bnss, "BNSS"))
+    assert got["35"] == ["41", "41A"] and got["36"] == ["41B"]
+    bsa = """First        28 Confession made after removal        Heading is dropped as section is included as proviso.
+proviso         of impression caused by
+to              inducement, threat or promise,
+section         relevant.
+22
+Proviso      27 How much of information              Heading is dropped as the section is included as
+to              received from accused may be         proviso.
+section         proved.
+23
+118 113B         Presumption as to dowry death.      The words "section 304B of the Indian Penal Code
+        48 53A          Evidence of character or              No change.
+120 114A         Presumption as to absence of IPC sections are replaced by corresponding BNS"""
+    got = bs.pairs_for(bsa, "BSA")
+    assert ("22", ["28"]) in got and ("23", ["27"]) in got
+    assert ("118", ["113B"]) in got and ("48", ["53A"]) in got and ("120", ["114A"]) in got
+    # summary text that merely mentions numbers is not a row
+    assert not bs.pairs_for("relevant under section 26 or 27. [", "BSA")

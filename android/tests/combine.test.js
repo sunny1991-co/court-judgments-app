@@ -55,3 +55,18 @@ assert.ok(r.some(x => x.includes("अदालत की अनुमति स�
 const rep = R.build([sec("318(4)")], [{ label: "NDPS 20", kind: "special" }, { label: "BNSS 35", kind: "procedure" }], states, "");
 assert.ok(rep.notes.some(n => n.includes("NDPS 20")) && rep.notes.some(n => n.includes("BNSS 35")));
 console.log("combine ok");
+
+// BNSS 359 tables must match the official section text shipped in bnss.json.
+{
+  const C = require("../app/src/main/assets/www/combine.js");
+  const d = JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "../app/src/main/assets/www/bnss.json"), "utf8"));
+  const t = d.sections.find(s => s.no === "359").text.split("\n");
+  const ext = p => { const s = new Set(); for (const m of p.replace(/2023/g, "").replace(/section\s+\d+\(\d\)/gi, "").matchAll(/(?:^|[\s,])(\d{2,3}(?:\([0-9a-z]+\))?)(?=[\s,]|$)/g)) s.add(m[1]); return [...s].sort(); };
+  const free = ext(t[0]), court = ext(t[1]);
+  require("node:assert/strict").deepEqual(free, Object.keys(C.FREE).sort(), "359(1) table");
+  // 356(2) is in both tables: ordinary defamation is 359(1); the President/Governor/Minister
+  // case on a public-prosecutor complaint is 359(2) — the FREE entry carries that exception.
+  require("node:assert/strict").deepEqual(court.filter(x => x !== "356(2)"), Object.keys(C.COURT).sort(), "359(2) table");
+  require("node:assert/strict").match(C.FREE["356(2)"], /राष्ट्रपति/);
+  console.log("BNSS 359 compounding tables match official text PASS");
+}
