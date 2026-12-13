@@ -9,11 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
       - shell: bash
         run: |
           set +e
-          UA="AdvocateLegalCatalogue/1.0"; V=https://vaad.up.gov.in
-          for p in Search_Judgement.aspx search_judgment_date_wise.aspx MemberWise_Judgement_Search.aspx; do
-            curl -sk -A "$UA" -m 25 "$V/$p" -o p.html -w "=== $p %{http_code} %{size_download}\n"
-            tr '\n' ' ' < p.html | grep -io '<input [^>]*>\|<select[^>]*>\|captcha[^ "]*\|<img [^>]*captcha[^>]*>' | grep -v 'type="hidden"' | cut -c1-200 | head -25
-          done
+          python3 probe/vaad.py
