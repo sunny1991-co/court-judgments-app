@@ -80,3 +80,47 @@ def test_archive_order_skips_recent_checks_and_failures():
           "checked_old":{"attempted":"2026-11-10"}}
     order=archive_order(rows,"2026-12-10")
     assert order==["new","failed_old","checked_old"]
+
+def _cert_error():
+    import ssl
+    from urllib.error import URLError
+    return URLError(ssl.SSLCertVerificationError(1, "unable to get local issuer certificate"))
+
+class _Resp:
+    def __init__(self, data, url): self.data, self.url = data, url
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def geturl(self): return self.url
+    def read(self, n): return self.data[:n]
+
+def test_fetch_repairs_incomplete_chain_once(monkeypatch):
+    import pipeline.law_archive as la
+    url = "https://egazette.gov.in/WriteReadData/2026/271439.pdf"
+    seen, repairs = [], []
+    class Opener:
+        def __init__(self, handlers): self.handlers = handlers
+        def open(self, req, timeout):
+            seen.append(len(self.handlers))
+            if len(self.handlers) == 1:
+                raise _cert_error()
+            return _Resp(b"%PDF-1.4 ok", req.full_url)
+    monkeypatch.setattr(la, "_repaired", {})
+    monkeypatch.setattr(la.time, "sleep", lambda s: None)
+    monkeypatch.setattr(la, "build_opener", lambda *h: Opener(h))
+    monkeypatch.setattr(la, "repaired_context", lambda host: repairs.append(host) or la.ssl.create_default_context())
+    assert la.fetch(url) == (b"%PDF-1.4 ok", url)
+    assert repairs == ["egazette.gov.in"] and seen == [1, 2]
+    la.fetch(url)  # repaired context reused, no second repair
+    assert repairs == ["egazette.gov.in"]
+
+def test_fetch_stays_failed_when_chain_cannot_be_repaired(monkeypatch):
+    import pipeline.law_archive as la
+    class Opener:
+        def __init__(self, handlers): pass
+        def open(self, req, timeout): raise _cert_error()
+    monkeypatch.setattr(la, "_repaired", {})
+    monkeypatch.setattr(la.time, "sleep", lambda s: None)
+    monkeypatch.setattr(la, "build_opener", lambda *h: Opener(h))
+    monkeypatch.setattr(la, "repaired_context", lambda host: None)
+    with pytest.raises(RuntimeError, match="CERTIFICATE|issuer"):
+        la.fetch("https://egazette.gov.in/WriteReadData/2026/271439.pdf")
