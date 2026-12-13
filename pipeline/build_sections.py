@@ -265,15 +265,35 @@ def pairs_for(txt: str, law: str):
     if law == "BNS":
         return bprd_map(txt)
     out = []
-    for line in txt.splitlines():
+    lines = txt.splitlines()
+    for i, line in enumerate(lines):
         if law == "BNSS":   # 'BNSS  Subject  CrPC  Summary'  — CrPC may touch the summary ("41 No change.")
-            m = re.match(r"^\s{0,4}(\d{1,3}[A-Z]?(?:\(\d+\))?)\s{2,}(\S.*?)\s{2,}(" + OLDNUM + r"(?:\s*(?:&|and|,)\s*" + OLDNUM + r")*)(?:\s*&)?(?:\s|$)", line)
+            m = re.match(r"^\s{0,4}(\d{1,3}[A-Z]?(?:\(\d+\))?)\s{2,}(\S.*?)\s{2,}(" + OLDNUM + r"(?:\s*(?:&|and|,)\s*" + OLDNUM + r")*)(\s*&)?(?:\s|$)", line)
             if m:
-                out.append((m.group(1), re.findall(OLDNUM, m.group(3))))
+                olds = re.findall(OLDNUM, m.group(3))
+                # "41 &" with the rest of the CrPC list wrapped onto the next line ("41A").
+                if m.group(4) and i + 1 < len(lines):
+                    nxt = re.match(r"^\s+\S.*?\s{2,}(" + OLDNUM + r"(?:\s*(?:&|and|,)\s*" + OLDNUM + r")*)(?:\s{2,}|$)", lines[i + 1])
+                    if nxt:
+                        olds += re.findall(OLDNUM, nxt.group(1))
+                out.append((m.group(1), olds))
         else:               # 'BSA  IEA  Subject  Summary' — IEA like "3, para 1", "IEA 3", "New"
-            m = re.match(r"^\s{0,10}(\d{1,3}(?:\s?\(\s?\w{1,4}\s?\))*)(?:\s{2,}|\s+(?=IEA\b))(?:IEA\s+)?(" + OLDNUM + r"(?:\s*(?:&|and|,)\s*" + OLDNUM + r")*)(?:,\s*para\s*\d+)?\b", line)
+            # The column gap can shrink to one space ("118 113B         Presumption ...").
+            m = re.match(r"^\s{0,10}(\d{1,3}(?:\s?\(\s?\w{1,4}\s?\))*)(?:\s{2,}|\s+(?=IEA\b)|\s(?=" + OLDNUM + r"\s{2,}))(?:IEA\s+)?(" + OLDNUM + r"(?:\s*(?:&|and|,)\s*" + OLDNUM + r")*)(?:,\s*para\s*\d+)?\b", line)
             if m and not re.match(r"^\s*\d{4}\b", line):
                 out.append((re.sub(r"\s", "", m.group(1)), re.findall(OLDNUM, m.group(2))))
+                continue
+            # "Proviso  27 ..." / "Second proviso 29 ..." rows: the BSA section number ends the
+            # wrapped first column ("to" / "section" / "23").
+            m = re.match(r"^(?:[Pp]roviso|(?:First|Second|Third)(?:\s+proviso)?)\s+(" + OLDNUM + r")\s+\S", line)
+            if m and not re.search(r"proviso", line, re.I) and not (i + 1 < len(lines) and lines[i + 1].startswith("proviso")):
+                m = None
+            if m:
+                for follow in lines[i + 1:i + 7]:
+                    sec = re.match(r"^(\d{1,3})\s*$", follow) or re.match(r"^(\d{1,3})\s{2,}", follow) if not re.match(r"^\s", follow) else None
+                    if sec:
+                        out.append((sec.group(1), [m.group(1)]))
+                        break
     return out
 
 
