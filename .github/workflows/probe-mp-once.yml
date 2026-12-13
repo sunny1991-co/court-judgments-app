@@ -21,33 +21,34 @@ jobs:
           def get(u, h=H):
               r = op.open(urllib.request.Request(u, headers=h), timeout=40)
               return r.status, r.headers.get("content-type"), r.read(3_000_000).decode("utf-8", "ignore")
-          s, ct, page = get("https://mphc.gov.in/judgements", {"User-Agent": "Mozilla/5.0"})
-          for fid in ["datewiseForm", "citationDatewiseForm", "judgement_between_dates_afr", "naturewiseForm"]:
-              m = re.search(r'<form[^>]+id="%s".*?</form>' % fid, page, re.S)
-              if m: print("FORMFIELDS", fid, re.findall(r'name="([^"]+)"(?:[^>]*value="([^"]*)")?', m.group(0))[:20])
-          # the JS that builds the datewise URL
-          for m in re.finditer(r"datewiseForm|citationDatewiseForm", page):
-              print("JSCTX", re.sub(r"\s+", " ", page[m.start(): m.start()+900])[:900]); break
-          tests = [
-            "https://mphc.gov.in/datewise-judgement-search?from_date=2026-12-10&to_date=2026-12-10",
-            "https://mphc.gov.in/datewise-judgement-search?branch=01&from_date=2026-12-10&to_date=2026-12-10",
-            "https://mphc.gov.in/search-citation-datewise?citation_date=2026-12-10",
-            "https://mphc.gov.in/judgements-afr-between-dates?branch=1&from_date=2026-12-01&to_date=2026-12-12",
-            "https://mphc.gov.in/datewise-judgement-search?from_date=2026-05-04&to_date=2026-05-04",
-          ]
-          for u in tests:
+          def j(u):
+              s, ct, b = get(u); return json.loads(b)
+          d = j("https://mphc.gov.in/search-citation-datewise?citation_date=2026-12-10")
+          for r in d["result"][:2]: print("SAMPLE", json.dumps(r, ensure_ascii=False))
+          d2 = j("https://mphc.gov.in/search-citation-datewise?citation_date=2026-12-10&page=2")
+          print("PAGE2", d2["meta"], d2["result"][0]["citation_no"], "first page1:", d["result"][0]["citation_no"])
+          print("BENCHES", sorted(set(r["citation_no"].split(":")[1] for r in d["result"])))
+          a = j("https://mphc.gov.in/judgements-afr-between-dates?branch=1&from_date=2026-12-01&to_date=2026-12-12")
+          print("AFR", json.dumps(a["data"][0], ensure_ascii=False))
+          for b in (2, 3):
+              print("AFR branch", b, len(j(f"https://mphc.gov.in/judgements-afr-between-dates?branch={b}&from_date=2026-12-01&to_date=2026-12-12")["data"]))
+          dw = j("https://mphc.gov.in/datewise-judgement-search?from_date=2026-05-04&to_date=2026-05-04")
+          print("DATEWISE", json.dumps(dw["data"][0], ensure_ascii=False))
+          for day in ["2026-03-16", "2025-06-16", "2024-06-17", "2023-06-16", "2022-06-16", "2021-06-16", "2020-06-16", "2018-06-15"]:
               try:
-                  s, ct, b = get(u)
-                  print("=====", s, ct, len(b), u)
-                  try:
-                      j = json.loads(b)
-                      def shape(x, d=0):
-                          if isinstance(x, dict): return {k: shape(v, d+1) if d < 2 else type(v).__name__ for k, v in list(x.items())[:25]}
-                          if isinstance(x, list): return [len(x), shape(x[0], d+1) if x else None]
-                          return x if isinstance(x, (int, float)) or (isinstance(x, str) and len(x) < 120) else type(x).__name__
-                      print("  SHAPE", json.dumps(shape(j), ensure_ascii=False)[:2500])
-                  except Exception:
-                      print("  BODY", re.sub(r"\s+", " ", b)[:1200])
+                  m = j(f"https://mphc.gov.in/search-citation-datewise?citation_date={day}")["meta"]
+                  print("CITDAY", day, m.get("total"))
+              except Exception as e: print("CITDAY", day, "ERR", e)
+          for y in [2026, 2020, 2015, 2010, 2000]:
+              try:
+                  print("AFRYEAR", y, len(j(f"https://mphc.gov.in/judgements-afr-between-dates?branch=1&from_date={y}-01-01&to_date={y}-12-31")["data"]))
+              except Exception as e: print("AFRYEAR", y, "ERR", e)
+          import hashlib
+          for u in [d["result"][0]["pdf_url"], a["data"][0]["url"]]:
+              try:
+                  r = op.open(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=60)
+                  b = r.read(5_000_000)
+                  print("PDF", r.status, r.headers.get("content-type"), len(b), b[:5], r.geturl()[:200])
               except Exception as e:
-                  print("ERR", u, e)
+                  print("PDF ERR", u[:200], e)
           PY
