@@ -88,12 +88,75 @@ def hc_files() -> dict[str, list[str]]:
 
 
 BAD_FILES: list[str] = []
+HC_HTTP = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/"
+PDF_SETS: dict[tuple, set | None] = {}
+PDF_STATS: dict[str, dict] = {}  # per court; a rebuilt court replaces its own counts
+
+
+def _get(url: str, tries: int = 3) -> bytes | None:
+    """GET a public S3 object; None when it does not exist (404/403)."""
+    import time
+    import urllib.error
+    import urllib.request
+    for k in range(tries):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code in (403, 404):
+                return None
+            err = exc
+        except OSError as exc:
+            err = exc
+        time.sleep(2 * (k + 1))
+    raise RuntimeError(f"S3 read failed: {url}: {err}")
+
+
+def _listed(prefix: str) -> set:
+    """File names under a data/pdf prefix from the bucket listing (paged)."""
+    from urllib.parse import quote
+    names, token = set(), None
+    while True:
+        url = HC_HTTP + "?list-type=2&max-keys=1000&prefix=" + quote(prefix) + (
+            "&continuation-token=" + quote(token) if token else "")
+        x = (_get(url) or b"").decode("utf-8", "replace")
+        names |= {k.rsplit("/", 1)[1] for k in re.findall(r"<Key>([^<]*)</Key>", x)}
+        m = re.search(r"<NextContinuationToken>([^<]*)", x)
+        if not m:
+            return names
+        token = m.group(1)
+
+
+def pdf_set(year: int, code: str, bench: str) -> set | None:
+    """PDF files that really exist for one year/court/bench. The metadata lists some judgments
+    whose PDF was never uploaded (e.g. MP Gwalior bench 2025-26); those rows get no PDF link.
+    The tar index (data/tar/.../data.index.json) lists exactly the files under data/pdf/.
+    None means the check itself failed: the link is then kept as before."""
+    key = (year, code, bench)
+    if key not in PDF_SETS:
+        try:
+            raw = _get(f"{HC_HTTP}data/tar/year={year}/court={code}/bench={bench}/data.index.json")
+            if raw is not None:
+                PDF_SETS[key] = {f for p in json.loads(raw).get("parts", []) for f in p.get("files", [])}
+            else:
+                PDF_SETS[key] = _listed(f"data/pdf/year={year}/court={code}/bench={bench}/")
+        except (RuntimeError, ValueError) as exc:
+            print("PDF CHECK SKIPPED", key, exc, flush=True)
+            PDF_SETS[key] = None
+    return PDF_SETS[key]
 
 
 def hc_court(code: str, files: list[str]) -> tuple[str, dict]:
     """All rows of one High Court, grouped by year (or decade for old years).
     One file at a time: a damaged file is skipped and reported, not fatal."""
     groups, names = {}, {}
+    for k in [k for k in PDF_SETS if k[1] == code]:  # a rebuild re-reads what exists now
+        del PDF_SETS[k]
+    stats = PDF_STATS[code] = {"checked": 0, "missing": 0, "unverified": 0}
+    from concurrent.futures import ThreadPoolExecutor
+    wanted = {(int(m.group(1)), m.group(2)) for m in (re.search(r"year=(\d{4})/court=[^/]+/bench=([^/]+)/", f) for f in files) if m}
+    with ThreadPoolExecutor(12) as pool:  # read the PDF lists in parallel; results are cached
+        list(pool.map(lambda yb: pdf_set(yb[0], code, yb[1]), sorted(wanted)))
     for f in files:
         m = re.search(r"year=(\d{4})/court=[^/]+/bench=([^/]+)/", f)
         if not m:
@@ -110,13 +173,23 @@ def hc_court(code: str, files: list[str]) -> tuple[str, dict]:
             BAD_FILES.append(f"{f}: {type(exc).__name__}")
             print("SKIP", f, type(exc).__name__, str(exc)[:120], flush=True)
             continue
+        have_pdf = pdf_set(year, code, bench)
         for t, j, cnr, d, disp, desc, link, cname, citation in rows:
             if cname:
                 names[cname] = names.get(cname, 0) + 1
             iso = d.date().isoformat() if hasattr(d, "date") else str(d or "")[:10]
             file = os.path.basename(str(link)) if link else ""
+            if file:
+                stats["checked"] += 1
+                if have_pdf is None:
+                    stats["unverified"] += 1
+                elif file not in have_pdf:
+                    stats["missing"] += 1
+                    file = ""
             groups.setdefault(label, []).append(
                 [clean(t), clean(j), clean(cnr), iso, clean(disp), clean(desc, DESC_HC), bench, file, year, clean(citation)])
+    for k in [k for k in PDF_SETS if k[1] == code]:  # free memory: ~19 million names in all courts
+        del PDF_SETS[k]
     name = max(names, key=names.get) if names else code
     return name, groups
 
@@ -177,6 +250,8 @@ def main() -> int:
     manifest["hc"] = sorted(courts.values(), key=lambda c: c["name"])
     manifest["hc_count"] = sum(x["count"] for c in courts.values() for x in c["shards"])
     manifest["skipped_damaged_files"] = BAD_FILES
+    manifest["hc_pdf_check"] = {k: sum(v[k] for v in PDF_STATS.values()) for k in ("checked", "missing", "unverified")}
+    print("PDF CHECK", manifest["hc_pdf_check"], {c: v for c, v in PDF_STATS.items() if v["missing"]}, flush=True)
     manifest["updated_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     manifest["source_fingerprint"] = fingerprint(snapshot)
     (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
