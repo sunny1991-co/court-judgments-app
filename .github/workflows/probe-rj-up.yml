@@ -1,0 +1,39 @@
+name: Probe RJ/UP official sources (one-off)
+on:
+  push:
+    branches: [probe/rj-up-sources]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for u in \
+            https://hcraj.nic.in/ \
+            https://hcraj.nic.in/cishcraj-jdp/ \
+            https://hcraj.nic.in/hcraj/ \
+            https://www.allahabadhighcourt.in/ \
+            https://elegalix.allahabadhighcourt.in/elegalix/StartWebSearch.do \
+            https://allahabadhighcourt.in/apps/judgments/ \
+            https://www.allahabadhighcourt.in/apps/status_ccms/index.php/judgment-search \
+            https://egazette.rajasthan.gov.in/ \
+            https://finance.rajasthan.gov.in/ \
+            https://rera.rajasthan.gov.in/ \
+            https://www.up-rera.in/ \
+            https://upgazette.up.gov.in/ \
+            https://dpsup.up.gov.in/ \
+            https://upsic.up.gov.in/ \
+            https://ric.rajasthan.gov.in/ \
+            https://igrs.up.gov.in/ \
+            https://epanjiyan.rajasthan.gov.in/ \
+            https://vaad.up.nic.in/ \
+            https://rrcourt.rajasthan.gov.in/ \
+            https://lrc.rajasthan.gov.in/ \
+            https://landrevenue.rajasthan.gov.in/ \
+            https://scdrc.rajasthan.gov.in/ \
+            https://upscdrc.gov.in/ \
+            https://hcservices.ecourts.gov.in/ \
+            ; do r=$(curl -sk -L -m 20 -o /tmp/p -w "%{http_code} %{size_download} %{url_effective}" -A "Mozilla/5.0" "$u" 2>&1); t=$(grep -o -i "<title>[^<]*" /tmp/p 2>/dev/null | head -1 | cut -c8-80); c=$(grep -c -i "captcha" /tmp/p 2>/dev/null); echo "$r | captcha:$c | $t"; done
