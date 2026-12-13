@@ -254,3 +254,16 @@ def test_ilr_book_checked_by_header_only(monkeypatch):
     monkeypatch.setattr(mp, "build_opener", lambda *h: Opener())
     size, digest = mp.check_pdf("https://mphc.gov.in/ilr/docs/Yearly%20Digest%202024%20Final.pdf")
     assert (size, digest) == (48123456, "") and seen["range"] == "bytes=0-2047"
+
+
+def test_large_rule_book_downloaded_with_raised_limit(monkeypatch):
+    seen = {}
+
+    def fake_read(url, limit=mp.MAX, check=True):
+        seen["limit"] = limit
+        return b"%PDF-1.7 " + b"x" * 10
+    monkeypatch.setattr(mp, "read", fake_read)
+    url = "https://mphc.gov.in/storage/PDF/web_pdf/RR/Rules%202017.pdf"
+    size, digest = mp.check_pdf(url)
+    assert seen["limit"] == mp.PDF_MAX >= 20 * 1024 * 1024
+    assert size == 19 and len(digest) == 64

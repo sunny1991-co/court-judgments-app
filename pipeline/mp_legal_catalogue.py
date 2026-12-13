@@ -20,6 +20,8 @@ SEED = ROOT / "android/app/src/main/assets/www/mp_legal_seed.json"
 HOSTS = {"www.mphc.gov.in", "mphc.gov.in", "portal.mphc.gov.in", "upload.indiacode.nic.in"}
 AGENT = "AdvocateLegalCatalogue/1.0"
 MAX = 15 * 1024 * 1024
+# Full rule books (e.g. MP HC Services Rules 2017, as amended to 05.07.2024) exceed 15 MB.
+PDF_MAX = 40 * 1024 * 1024
 # Hosts a certificate's own Authority-Information-Access field is allowed to
 # name when we go fetch a missing intermediate (never a legal-document host).
 CA_FETCH_HOSTS = {"crt.sectigo.com", "crt.usertrust.com", "crt.comodoca.com",
@@ -276,7 +278,7 @@ def check_pdf(url):
         if b"%PDF-" not in head[:1024]:
             raise ValueError("not a PDF")
         return int(total) if total.isdigit() else 0, ""
-    data = read(url)
+    data = read(url, PDF_MAX)
     if b"%PDF-" not in data[:1024]:
         raise ValueError("not a PDF")
     return len(data), hashlib.sha256(data).hexdigest()
