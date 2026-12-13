@@ -813,9 +813,9 @@ async function showMpCatalogue(root) {
   if(!root.isConnected||data.state!=="mp")return;
   function render(){
     const q=norm(query.value), matches=t=>!q||norm(t).includes(q);
-    const docs=(data.documents||[]).filter(x=>matches(x.title));
+    const docs=(data.documents||[]).filter(x=>x.status!=="broken"&&matches(x.title));
     const src=(data.sources||[]).filter(x=>x.state==="mp"&&matches(x.title));
-    status.textContent=(data.documents||[]).length+" दस्तावेज संदर्भ · "+(data.documents||[]).filter(x=>x.status==="verified_pdf").length+" मूल PDF सत्यापित · PDF मूल स्रोत पर हैं।";
+    status.textContent=(data.documents||[]).filter(x=>x.status!=="broken").length+" दस्तावेज संदर्भ · "+(data.documents||[]).filter(x=>x.status==="verified_pdf").length+" मूल PDF सत्यापित · PDF मूल स्रोत पर हैं।";
     out.innerHTML=docs.slice(0,100).map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+(x.status==="verified_pdf"?"मूल PDF जाँची गई":"स्रोत लिंक — सत्यापन बाकी")+'</p><a class="btn" href="'+esc(url)+'">मूल PDF ↗</a>'+pdfTranslationButton(url,x.title)+'</article>':"";}).join("")+
       src.map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+(x.mode==="existing"?"मौजूदा फैसले डेटाबेस":"सरकारी पोर्टल — सामूहिक संग्रह अभी नहीं")+'</p><a class="btn" href="'+esc(url)+'">सरकारी स्रोत ↗</a></article>':"";}).join("")+
       '<p class="hint">अभी संग्रह बाकी: '+esc((data.pending||[]).join(" · "))+'</p>';

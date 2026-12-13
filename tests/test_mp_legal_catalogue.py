@@ -185,3 +185,72 @@ def test_read_does_not_repair_an_already_repaired_host_again(monkeypatch):
         assert called["n"] == 0
     finally:
         mp._repaired.pop(host, None)
+
+
+# Real markup from https://mphc.gov.in/rules and /ilr pages (runner probe, 13 Dec 2026).
+RULES_2026 = '''<ol class="list-group list-group-flush mb-0" id="rulesList"> <li class="list-group-item px-0 py-2 d-flex rule-item align-items-baseline"> <div class="d-flex"> <span class="rule-index badge">1</span> <div class="flex-grow-1 text-wrap" > <span class="rule-title" title="MP JUDICIAL SERVICE (RECRUITMENT &amp; CONDITIONS OF SERVICE) RULES, 1994 (as amended up to 18.09.2026)">MP JUDICIAL SERVICE (RECRUITMENT &amp; CONDITIONS OF SERVICE) RULES, 1994 (as amended up to 18.09.2026)</span> </div> </div> <div class="text-md-end"> <a href="https://mphc.gov.in/storage/PDF/web_pdf/RR/MP JUDICIAL SERVICE (RECRUITMENT &amp; CONDITIONS OF SERVICE) RULES, 1994 (as amended up to 18.09.2026).pdf" target="_blank" class="btn">View</a> </div> </li>
+<li class="list-group-item rule-item"> <span class="rule-title" title="Transfer policy Guidelines 2026">Transfer policy Guidelines 2026</span> <a href="https://mphc.gov.in/storage/PDF/web_pdf/RR/Circular_No_B_5897.pdf">View</a> </li></ol>'''
+MONTHLY = '''<a href="docs/FORM OF HC.pdf">ILR Subscription Form</a>
+<a href="flip.html?url=assets/pdf_docs/2026/ILR_January_2026.pdf">JANUARY 2026</a>
+<a href="flip.html?url=assets/pdf_docs/2026/ILR_September_2026.pdf">September 2026</a>
+<a href="flip.html?url=assets/pdf_docs/2025/ILR_Smarch_2026.pdf">bad</a>
+<a href="flip.html?url=https://evil.example/x.pdf">x</a>'''
+INDEX = '''<a href="docs/Yearly Digest 2024 Final.pdf" target="_blank">Yearly Digest (2024) available @ Rs. 145/- .</a>
+<a href="docs/5 Years Digest 2016-2020 Final.pdf">ILR 5 Years' digest (2016 to 2020) available @ Rs. 400/- .</a>
+<a href="docs/FORM OF HC.pdf">ILR Subscription Form</a>'''
+
+
+def test_rules_list_layout_2026():
+    p = mp.Links("https://mphc.gov.in/rules")
+    p.feed(RULES_2026)
+    assert len(p.rows) == 1  # the circular without a rule word is left out
+    d = p.rows[0]
+    assert d["title"].startswith("MP JUDICIAL SERVICE (RECRUITMENT & CONDITIONS OF SERVICE) RULES, 1994")
+    assert d["url"] == ("https://mphc.gov.in/storage/PDF/web_pdf/RR/MP%20JUDICIAL%20SERVICE%20(RECRUITMENT%20&%20"
+                        "CONDITIONS%20OF%20SERVICE)%20RULES,%201994%20(as%20amended%20up%20to%2018.09.2026).pdf")
+    assert mp.clean_url(d["url"]) == d["url"]  # idempotent
+
+
+def test_ilr_digests_only():
+    docs = mp.ilr_documents(MONTHLY + INDEX)
+    urls = [d["url"] for d in docs]
+    assert urls == ["https://mphc.gov.in/ilr/docs/Yearly%20Digest%202024%20Final.pdf",
+                    "https://mphc.gov.in/ilr/docs/5%20Years%20Digest%202016-2020%20Final.pdf"]
+    assert docs[0]["title"] == "ILR (M.P.) डाइजेस्ट — Yearly Digest (2024)" and docs[0]["source"] == "ilr"
+
+
+def test_dead_link_is_marked_broken(monkeypatch, tmp_path):
+    from urllib.error import HTTPError
+    def read(url, *args):
+        if url.endswith("/rules"):
+            return b'<a href="/docs/one.pdf">MP Court Rules</a>'
+        if url.endswith("index.html"):
+            return INDEX.encode()
+        return b"%PDF-1.7 ok"
+    def check(url):
+        if "one.pdf" in url:
+            raise HTTPError(url, 404, "Not Found", {}, None)
+        return 10, ""
+    monkeypatch.setattr(mp, "read", read)
+    monkeypatch.setattr(mp, "check_pdf", check)
+    monkeypatch.setattr(mp.time, "sleep", lambda n: None)
+    mp.main(tmp_path)
+    docs = {d["url"]: d for d in json.loads((tmp_path / "mp_legal.json").read_text())["documents"]}
+    assert docs["https://mphc.gov.in/docs/one.pdf"]["status"] == "broken"
+    assert sum(d["source"] == "ilr" for d in docs.values()) == 2 and not any("/ilr/assets/" in u for u in docs)
+
+
+def test_ilr_book_checked_by_header_only(monkeypatch):
+    seen = {}
+    class Res:
+        headers = {"Content-Range": "bytes 0-2047/48123456"}
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, n): return b"%PDF-1.5 head"
+    class Opener:
+        def open(self, req, timeout):
+            seen["range"] = req.get_header("Range")
+            return Res()
+    monkeypatch.setattr(mp, "build_opener", lambda *h: Opener())
+    size, digest = mp.check_pdf("https://mphc.gov.in/ilr/docs/Yearly%20Digest%202024%20Final.pdf")
+    assert (size, digest) == (48123456, "") and seen["range"] == "bytes=0-2047"
