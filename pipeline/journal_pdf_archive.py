@@ -202,6 +202,26 @@ def main(work):
     (work/INDEX).write_text(json.dumps(state,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     print(json.dumps(state["last_run"]),flush=True)
 
+PUBLISH_EVERY = 5000
+
+def next_steps(run):
+    """After a run: start the next one, and/or republish the website?
+    GitHub starts only some scheduled runs, so a run that saved PDFs starts the next
+    while cited PDFs remain and the cap is not reached. The website is republished
+    once per PUBLISH_EVERY saved PDFs and when the backup is done (Cloudflare's free
+    plan allows 500 deploys a month)."""
+    saved, total = int(run["saved"]), int(run["total"])
+    done = int(run["pending_discovered"]) == 0 or int(run["bytes"]) >= int(run["storage_limit"])
+    chain = saved > 0 and not done
+    publish = total // PUBLISH_EVERY != (total - saved) // PUBLISH_EVERY or (done and saved > 0)
+    return chain, publish
+
 if __name__=="__main__":
     import sys
-    main(Path(sys.argv[1]))
+    if sys.argv[1] == "--next":
+        state = json.loads(Path(sys.argv[2]).read_text())
+        chain, publish = next_steps(state["last_run"])
+        print(f"chain={'1' if chain else '0'}")
+        print(f"publish={'1' if publish else '0'}")
+    else:
+        main(Path(sys.argv[1]))
