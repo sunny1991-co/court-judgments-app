@@ -1,18 +1,10 @@
 {
- "collected_at_ist": "2026-12-12T11:46:02+05:30",
+ "collected_at_ist": "2026-12-13T11:45:31+05:30",
  "states": {
   "central": {
    "collection": null,
    "acts": 0,
-   "before": 0,
-   "new_or_changed": 0,
-   "with_pdf": 0,
-   "state": "NOT_FOUND"
-  },
-  "up": {
-   "collection": null,
-   "acts": 0,
-   "before": 0,
+   "before": 848,
    "new_or_changed": 0,
    "with_pdf": 0,
    "state": "NOT_FOUND"
@@ -20,7 +12,7 @@
   "mp": {
    "collection": null,
    "acts": 0,
-   "before": 0,
+   "before": 269,
    "new_or_changed": 0,
    "with_pdf": 0,
    "state": "NOT_FOUND"
@@ -28,15 +20,15 @@
   "rj": {
    "collection": null,
    "acts": 0,
-   "before": 0,
+   "before": 481,
    "new_or_changed": 0,
    "with_pdf": 0,
    "state": "NOT_FOUND"
   },
-  "dl": {
+  "up": {
    "collection": null,
    "acts": 0,
-   "before": 0,
+   "before": 424,
    "new_or_changed": 0,
    "with_pdf": 0,
    "state": "NOT_FOUND"
@@ -46,12 +38,11 @@
   "central": [
    "1362"
   ],
+  "mp": [],
+  "rj": [],
   "up": [
    "2510",
    "2511"
-  ],
-  "mp": [],
-  "rj": [],
-  "dl": []
+  ]
  }
 }
