@@ -120,7 +120,7 @@ def og(title, desc, url):
 def json_ld():
     data = [
         {"@context": "https://schema.org", "@type": "WebSite", "name": BRAND,
-         "alternateName": ["KaagazKit", "Advocate"], "url": BASE, "inLanguage": "hi"},
+         "alternateName": ["kaagazkit-faisla", "KaagazKit"], "url": ORIGIN + "/", "inLanguage": "hi"},
         {"@context": "https://schema.org", "@type": "WebApplication", "name": BRAND, "url": BASE,
          "applicationCategory": "ReferenceApplication", "operatingSystem": "Web, Android",
          "inLanguage": "hi", "description": HOME_DESC},
@@ -142,7 +142,12 @@ def build(out):
     html, count = re.subn(r"<title>[^<]*</title>", lambda m: head, html, count=1)
     assert count == 1, "index.html has no <title>"
     html = html.replace('<main id="view"></main>', '<main id="view"></main><details class="panel seo-guides compact-detail"><summary>कानूनी जानकारी एवं सहायता</summary><h1 style="font-size:1rem">' + BRAND + '</h1><p class="hint">स्वतंत्र कानूनी सूचना सेवा, सरकारी ऐप नहीं।</p>' + nav() + '</details>')
-    index.write_text(html)
+    icon = '<link rel="icon" type="image/svg+xml" href="/favicon.svg">'
+    index.write_text(html.replace("</head>", icon + "</head>", 1))
+    root = out.parent / "index.html"
+    if not root.exists():
+        root.write_text(f'<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{BRAND}</title><link rel="canonical" href="{ORIGIN}/">{og(BRAND, HOME_DESC, ORIGIN + "/")}{json_ld()}{icon}</head><body><main><h1>{BRAND}</h1><p>{escape(HOME_DESC)}</p><a href="{BASE}">Advocate खोलें</a></main></body></html>', encoding="utf-8")
+    (out.parent / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#17324d"/><path d="M32 10v42M19 52h26M10 20h44M16 20l-8 20h16zM48 20l-8 20h16z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>', encoding="utf-8")
     for slug,(title,desc,sections,route,cta,links) in PAGES.items():
         directory=out/slug
         directory.mkdir(exist_ok=True)
