@@ -86,7 +86,7 @@ const isOfficialPdf=value=>{
   const match=raw.match(/^https:\/\/mphc\.gov\.in(\/[^?#]*)$/i);
   if(!match)return false;
   let decoded; try{decoded=decodeURIComponent(match[1]);}catch{return false;}
-  if(!decoded.toLowerCase().endsWith(".pdf") || decoded.includes("\\\\") ||
+  if(!decoded.toLowerCase().endsWith(".pdf") || decoded.includes("\\") ||
      /[\u0000-\u001f\u007f]/.test(decoded))return false;
   return !decoded.split("/").some(part=>part==="."||part==="..");
 };
