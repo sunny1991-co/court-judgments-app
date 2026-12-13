@@ -77,12 +77,20 @@ report.official_mphc_references=pilot;
 // are only a fallback and must not be mistaken for the full official database.
 const mphcIndexFile=path.join(dir,"mphc_cit_index.json");
 const mphcDb={published:false,rows:0,neutral_citation_rows:0,afr_rows:0,hindi_pdf_rows:0,pdf_rows:0,years:{},citation_days_read:0,oldest_day_read:null};
+const isOfficialPdf=value=>{
+  let u; try{u=new URL(value);}catch{return false;}
+  const allowed=["/storage/upload/","/upload/","/order_translated/"].some(prefix=>u.pathname.startsWith(prefix));
+  const parts=u.pathname.split("/").filter(Boolean);
+  return u.protocol==="https:" && u.hostname==="mphc.gov.in" && allowed &&
+    u.pathname.endsWith(".pdf") && !u.search && !u.hash &&
+    parts.every(part=>/^[A-Za-z0-9_.-]+$/.test(part));
+};
 if(fs.existsSync(mphcIndexFile)){
   const idx=JSON.parse(fs.readFileSync(mphcIndexFile));
   assert.ok(idx.years&&typeof idx.years==="object"&&!Array.isArray(idx.years),"invalid MPHC year index");
   for(const [year,info] of Object.entries(idx.years).sort((a,b)=>a[0].localeCompare(b[0]))){
-    assert.match(year,/^\\d{4}$/);
-    assert.ok(info&&/^mphc_cit_\\d{4}\\.json\\.gz$/.test(info.file||""),"invalid MPHC shard name");
+    if(year.length!==4 || ![...year].every(ch=>ch>="0"&&ch<="9")) throw new Error("invalid MPHC year");
+    assert.ok(info && info.file === "mphc_cit_" + year + ".json.gz","invalid MPHC shard name");
     const d=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir,info.file))));
     assert.ok(Array.isArray(d.cols)&&Array.isArray(d.rows));
     const at=Object.fromEntries(["citation","pdf","hi_pdf","afr"].map(k=>[k,d.cols.indexOf(k)]));
@@ -97,8 +105,8 @@ if(fs.existsSync(mphcIndexFile)){
       }
       if(Number(r[at.afr]))n.afr++;
       if(hi)n.hindi++;
-      if(pdf){assert.match(pdf,/^https:\\/\\/mphc\\.gov\\.in\\/(?:storage\\/upload|upload|order_translated)\\/[a-zA-Z0-9_\\/.-]+\\.pdf$/);n.pdf++;}
-      if(hi)assert.match(hi,/^https:\\/\\/mphc\\.gov\\.in\\/(?:storage\\/upload|upload|order_translated)\\/[a-zA-Z0-9_\\/.-]+\\.pdf$/);
+      if(pdf){assert.ok(isOfficialPdf(pdf),"invalid official MPHC PDF URL");n.pdf++;}
+      if(hi)assert.ok(isOfficialPdf(hi),"invalid official MPHC Hindi PDF URL");
     }
     for(const k of ["rows","citations","afr","hindi"])assert.equal(n[k],Number(info[k]),"MPHC index mismatch "+year+" "+k);
     mphcDb.rows+=n.rows;mphcDb.neutral_citation_rows+=n.citations;mphcDb.afr_rows+=n.afr;mphcDb.hindi_pdf_rows+=n.hindi;mphcDb.pdf_rows+=n.pdf;
