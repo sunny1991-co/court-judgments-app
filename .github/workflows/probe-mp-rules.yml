@@ -6,25 +6,24 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
+          MP_LEGAL_VERIFY=60 python pipeline/mp_legal_catalogue.py out
           python - <<'PY'
-          import re, urllib.request
-          from pipeline.tls_repair import repaired_context
-          op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=repaired_context("mphc.gov.in")))
-          def get(u):
-              return op.open(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read(3_000_000).decode("utf-8", "ignore")
-          print("ROBOTS", get("https://mphc.gov.in/robots.txt")[:600].replace("\n", " | "))
-          for path in ["/rules", "/high-court-rules", "/ilr/index.html", "/ilr/ilr_monthly_issue.php"]:
-              b = get("https://mphc.gov.in" + path)
-              i = b.lower().find(".pdf")
-              print("=====", path, len(b), "pdf links:", len(re.findall(r'href="[^"]+\.pdf"', b, re.I)))
-              print("SNIP", re.sub(r"\s+", " ", b[max(0, i-1500): i+1200]))
-              # anchor texts for pdf links
-              for m in list(re.finditer(r'<a[^>]+href="([^"]+\.pdf)"[^>]*>(.*?)</a>', b, re.S | re.I))[:12]:
-                  print("A", m.group(1)[-80:], "||", re.sub(r"<[^>]+>|\s+", " ", m.group(2)).strip()[:120])
+          import json, collections
+          d = json.load(open("out/mp_legal.json"))
+          docs = d["documents"]
+          print("TOTAL", len(docs), collections.Counter((x["source"], x["status"]) for x in docs))
+          print("FAILURES", d["failures"])
+          for x in docs:
+              if x["source"] == "rules": print("RULE", x["status"], x.get("bytes"), "|", x["title"][:110])
+          ilr = [x for x in docs if x["source"] == "ilr"]
+          yrs = collections.Counter(x["id"][4:8] for x in ilr if x["id"][4:8].isdigit())
+          print("ILR years", sorted(yrs.items()))
+          for x in ilr:
+              if x["status"] == "verified_pdf" or "digest" in x["id"]: print("ILR", x["status"], x.get("bytes"), x.get("error", "")[:80], "|", x["title"])
           PY

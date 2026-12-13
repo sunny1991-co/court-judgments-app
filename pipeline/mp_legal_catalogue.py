@@ -11,7 +11,7 @@ import time
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import URLError
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin, urlsplit, quote, unquote
 from urllib.request import Request, urlopen, HTTPRedirectHandler, HTTPSHandler, build_opener
 from urllib.robotparser import RobotFileParser
 
@@ -30,6 +30,16 @@ MAX_TRANSIENT_RETRIES = 2
 def allowed(url):
     p = urlsplit(url)
     return p.scheme == "https" and p.hostname in HOSTS and not p.username and not p.password and p.port in (None, 443)
+
+
+RULE_WORDS = re.compile(r"rules?|regulations?|amend|नियम|विनियम|संशोधन", re.I)
+
+
+def clean_url(url):
+    """Official links contain raw spaces and '&amp;'; percent-encode the path once (idempotent)."""
+    p = urlsplit(url.strip())
+    path = quote(unquote(p.path), safe="/()&,.-_~'")
+    return p._replace(path=path).geturl()
 
 
 class Redirect(HTTPRedirectHandler):
@@ -102,6 +112,16 @@ def _repaired_context(host, timeout=20):
         return None
 
 
+def _shared_repair(host):
+    """The pipeline-wide repair also follows multi-level chains and Let's Encrypt issuers."""
+    try:
+        sys.path.insert(0, str(ROOT))
+        from pipeline.tls_repair import repaired_context
+        return repaired_context(host)
+    except Exception:
+        return None
+
+
 def _fetch(url, limit):
     host = urlsplit(url).hostname
     handlers = [Redirect()]
@@ -144,7 +164,7 @@ def read(url, limit=MAX, check=True):
             # server as URLError; tell them apart by the wrapped reason.
             if (isinstance(e.reason, ssl.SSLCertVerificationError)
                     and host not in _repaired):
-                fixed = _repaired_context(host)
+                fixed = _repaired_context(host) or _shared_repair(host)
                 if fixed is not None:
                     _repaired[host] = fixed
                     continue  # retry now with the completed chain; doesn't spend the retry budget
@@ -156,18 +176,27 @@ def read(url, limit=MAX, check=True):
 
 
 class Links(HTMLParser):
+    """Rule PDFs from the official rules page: table rows (old layout), list items
+    with <span class="rule-title" title="..."> and a "View" link (2026 layout), or a
+    link whose own text names the rule."""
     def __init__(self, base):
         super().__init__(convert_charrefs=True)
         self.base = base
         self.current = None
         self.row = None
+        self.item = None
         self.rows = []
 
     def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
         if tag == "tr":
             self.row = {"text": [], "links": []}
+        if tag == "li" and "rule-item" in (a.get("class") or ""):
+            self.item = {"title": "", "links": []}
+        if tag == "span" and self.item is not None and "rule-title" in (a.get("class") or ""):
+            self.item["title"] = " ".join((a.get("title") or "").split())
         if tag == "a":
-            self.current = [urljoin(self.base, dict(attrs).get("href", "")), []]
+            self.current = [urljoin(self.base, a.get("href", "")), []]
 
     def handle_data(self, data):
         if self.current:
@@ -176,24 +205,93 @@ class Links(HTMLParser):
             self.row["text"].append(data)
 
     def add(self, url, title):
+        url = clean_url(url)
         if allowed(url) and re.search(r"\.pdf(?:[?#]|$)", url, re.I) and title and len(title) <= 500:
-            if re.search(r"rules?|regulations?|नियम|विनियम", title, re.I):
+            if RULE_WORDS.search(title) and not any(d["url"] == url for d in self.rows):
                 self.rows.append({"id": hashlib.sha256(url.encode()).hexdigest(), "title": title, "source": "rules", "url": url, "status": "source_link"})
 
     def handle_endtag(self, tag):
         if tag == "a" and self.current:
             url, parts = self.current
             title = " ".join(" ".join(parts).split())
-            if self.row is None:
+            if self.item is not None:
+                self.item["links"].append(url)
+            elif self.row is None:
                 self.add(url, title)
             else:
                 self.row["links"].append((url, title))
             self.current = None
+        if tag == "li" and self.item is not None:
+            for url in self.item["links"]:
+                self.add(url, self.item["title"])
+            self.item = None
         if tag == "tr" and self.row is not None:
             title = " ".join(" ".join(self.row["text"]).split())
             for url, label in self.row["links"]:
-                self.add(url, label if re.search(r"rules?|regulations?|नियम|विनियम", label, re.I) else title)
+                self.add(url, label if RULE_WORDS.search(label) else title)
             self.row = None
+
+
+ILR_BASE = "https://mphc.gov.in/ilr/"
+MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
+                                       "september", "october", "november", "december"], 1)}
+
+
+def ilr_documents(monthly_html, index_html=""):
+    """ILR (M.P.) monthly issues (flip.html?url=assets/pdf_docs/YYYY/ILR_Month_YYYY.pdf)
+    and the yearly / multi-year digests listed on the ILR home page."""
+    docs = []
+    for m in re.finditer(r'href="flip\.html\?url=(assets/pdf_docs/(\d{4})/ILR_([A-Za-z]+)_(\d{4})\.pdf)"', monthly_html):
+        path, folder, month, year = m.groups()
+        if month.lower() not in MONTHS or folder != year:
+            continue
+        url = clean_url(ILR_BASE + path)
+        n = MONTHS[month.lower()]
+        docs.append({"id": f"ilr-{year}-{n:02d}", "title": f"ILR (M.P.) मासिक अंक — {year}-{n:02d} ({month.capitalize()} {year})",
+                     "source": "ilr", "url": url, "status": "source_link"})
+    for m in re.finditer(r'href="(docs/[^"]*Digest[^"]*\.pdf)"[^>]*>([^<]*)<', index_html, re.I):
+        url = clean_url(ILR_BASE + m.group(1))
+        name = re.sub(r"\s*available.*$", "", " ".join(m.group(2).split()), flags=re.I).strip(" .")
+        docs.append({"id": "ilr-digest-" + hashlib.sha256(url.encode()).hexdigest()[:12],
+                     "title": "ILR (M.P.) डाइजेस्ट — " + (name or unquote(url.rsplit("/", 1)[1])),
+                     "source": "ilr", "url": url, "status": "source_link"})
+    seen, out = set(), []
+    for d in docs:
+        if allowed(d["url"]) and d["url"] not in seen:
+            seen.add(d["url"]); out.append(d)
+    return out
+
+
+def check_pdf(url):
+    """(bytes, sha256) for PDFs within MAX; large ILR books are checked by their first
+    bytes and the size the server reports, without downloading the whole book."""
+    if urlsplit(url).path.startswith("/ilr/"):
+        if not allowed(url):
+            raise ValueError("unapproved URL")
+        req = Request(url, headers={"User-Agent": AGENT, "Range": "bytes=0-2047"})
+        host = urlsplit(url).hostname
+        handlers = [Redirect()] + ([HTTPSHandler(context=_repaired[host])] if host in _repaired else [])
+        try:
+            res = build_opener(*handlers).open(req, timeout=45)
+        except URLError as e:
+            if isinstance(e.reason, ssl.SSLCertVerificationError) and host not in _repaired:
+                fixed = _repaired_context(host) or _shared_repair(host)
+                if fixed is None:
+                    raise
+                _repaired[host] = fixed
+                res = build_opener(Redirect(), HTTPSHandler(context=fixed)).open(req, timeout=45)
+            else:
+                raise
+        with res:
+            head = res.read(2048)
+            total = (res.headers.get("Content-Range") or "").rpartition("/")[2] or res.headers.get("Content-Length") or "0"
+        if b"%PDF-" not in head[:1024]:
+            raise ValueError("not a PDF")
+        return int(total) if total.isdigit() else 0, ""
+    data = read(url)
+    if b"%PDF-" not in data[:1024]:
+        raise ValueError("not a PDF")
+    return len(data), hashlib.sha256(data).hexdigest()
 
 
 def main(out, previous=None):
@@ -206,11 +304,12 @@ def main(out, previous=None):
         if old.get("state") != "mp":
             raise ValueError("not MP catalogue")
         for d in old.get("documents", []):
-            if allowed(d["url"]) and d.get("source") in ("rules", "stamp"):
+            if allowed(d["url"]) and d.get("source") in ("rules", "stamp", "ilr"):
                 docs[d["url"]] = d
     failures = []
     # Official legacy and current public rule catalogues; each respects its own robots policy.
-    pages = list(dict.fromkeys([s["url"] for s in seed["sources"] if s["mode"] == "rules"] + ["https://portal.mphc.gov.in/rules"]))
+    # mphc.gov.in first: portal.mphc.gov.in is not reachable from outside India.
+    pages = list(dict.fromkeys(["https://mphc.gov.in/rules"] + [s["url"] for s in seed["sources"] if s["mode"] == "rules"] + ["https://portal.mphc.gov.in/rules"]))
     for page in pages:
         try:
             p = Links(page)
@@ -223,18 +322,29 @@ def main(out, previous=None):
         except Exception as e:
             failures.append({"source": page, "reason": str(e)[:200]})
             print("Rule source unavailable:", page, type(e).__name__, str(e)[:180], flush=True)
+    try:
+        found = ilr_documents(read(ILR_BASE + "ilr_monthly_issue.php", 3*1024*1024).decode("utf-8", "replace"),
+                              read(ILR_BASE + "index.html", 3*1024*1024).decode("utf-8", "replace"))
+        for d in found:
+            docs.setdefault(d["url"], d)
+        print("ILR issues and digests listed:", len(found), flush=True)
+    except Exception as e:
+        failures.append({"source": ILR_BASE + "ilr_monthly_issue.php", "reason": str(e)[:200]})
+        print("ILR list unavailable:", type(e).__name__, str(e)[:180], flush=True)
     # Metadata-first: no automatic republishing of uncertain copyright / privacy material.
     # Keep verified PDFs on their official servers and record actual HTTP verification.
     # Limit each run, then rotate unverified links first.
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     candidates = sorted(docs.values(), key=lambda d: (d.get("checked_at", ""), d["url"]))
-    for d in candidates[:12]:
+    for d in candidates[:int(os.environ.get("MP_LEGAL_VERIFY", "40"))]:
         try:
-            data = read(d["url"])
-            if b"%PDF-" not in data[:1024]:
-                raise ValueError("not a PDF")
-            d.update(status="verified_pdf", bytes=len(data), sha256=hashlib.sha256(data).hexdigest(), checked_at=now)
+            size, digest = check_pdf(d["url"])
+            d.update(status="verified_pdf", bytes=size, checked_at=now)
+            if digest:
+                d["sha256"] = digest
+            else:
+                d.pop("sha256", None)
             d.pop("error", None)
         except Exception as e:
             d.update(status="source_link", checked_at=now, error=str(e)[:200])

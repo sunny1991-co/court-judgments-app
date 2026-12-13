@@ -18,7 +18,7 @@
     {
       "id": "rules",
       "title": "MP उच्च न्यायालय के नियम",
-      "url": "https://www.mphc.gov.in/rules",
+      "url": "https://mphc.gov.in/rules",
       "mode": "rules",
       "state": "mp"
     },
@@ -32,7 +32,7 @@
     {
       "id": "circulars",
       "title": "MP उच्च न्यायालय — सर्कुलर व आदेश",
-      "url": "https://portal.mphc.gov.in/circulars-orders",
+      "url": "https://mphc.gov.in/circulars-orders",
       "mode": "portal",
       "state": "mp"
     },
@@ -105,7 +105,7 @@
       "id": "mp-hc-rules-2025",
       "title": "MP High Court Rules, 2008 (amended 14.03.2025)",
       "source": "rules",
-      "url": "https://portal.mphc.gov.in/PDF/web_pdf/RR/MP%20HIGH%20COURT%20RULES%20AMENDED%2014.03.2025.pdf",
+      "url": "https://mphc.gov.in/PDF/RR/MP%20HIGH%20COURT%20RULES%20AMENDED%2014.03.2025.pdf",
       "status": "source_link"
     },
     {
