@@ -153,26 +153,6 @@ def _date(text):
     return f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}" if m else ""
 
 
-def elegalix_items(raw):
-    """Allahabad High Court AFR / landmark judgments from the official eLegalix RSS feed.
-    The judgment itself opens on eLegalix after a security code, so only the link is kept."""
-    import xml.etree.ElementTree as ET
-    out = []
-    for item in ET.fromstring(raw).iter("item"):
-        title = " ".join((item.findtext("title") or "").split())
-        link = (item.findtext("link") or "").strip().replace("http://", "https://", 1)
-        desc = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
-        case = re.search(r"Case:\s*(.+?)(?:\s+Judgment/Order|$)", " ".join(desc.split()))
-        m = re.search(r"judgmentID=(\d+)", link)
-        if not (title and m and link.startswith("https://elegalix.allahabadhighcourt.in/elegalix/WebShowJudgment.do?")):
-            continue
-        date = _date(desc.split("dated", 1)[-1]) if "dated" in desc else ""
-        out.append({"id": "elegalix-" + m.group(1), "title": title, "case": case.group(1).strip() if case else "",
-                    "date": date or (item.findtext("{http://purl.org/dc/elements/1.1/}date") or "")[:10],
-                    "url": link, "source": "afr", "court": "इलाहाबाद उच्च न्यायालय", "status": "security_code"})
-    return out
-
-
 class _Rows(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -222,9 +202,7 @@ def collect_judgments(seed, hosts, previous_items, failures, now):
     items = {x["url"]: x for x in previous_items if allowed(x.get("url", ""), hosts)}
     for src in seed["sources"]:
         try:
-            if src["mode"] == "elegalix_rss":
-                new = elegalix_items(read(src["url"], hosts, 2 * 1024 * 1024))
-            elif src["mode"] == "uprera_judgments":
+            if src["mode"] == "uprera_judgments":
                 new = uprera_items(read(src["url"], hosts, 2 * 1024 * 1024, post=b"{}"), src["url"].rsplit("/", 2)[0] + "/")
             else:
                 continue
@@ -234,7 +212,7 @@ def collect_judgments(seed, hosts, previous_items, failures, now):
         except Exception as e:
             failures.append({"source": src["url"], "reason": str(e)[:200]})
             print("Judgment source unavailable:", src["url"], type(e).__name__, str(e)[:180], flush=True)
-    # Verify order PDFs that open without a security code (UP-RERA); eLegalix stays a link.
+    # Verify the order PDFs (UP-RERA).
     todo = sorted((x for x in items.values() if x["source"] == "rera"), key=lambda x: x.get("checked_at", ""))
     for x in todo[:12]:
         try:

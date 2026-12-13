@@ -39,8 +39,8 @@
     {
       "id": "afr",
       "title": "इलाहाबाद उच्च न्यायालय — AFR / महत्वपूर्ण फैसले (eLegalix)",
-      "url": "https://elegalix.allahabadhighcourt.in/elegalix/rssfeed.do",
-      "mode": "elegalix_rss",
+      "url": "https://elegalix.allahabadhighcourt.in/elegalix/WebStartAFRSearch.do",
+      "mode": "portal",
       "state": "up"
     },
     {
