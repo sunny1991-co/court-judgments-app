@@ -44,7 +44,8 @@ assert.match(find(g, "विचाराधीन").text, /479\(2\)/);
 
 // 7. every judgment is a Supreme Court Reports record whose PDF path matches its citation
 for (const [id, j] of Object.entries(B.J)) {
-  const m = j.scr.match(/^\[(\d{4})\] (SUPP\. )?(\d+) S\.C\.R\. (\d+)$/); assert.ok(m, id);
+  // "(ADDL.)" volumes (e.g. [2011] 13 (ADDL.) S.C.R. 309) share the volume's PDF path
+  const m = j.scr.match(/^\[(\d{4})\] (SUPP\. )?(\d+) (?:\(ADDL\.\) )?S\.C\.R\. (\d+)$/); assert.ok(m, id);
   assert.equal(j.path.replace(/^S_/, ""), `${m[1]}_${m[3]}_${m[4]}_${j.path.split("_").pop()}`, id);
   assert.equal(!!m[2], j.path.startsWith("S_"), id);
   assert.equal(j.year, +m[1], id); assert.ok(j.date.startsWith(m[1]), id); assert.match(j.insc, new RegExp("^" + m[1] + " INSC \\d+$"), id);

@@ -86,12 +86,15 @@ const CaseReport = (() => {
     }
     const names = list => list.map(r => r.label).join(", ");
     const out = [];
+    // Special-law sections (NDPS, POCSO, ...) are not in the BNSS First Schedule; every "all sections"
+    // statement below covers only BNS rows, so say so, and drop BNS-only conclusions when one is present.
+    const hasSpecial = others.some(o => o.kind === "special"), only = hasSpecial ? " (केवल BNS धाराएँ)" : "";
     const unclear = rows.filter(r => r.cogOne === "mixed" || r.cogOne === "?" || r.cogOne === "depends");
     const cogYes = rows.filter(r => r.cogOne === "yes"), cogNon = rows.filter(r => r.cogOne === "non");
     // 1. cognizable
     if (cogYes.length) out.push({ icon: "🔴", title: "मामला संज्ञेय माना जाएगा",
       text: `संज्ञेय धारा: ${names(cogYes)}। दो या अधिक अपराधों में एक भी संज्ञेय हो तो पूरा मामला संज्ञेय माना जाता है।`, basis: "BNSS 174(4)" });
-    else if (rows.length && cogNon.length === rows.length) out.push({ icon: "🟢", title: "सभी धाराएँ असंज्ञेय",
+    else if (rows.length && cogNon.length === rows.length) out.push({ icon: "🟢", title: "सभी धाराएँ असंज्ञेय" + only,
       text: "पुलिस मजिस्ट्रेट के आदेश के बिना जाँच नहीं कर सकती; जाँच के बाद पुलिस की रिपोर्ट परिवाद (complaint) मानी जाती है।", basis: "BNSS 174(2), 2(1)(h) स्पष्टीकरण" });
     if (unclear.length) out.push({ icon: "⚠️", title: "संज्ञेयता पक्की नहीं",
       text: `${names(unclear)} — उपधारा, मूल अपराध या राज्य की स्थिति पर निर्भर/विवादित, या अनुसूची में अलग प्रविष्टि नहीं। सही उपधारा लिखें और राज्य बॉक्स देखें।`, basis: "BNSS प्रथम अनुसूची" });
@@ -100,7 +103,7 @@ const CaseReport = (() => {
     const bailUnclear = rows.filter(r => !["non", "yes"].includes(r.bailOne));
     if (bailNon.length) out.push({ icon: "🔴", title: "जमानत अधिकार नहीं, अदालत के विवेक पर",
       text: `अजमानतीय धारा: ${names(bailNon)}। मजिस्ट्रेट धारा 480 में, सत्र न्यायालय/उच्च न्यायालय धारा 483 में जमानत दे सकते हैं।`, basis: "BNSS 480, 483" });
-    else if (rows.length && bailYes.length === rows.length) out.push({ icon: "🟢", title: "सभी धाराएँ जमानतीय",
+    else if (rows.length && bailYes.length === rows.length) out.push({ icon: "🟢", title: "सभी धाराएँ जमानतीय" + only,
       text: "जमानत देने को तैयार अभियुक्त को जमानत पर छोड़ा जाना है।", basis: "BNSS 478" });
     if (bailUnclear.length) out.push({ icon: "⚠️", title: "जमानत की स्थिति पक्की नहीं", text: `${names(bailUnclear)} — उपधारा/राज्य स्थिति पर निर्भर या विवादित।`, basis: "BNSS प्रथम अनुसूची" });
     // 3. court
@@ -109,7 +112,7 @@ const CaseReport = (() => {
     if (known.length) {
       const top = Math.max(...known.map(r => Math.max(...r.courts.map(c => COURT_RANK[c]))));
       const at = known.filter(r => r.courts.some(c => COURT_RANK[c] === top));
-      out.push({ icon: "🏛️", title: "सबसे ऊँचा विचारण न्यायालय: " + S.court(Object.keys(COURT_RANK).find(c => COURT_RANK[c] === top)),
+      out.push({ icon: "🏛️", title: "सबसे ऊँचा विचारण न्यायालय: " + S.court(Object.keys(COURT_RANK).find(c => COURT_RANK[c] === top)) + only,
         text: `धारा: ${names(at)}।`, basis: "BNSS प्रथम अनुसूची, कॉलम 6" });
     }
     if (special.length) out.push({ icon: "🏛️", title: "विशेष न्यायालय नियम", text: special.map(r => r.label + ": " + r.courts.map(c => S.court(c) || c).join(" / ")).join("; "), basis: "BNSS प्रथम अनुसूची" });
@@ -118,17 +121,17 @@ const CaseReport = (() => {
     if (withMax.length) {
       const top = withMax.reduce((a, b) => (b.max.rank > a.max.rank || (b.max.rank === a.max.rank && b.max.years > a.max.years)) ? b : a);
       const ties = withMax.filter(r => r.max.rank === top.max.rank && r.max.years === top.max.years);
-      out.push({ icon: "⚖️", title: "सबसे बड़ी सजा: " + names(ties), text: ties.map(r => r.label + " — " + (S.punishment(r.maxText) || r.maxText)).join("; ") + "। सजाएँ जोड़कर कुल सजा तय नहीं होती।", basis: "BNSS प्रथम अनुसूची" });
+      out.push({ icon: "⚖️", title: "सबसे बड़ी सजा: " + names(ties) + only, text: ties.map(r => r.label + " — " + (S.punishment(r.maxText) || r.maxText)).join("; ") + "। सजाएँ जोड़कर कुल सजा तय नहीं होती।", basis: "BNSS प्रथम अनुसूची" });
     }
     const allMax = rows.length && withMax.length === rows.length;
     const highest = allMax ? Math.max(...rows.map(r => r.max.rank === 1 ? r.max.years : Infinity)) : Infinity;
     // 5. arrest
-    if (allMax && highest <= 7 && cogYes.length) out.push({ icon: "🚓", title: "गिरफ्तारी: धारा 35(1)(b) की शर्तें",
+    if (!hasSpecial && allMax && highest <= 7 && cogYes.length) out.push({ icon: "🚓", title: "गिरफ्तारी: धारा 35(1)(b) की शर्तें",
       text: "हर धारा में अधिकतम सजा 7 वर्ष तक है। पुलिस बिना वारंट तभी गिरफ्तार कर सकती है जब धारा 35(1)(b) की शर्तें पूरी हों और कारण दर्ज हों; अन्यथा धारा 35(3) में हाज़िरी का नोटिस (अर्नेश कुमार दिशा-निर्देश)।", basis: "BNSS 35(1)(b), 35(3)" });
-    else if (rows.length && cogNon.length === rows.length) out.push({ icon: "🚓", title: "बिना वारंट गिरफ्तारी नहीं",
+    else if (!hasSpecial && rows.length && cogNon.length === rows.length) out.push({ icon: "🚓", title: "बिना वारंट गिरफ्तारी नहीं",
       text: "असंज्ञेय अपराध में मजिस्ट्रेट के वारंट या आदेश के बिना गिरफ्तारी नहीं (धारा 39 की स्थिति छोड़कर)।", basis: "BNSS 35(2)" });
     // 6. summary trial
-    if (allMax && highest <= 3) out.push({ icon: "📋", title: "सारांश विचारण संभव",
+    if (!hasSpecial && allMax && highest <= 3) out.push({ icon: "📋", title: "सारांश विचारण संभव",
       text: "कोई धारा मृत्यु/आजीवन/3 वर्ष से अधिक की नहीं; मजिस्ट्रेट अभियुक्त को सुनकर, कारण दर्ज कर सारांश विचारण कर सकता है।", basis: "BNSS 283(2)" });
     // 7. compounding
     const cFree = rows.filter(r => r.comp.kind === "free"), cCourt = rows.filter(r => r.comp.kind === "court");
@@ -142,7 +145,7 @@ const CaseReport = (() => {
       if (cNone.length) lines.push("समझौता-योग्य नहीं: " + names(cNone));
       const cUnk = rows.filter(r => r.comp.kind === "unknown");
       if (cUnk.length) lines.push("अनुसूची में प्रविष्टि नहीं, स्वयं जाँचें: " + names(cUnk));
-      out.push({ icon: "🤝", title: cNone.length ? "समझौता: कुछ धाराएँ समझौता-योग्य नहीं" : cDep.length || cMain.length ? "समझौता: उपधारा/मूल अपराध देखें" : "समझौता: सभी धाराएँ समझौता-योग्य",
+      out.push({ icon: "🤝", title: cNone.length ? "समझौता: कुछ धाराएँ समझौता-योग्य नहीं" : cDep.length || cMain.length ? "समझौता: उपधारा/मूल अपराध देखें" + only : "समझौता: सभी धाराएँ समझौता-योग्य" + only,
         text: lines.join("। ") + "। पिछली दोषसिद्धि से बढ़ी सजा का भागी हो तो समझौता नहीं (359(7)); समझौता केवल धारा 359 के अनुसार।", basis: "BNSS 359" });
     }
     // 8. what is not covered
