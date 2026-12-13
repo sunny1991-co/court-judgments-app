@@ -12,8 +12,7 @@ jobs:
       - shell: bash
         run: |
           set +e
-          UA="Mozilla/5.0"
-          echo "=== RSS"; curl -sk -A "$UA" -m 25 https://elegalix.allahabadhighcourt.in/elegalix/rssfeed.do -o rss.xml; echo "$(wc -c < rss.xml)"; head -c 2500 rss.xml; echo; grep -o "<item>" rss.xml | wc -l
-          echo "=== RERA"; curl -sk -A "$UA" -m 25 https://www.up-rera.in/JudgementView -o r.html
-          tr '\n' ' ' < r.html | grep -io '<input [^>]*>\|<select[^>]*>\|<option[^>]*>[^<]*\|captcha[^ ]*\|<table[^>]*>\|<th[^>]*>[^<]*' | grep -v 'type="hidden"' | head -50
-          sed -e 's/<[^>]*>/ /g' r.html | tr -s ' \n' | grep -i -o ".\{0,80\}\(judg\|order\|निर्णय\).\{0,80\}" | head -15
+          UA="Mozilla/5.0"; E=https://elegalix.allahabadhighcourt.in/elegalix
+          echo "=== SHOW"; curl -sk -A "$UA" -m 25 -D h1 "$E/WebShowJudgment.do?method=R&judgmentID=13952188" -o j1; grep -i "content-type\|content-disp\|^HTTP\|location" h1; head -c 4 j1; echo; wc -c < j1; tr '\n' ' ' < j1 | sed 's/<[^>]*>/ /g' | tr -s ' ' | head -c 800; echo
+          echo "=== DL"; curl -sk -A "$UA" -m 25 -D h2 "$E/WebDownloadJudgmentDocument.do?judgmentID=13952188" -o j2; grep -i "content-type\|content-disp\|^HTTP" h2; head -c 5 j2; echo; wc -c < j2
+          echo "=== RERA WS"; curl -sk -A "$UA" -m 40 -H "Content-Type: application/json; charset=utf-8" -X POST -d '{}' https://www.up-rera.in/WebService1.asmx/loadjudgement -o w.json; wc -c < w.json; head -c 1500 w.json; echo; grep -o 'href=[^ >]*' w.json | head -8; grep -o '<tr' w.json | wc -l
