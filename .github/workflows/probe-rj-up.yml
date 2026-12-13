@@ -12,7 +12,8 @@ jobs:
       - shell: bash
         run: |
           set +e
-          U=https://elegalix.allahabadhighcourt.in/elegalix/rssfeed.do
-          for ua in "AdvocateLegalCatalogue/1.0" "Mozilla/5.0" "AdvocateLegalCatalogue/1.0"; do curl -sk -A "$ua" -m 25 -o /tmp/r -w "UA=$ua %{http_code} %{size_download}\n" $U; sleep 5; done
-          curl -sk -A "AdvocateLegalCatalogue/1.0" -m 25 -o /tmp/rb -w "robots %{http_code}\n" https://elegalix.allahabadhighcourt.in/robots.txt; head -c 300 /tmp/rb; echo
-          curl -sk -A "AdvocateLegalCatalogue/1.0" -m 25 -o /dev/null -w "rss-after-robots %{http_code}\n" $U
+          UA="AdvocateLegalCatalogue/1.0"; V=https://vaad.up.gov.in
+          curl -sk -A "$UA" -m 25 -w "robots %{http_code}\n" $V/robots.txt -o rb; head -c 400 rb; echo
+          curl -sk -A "$UA" -m 25 $V/ -o v.html -w "home %{http_code}\n"
+          tr '\n' ' ' < v.html | grep -io '<a [^>]*href="[^"#]*"[^>]*>[^<]*' | grep -iv "facebook\|twitter\|javascript\|nic.in/\|gov.in/\"\|amrit\|swachh\|rashtra" | sed 's/<a [^>]*href="\([^"]*\)"[^>]*>/\1 | /' | head -60
+          for p in Site_Map_Form.aspx; do curl -sk -A "$UA" -m 25 "$V/$p" -o s.html; tr '\n' ' ' < s.html | grep -io '<a [^>]*href="[^"#]*"[^>]*>[^<]*' | sed 's/<a [^>]*href="\([^"]*\)"[^>]*>/\1 | /' | head -60; done
