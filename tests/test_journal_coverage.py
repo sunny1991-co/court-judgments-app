@@ -35,3 +35,31 @@ def test_parallel_citations_exact_source_key(tmp_path):
     result=json.loads((tmp_path/"journal_coverage.json").read_text())
     assert result["courts"]["SC"]["counts"]["AIR"]==1
     assert result["courts"]["SC"]["counts"]["SCR"]==3
+
+
+
+def test_official_mphc_database_coverage(tmp_path):
+    import gzip
+    def shard(name, cols, rows):
+        (tmp_path/name).write_bytes(gzip.compress(json.dumps({"cols":cols,"rows":rows}).encode()))
+    shard("sc.json.gz", ["citation"], [["AIR 1962 SC 123"]])
+    shard("hc_23_23_2026_1.json.gz", ["citation"], [[""]])
+    cols=["citation","case","date","pet","res","pet_adv","res_adv","pdf","hi_pdf","afr","judge"]
+    rows=[["2026:MPHC-JBP:123","WP 1/2026","2026-01-02","A","B","","",
+           "https://mphc.gov.in/storage/upload/jabalpur/a.pdf",
+           "https://mphc.gov.in/order_translated/1/2026/a.pdf",1,"Judge"]]
+    shard("mphc_cit_2026.json.gz",cols,rows)
+    manifest={"citation_schema":1,"sc":{"file":"sc.json.gz","count":1},
+              "hc":[{"code":"23_23","name":"High Court of Madhya Pradesh",
+                     "shards":[{"label":"2026","files":["hc_23_23_2026_1.json.gz"],"count":1}]}]}
+    (tmp_path/"manifest.json").write_text(json.dumps(manifest))
+    (tmp_path/"mphc_cit_index.json").write_text(json.dumps({
+        "years":{"2026":{"file":"mphc_cit_2026.json.gz","rows":1,"citations":1,"afr":1,"hindi":1}},
+        "citation_days_read":1,"oldest_day_read":"2026-01-01"}))
+    root=Path(__file__).resolve().parents[1]
+    subprocess.run(["node","pipeline/journal_coverage.cjs",str(tmp_path)],cwd=root,check=True)
+    report=json.loads((tmp_path/"journal_coverage.json").read_text())["official_mphc_database"]
+    assert report["published"] is True
+    assert report["rows"]==1 and report["neutral_citation_rows"]==1
+    assert report["afr_rows"]==1 and report["hindi_pdf_rows"]==1
+    assert report["years"]["2026"]["pdf"]==1
