@@ -9,6 +9,9 @@ android {
         targetSdk 34
         versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
         versionName "1." + (System.getenv("VERSION_CODE") ?: "1")
+        // Phones are ARM. The x86/x86_64 copies of the ML Kit translate/OCR libraries (~57 MB)
+        // only serve emulators and a few x86 Chromebooks, and doubled the download size.
+        ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
     }
     signingConfigs {
         // Personal app, public repo: a fixed key so new builds install as UPDATES
