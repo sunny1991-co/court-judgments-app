@@ -23,13 +23,6 @@
       "state": "up"
     },
     {
-      "id": "rera",
-      "title": "UP RERA — आदेश",
-      "url": "https://up-rera.in/",
-      "mode": "portal",
-      "state": "up"
-    },
-    {
       "id": "gazette",
       "title": "उत्तर प्रदेश राजपत्र",
       "url": "https://dpsup.up.gov.in/",
@@ -40,6 +33,27 @@
       "id": "stamp",
       "title": "उत्तर प्रदेश स्टाम्प और पंजीयन (IGRS)",
       "url": "https://igrsup.gov.in/",
+      "mode": "portal",
+      "state": "up"
+    },
+    {
+      "id": "afr",
+      "title": "इलाहाबाद उच्च न्यायालय — AFR / महत्वपूर्ण फैसले (eLegalix)",
+      "url": "https://elegalix.allahabadhighcourt.in/elegalix/rssfeed.do",
+      "mode": "elegalix_rss",
+      "state": "up"
+    },
+    {
+      "id": "rera",
+      "title": "UP RERA — महत्वपूर्ण निर्णय",
+      "url": "https://www.up-rera.in/WebService1.asmx/loadjudgement",
+      "mode": "uprera_judgments",
+      "state": "up"
+    },
+    {
+      "id": "rera-portal",
+      "title": "UP RERA — आदेश पोर्टल",
+      "url": "https://www.up-rera.in/JudgementView",
       "mode": "portal",
       "state": "up"
     }

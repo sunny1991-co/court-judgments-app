@@ -57,7 +57,7 @@ class Redirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def read(url, hosts, limit=MAX, check=True):
+def read(url, hosts, limit=MAX, check=True, post=None):
     if not allowed(url, hosts):
         raise ValueError("unapproved URL")
     host = urlsplit(url).hostname
@@ -83,7 +83,10 @@ def read(url, hosts, limit=MAX, check=True):
         if host in _repaired:
             handlers.append(HTTPSHandler(context=_repaired[host]))
         try:
-            with build_opener(*handlers).open(Request(url, headers={"User-Agent": AGENT}), timeout=45) as res:
+            headers = {"User-Agent": AGENT}
+            if post is not None:
+                headers["Content-Type"] = "application/json; charset=utf-8"
+            with build_opener(*handlers).open(Request(url, data=post, headers=headers), timeout=45) as res:
                 data = res.read(limit + 1)
             break
         except URLError as e:
@@ -144,6 +147,109 @@ class Links(HTMLParser):
             self.row = None
 
 
+def _date(text):
+    """First d/m/yyyy or d-m-yyyy date in text, as yyyy-mm-dd ('' if none)."""
+    m = re.search(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b", text or "")
+    return f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}" if m else ""
+
+
+def elegalix_items(raw):
+    """Allahabad High Court AFR / landmark judgments from the official eLegalix RSS feed.
+    The judgment itself opens on eLegalix after a security code, so only the link is kept."""
+    import xml.etree.ElementTree as ET
+    out = []
+    for item in ET.fromstring(raw).iter("item"):
+        title = " ".join((item.findtext("title") or "").split())
+        link = (item.findtext("link") or "").strip().replace("http://", "https://", 1)
+        desc = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
+        case = re.search(r"Case:\s*(.+?)(?:\s+Judgment/Order|$)", " ".join(desc.split()))
+        m = re.search(r"judgmentID=(\d+)", link)
+        if not (title and m and link.startswith("https://elegalix.allahabadhighcourt.in/elegalix/WebShowJudgment.do?")):
+            continue
+        date = _date(desc.split("dated", 1)[-1]) if "dated" in desc else ""
+        out.append({"id": "elegalix-" + m.group(1), "title": title, "case": case.group(1).strip() if case else "",
+                    "date": date or (item.findtext("{http://purl.org/dc/elements/1.1/}date") or "")[:10],
+                    "url": link, "source": "afr", "court": "इलाहाबाद उच्च न्यायालय", "status": "security_code"})
+    return out
+
+
+class _Rows(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows, self.row, self.cell, self.href = [], None, None, None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "tr":
+            self.row = []
+        elif tag == "td" and self.row is not None:
+            self.cell = []
+        elif tag == "a" and self.row is not None and a.get("href"):
+            self.href = a["href"]
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "td" and self.cell is not None:
+            self.row.append(" ".join(" ".join(self.cell).split()))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            if self.row:
+                self.rows.append((self.row, self.href))
+            self.row, self.href = None, None
+
+
+def uprera_items(raw, base):
+    """UP-RERA 'Important Judgement' list (official web service; order PDFs on up-rera.in)."""
+    p = _Rows()
+    p.feed(json.loads(raw)["d"])
+    out = []
+    for cells, href in p.rows:
+        if len(cells) < 7 or not href or not href.startswith("ViewDocument?Param="):
+            continue
+        _, number, complainant, promoter, project, bench, date = cells[:7]
+        out.append({"id": "uprera-" + re.sub(r"[^A-Za-z0-9]+", "-", number).strip("-"),
+                    "title": f"{complainant} बनाम {promoter}", "case": "शिकायत " + number,
+                    "project": project, "bench": bench, "date": _date(date), "url": urljoin(base, href),
+                    "source": "rera", "court": "UP RERA"})
+    return out
+
+
+def collect_judgments(seed, hosts, previous_items, failures, now):
+    """Official judgment / order lists declared in the seed; earlier items are kept."""
+    items = {x["url"]: x for x in previous_items if allowed(x.get("url", ""), hosts)}
+    for src in seed["sources"]:
+        try:
+            if src["mode"] == "elegalix_rss":
+                new = elegalix_items(read(src["url"], hosts, 2 * 1024 * 1024))
+            elif src["mode"] == "uprera_judgments":
+                new = uprera_items(read(src["url"], hosts, 2 * 1024 * 1024, post=b"{}"), src["url"].rsplit("/", 2)[0] + "/")
+            else:
+                continue
+            print(src["id"], "official items:", len(new), flush=True)
+            for x in new:
+                items[x["url"]] = {**items.get(x["url"], {}), **x}
+        except Exception as e:
+            failures.append({"source": src["url"], "reason": str(e)[:200]})
+            print("Judgment source unavailable:", src["url"], type(e).__name__, str(e)[:180], flush=True)
+    # Verify order PDFs that open without a security code (UP-RERA); eLegalix stays a link.
+    todo = sorted((x for x in items.values() if x["source"] == "rera"), key=lambda x: x.get("checked_at", ""))
+    for x in todo[:12]:
+        try:
+            data = read(x["url"], hosts)
+            if b"%PDF-" not in data[:1024]:
+                raise ValueError("not a PDF")
+            x.update(status="verified_pdf", bytes=len(data), checked_at=now)
+            x.pop("error", None)
+        except Exception as e:
+            x.update(status="broken" if isinstance(e, HTTPError) and e.code in (404, 410) else "source_link",
+                     checked_at=now, error=str(e)[:200])
+        time.sleep(1)
+    return sorted(items.values(), key=lambda x: (x.get("date", ""), x["url"]), reverse=True)
+
+
 def main(state, out, previous=None):
     if state not in SEEDS:
         raise ValueError("unknown state: " + state)
@@ -154,6 +260,7 @@ def main(state, out, previous=None):
         raise ValueError("seed/state mismatch")
     hosts = seed_hosts(seed)
     docs = {d["url"]: d for d in seed["documents"]}
+    old = {}
     if previous and Path(previous).is_file():
         old = json.loads(Path(previous).read_text())
         if old.get("state") != state:
@@ -193,11 +300,12 @@ def main(state, out, previous=None):
             d.pop("sha256", None)
             print("PDF verification unavailable:", d["id"], type(e).__name__, str(e)[:180], flush=True)
         time.sleep(1)
-    seed.update(documents=sorted(docs.values(), key=lambda d: d["title"]), updated_at=now, failures=failures)
+    judgments = collect_judgments(seed, hosts, old.get("judgments", []), failures, now)
+    seed.update(documents=sorted(docs.values(), key=lambda d: d["title"]), judgments=judgments, updated_at=now, failures=failures)
     (out / (state + "_legal.json")).write_text(json.dumps(seed, ensure_ascii=False, indent=2), encoding="utf-8")
     print(state.upper(), "catalogue:", len(docs), "document references;",
           sum(d["status"] == "verified_pdf" for d in docs.values()), "verified source PDFs;",
-          len(failures), "source failures", flush=True)
+          len(judgments), "official judgments/orders;", len(failures), "source failures", flush=True)
 
 
 if __name__ == "__main__":
