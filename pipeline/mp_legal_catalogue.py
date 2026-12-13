@@ -337,9 +337,14 @@ def main(out, previous=None):
             d.pop("error", None)
         except Exception as e:
             gone = getattr(e, "code", None) in (404, 410)
-            d.update(status="broken" if gone else "source_link", checked_at=now, error=str(e)[:200])
-            d.pop("bytes", None)
-            d.pop("sha256", None)
+            if not gone and d.get("status") == "verified_pdf":
+                # A timeout or DNS hiccup does not undo an earlier verification; the
+                # next run checks it again. Only 404/410 marks a verified PDF broken.
+                d.update(checked_at=now, error=str(e)[:200])
+            else:
+                d.update(status="broken" if gone else "source_link", checked_at=now, error=str(e)[:200])
+                d.pop("bytes", None)
+                d.pop("sha256", None)
             print("PDF verification unavailable:", d["id"], type(e).__name__, str(e)[:180], flush=True)
         time.sleep(1)
     seed.update(documents=sorted(docs.values(), key=lambda d: d["title"]), updated_at=now, failures=failures)
