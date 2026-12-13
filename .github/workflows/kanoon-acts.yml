@@ -1,0 +1,43 @@
+name: Kanoon acts from India Code API
+# Daily: read the Acts collections (Central, MP, RJ, UP) from the India Code repository API and save
+# them on branch collector-data, then start "Kanoon acts review", which opens the owner-approval PR.
+# Nothing reaches the app until that PR is merged.
+on:
+  schedule:
+    - cron: "40 21 * * *"   # 03:10 IST
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: collector-data
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: main }
+      - uses: actions/checkout@v4
+        with: { ref: collector-data, path: collected }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Collect act lists
+        working-directory: main
+        run: python -m pipeline.indiacode_acts ../collected | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save on collector-data
+        working-directory: collected
+        run: |
+          git add acts/
+          if git diff --cached --quiet; then echo "No change in act lists." >> "$GITHUB_STEP_SUMMARY"; echo "changed=0" >> "$GITHUB_ENV"; exit 0; fi
+          git config user.name "kanoon-collector"
+          git config user.email "kanoon-collector@users.noreply.github.com"
+          git commit -qm "acts $(date -u +%F): India Code API"
+          for i in 1 2 3; do git pull -q --rebase origin collector-data && git push -q origin HEAD:collector-data && break; sleep 10; done
+          echo "changed=1" >> "$GITHUB_ENV"
+      - name: Start the review (pushes by this workflow do not trigger it)
+        if: env.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run acts-review.yml --ref main
