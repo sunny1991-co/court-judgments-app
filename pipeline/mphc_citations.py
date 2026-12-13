@@ -116,7 +116,9 @@ class Archive:
 
     @staticmethod
     def key(r):
-        return r["citation"] or "pdf:" + same_doc(r["pdf"])
+        # one judgment can decide several connected cases: the court lists each case
+        # separately under the same citation, so the case number is part of the key
+        return r["citation"] + "|" + r["case"] if r["citation"] else "pdf:" + same_doc(r["pdf"])
 
     def put(self, r):
         k, doc = self.key(r), same_doc(r["pdf"])
@@ -240,57 +242,60 @@ def month_range(ym):
 
 
 def run(src, archive, today, budget=BUDGET, clock=time.monotonic):
+    """Order: recent days, AFR this year, Hindi recent months, then the backfill
+    (older days newest first, older AFR years, older Hindi months) while time lasts."""
     start, st, log = clock(), archive.state, []
+    st.setdefault("days", {}); st.setdefault("afr_years", {}); st.setdefault("hindi_months", {})
     now = today.isoformat()
     over = lambda: clock() - start > budget
-    # 1. neutral-citation days
-    days_read = rows_added = 0
-    for day in plan_days(st, today):
-        if over():
-            break
+    counts = {"days_read": 0, "rows_read": 0}
+
+    def day(d):
         try:
-            good, total, listed = read_day(src, day)
+            good, total, listed = read_day(src, d)
         except Exception as e:
-            log.append(f"day {day}: {e}")
-            continue
+            log.append(f"day {d}: {e}")
+            return
         for r in good:
             archive.put(r)
-        st["days"][day] = {"total": total, "got": len(good), "listed": listed, "checked": now,
-                           "complete": listed >= total and len(good) == listed}
-        days_read += 1
-        rows_added += len(good)
-    # 2. AFR: this year always, earlier years once
-    for y in range(today.year, FIRST_AFR_YEAR - 1, -1):
-        if over():
-            break
-        if y < today.year and str(y) in st["afr_years"]:
-            continue
+        st["days"][d] = {"total": total, "got": len(good), "listed": listed, "checked": now,
+                         "complete": listed >= total and len(good) == listed}
+        counts["days_read"] += 1
+        counts["rows_read"] += len(good)
+
+    def afr(y):
         try:
             d = src.get("/judgements-afr-between-dates", branch=1, from_date=f"{y}-01-01", to_date=f"{y}-12-31")
         except Exception as e:
             log.append(f"afr {y}: {e}")
-            continue
+            return
         got = [x for x in map(afr_row, d.get("data") or []) if x]
         for a in got:
             archive.mark_afr(a)
         st["afr_years"][str(y)] = {"rows": len(got), "checked": now}
-    # 3. Hindi translations: recent months always, older months once (newest first)
-    hm = st.setdefault("hindi_months", {})
-    for i, ym in enumerate(months_back(today, (today.year - 2019) * 12)):
-        if over():
-            break
-        if i >= HINDI_RECENT_MONTHS and ym in hm:
-            continue
+
+    def hindi(ym):
         try:
             pairs = read_hindi(src, *month_range(ym))
         except Exception as e:
             log.append(f"hindi {ym}: {e}")
-            continue
+            return
         matched = sum(archive.add_hindi(*p) for p in pairs)
-        hm[ym] = {"rows": len(pairs), "matched": matched, "checked": now}
+        st["hindi_months"][ym] = {"rows": len(pairs), "matched": matched, "checked": now}
+
+    plan = plan_days(st, today)
+    months = months_back(today, (today.year - 2019) * 12)
+    steps = ([(day, d) for d in plan[:RECENT_DAYS]] + [(afr, today.year)] +
+             [(hindi, m) for m in months[:HINDI_RECENT_MONTHS]] +
+             [(day, d) for d in plan[RECENT_DAYS:]] +
+             [(afr, y) for y in range(today.year - 1, FIRST_AFR_YEAR - 1, -1) if str(y) not in st["afr_years"]] +
+             [(hindi, m) for m in months[HINDI_RECENT_MONTHS:] if m not in st["hindi_months"]])
+    for fn, arg in steps:
+        if over():
+            break
+        fn(arg)
     st["updated"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    return {"days_read": days_read, "rows_read": rows_added, "calls": src.calls, "errors": log[:20],
-            "error_count": len(log), "rows_total": len(archive.rows)}
+    return {**counts, "calls": src.calls, "errors": log[:20], "error_count": len(log), "rows_total": len(archive.rows)}
 
 
 def load(prev):

@@ -97,11 +97,11 @@ def test_run_merges_afr_hindi_and_keeps_rows_when_a_day_fails(tmp_path):
     prev = mc.Archive([mc.citation_row(cit(9, "11-12-2026"))])
     report = mc.run(FakeSrc(pages), prev, today, budget=1e9)
     rows = prev.rows
-    assert "2026:MPHC-JBP:9" in rows                          # failed day kept its old row
+    assert "2026:MPHC-JBP:9|WP 9/2026" in rows                          # failed day kept its old row
     assert "2026-12-11" not in prev.state["days"]
     assert prev.state["days"]["2026-12-10"]["complete"] is True
-    assert rows["2026:MPHC-JBP:1"]["afr"] == 1                # AFR matched by PDF
-    assert rows["2026:MPHC-JBP:7"]["hi_pdf"] == HINDI["pdf_url"]  # Hindi matched despite _digi suffix
+    assert rows["2026:MPHC-JBP:1|WP 1/2026"]["afr"] == 1                # AFR matched by PDF
+    assert rows["2026:MPHC-JBP:7|CRR 850/2026"]["hi_pdf"] == HINDI["pdf_url"]  # Hindi matched despite _digi suffix
     assert any(k.startswith("pdf:") and r["afr"] for k, r in rows.items())  # AFR without citation kept
     assert report["error_count"] == 1
     idx = mc.save(prev, tmp_path)
@@ -116,7 +116,7 @@ def test_citation_row_replaces_afr_only_twin():
     afr = mc.afr_row(dict(AFR, url=CIT["pdf_url"].replace("_digi", ""), case_number="WP/3891/2011", orderdate="10 Dec 2026"))
     a.mark_afr(afr)
     a.put(mc.citation_row(CIT))
-    assert list(a.rows) == ["2026:MPHC-JBP:98069"] and a.rows["2026:MPHC-JBP:98069"]["afr"] == 1
+    assert list(a.rows) == ["2026:MPHC-JBP:98069|WP 3891/2011"] and a.rows["2026:MPHC-JBP:98069|WP 3891/2011"]["afr"] == 1
 
 
 def test_plan_days_recent_first_then_unread_backfill():
@@ -135,3 +135,23 @@ def test_budget_stops_early():
     a = mc.Archive()
     report = mc.run(FakeSrc({}), a, dt.date(2026, 12, 13), budget=250, clock=lambda: next(ticks))
     assert report["days_read"] <= 3
+
+
+def test_connected_cases_under_one_citation_are_all_kept():
+    a = mc.Archive()
+    a.put(mc.citation_row(CIT))
+    a.put(mc.citation_row(dict(CIT, case_no_part="03892",
+          pdf_url=CIT["pdf_url"].replace("3891/WP_3891", "3892/WP_3892"))))
+    assert len(a.rows) == 2
+
+
+def test_recent_work_comes_before_backfill():
+    calls = []
+    class Src(FakeSrc):
+        def get(self, path, **p):
+            calls.append(path)
+            return super().get(path, **p)
+    mc.run(Src({}), mc.Archive(), dt.date(2026, 12, 13), budget=1e9)
+    first_afr = calls.index("/judgements-afr-between-dates")
+    assert calls[:mc.RECENT_DAYS] == ["/search-citation-datewise"] * mc.RECENT_DAYS
+    assert first_afr == mc.RECENT_DAYS and calls[first_afr + 1] == "/datewise-judgement-search"
