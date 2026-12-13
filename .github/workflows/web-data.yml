@@ -148,7 +148,8 @@ jobs:
           html = Path("/tmp/advocate-live.html").read_text()
           fir = html.split('<template id="tpl-fir">', 1)[1].split("</template>", 1)[0]
           assert 'fir-quick' in fir and 'fir-favorite' not in fir
-          assert all(f'data-state="{s}"' in fir for s in ("up", "mp", "rj", "dl"))
+          assert all(f'data-state="{s}"' in fir for s in ("mp", "rj", "up"))
+          assert 'data-state="dl"' not in fir  # Delhi removed from the app
           assert not re.search(r'<p class="practice web-notice">', html)
           PY
           # Fetch each public URL separately and report its final HTTP status.
