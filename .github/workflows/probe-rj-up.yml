@@ -12,11 +12,8 @@ jobs:
       - shell: bash
         run: |
           set +e
-          E=https://elegalix.allahabadhighcourt.in/elegalix
-          J=/tmp/cj; UA="Mozilla/5.0"
-          curl -sk -c $J -b $J -A "$UA" -m 25 $E/StartWebSearch.do -o /dev/null
-          for p in NewWebStartJudgmentDateSearch.do NewWebStartNeutralCitationSearch.do WebStartAFRSearch.do WebStartHindiJudgmentSearch.do; do
-            curl -sk -c $J -b $J -A "$UA" -m 25 "$E/$p" -o p.html; echo "=== $p $(wc -c < p.html)"
-            tr '\n' ' ' < p.html | grep -io '<form[^>]*>\|<input[^>]*>\|<select[^>]*>\|<option[^>]*>[^<]*\|<script[^>]*src[^>]*>\|captcha[^ ]*' | grep -v "option value=\"[0-9]*\">[0-9]*$" | head -40
-          done
-          echo "=== JudgementView"; curl -sk -A "$UA" -m 25 https://www.up-rera.in/JudgementView -o r.html; echo "$(wc -c < r.html)"; tr '\n' ' ' < r.html | grep -io '<form[^>]*>\|<input[^>]*>\|<select[^>]*>\|<th[^>]*>[^<]*\|<a [^>]*href="[^"]*\.pdf"' | head -40
+          UA="Mozilla/5.0"
+          echo "=== RSS"; curl -sk -A "$UA" -m 25 https://elegalix.allahabadhighcourt.in/elegalix/rssfeed.do -o rss.xml; echo "$(wc -c < rss.xml)"; head -c 2500 rss.xml; echo; grep -o "<item>" rss.xml | wc -l
+          echo "=== RERA"; curl -sk -A "$UA" -m 25 https://www.up-rera.in/JudgementView -o r.html
+          tr '\n' ' ' < r.html | grep -io '<input [^>]*>\|<select[^>]*>\|<option[^>]*>[^<]*\|captcha[^ ]*\|<table[^>]*>\|<th[^>]*>[^<]*' | grep -v 'type="hidden"' | head -50
+          sed -e 's/<[^>]*>/ /g' r.html | tr -s ' \n' | grep -i -o ".\{0,80\}\(judg\|order\|निर्णय\).\{0,80\}" | head -15
