@@ -6,22 +6,24 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
+          MP_LEGAL_VERIFY=25 python pipeline/mp_legal_catalogue.py out
           python - <<'PY'
-          import time, urllib.request
-          from pipeline.tls_repair import repaired_context
-          op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=repaired_context("mphc.gov.in")))
-          for ua in ["AdvocateLegalCatalogue/1.0", "Mozilla/5.0", "Mozilla/5.0 (compatible; open-legal-archive)", "AdvocateLegalCatalogue/1.0", "Mozilla/5.0"]:
-              for path in ["/rules", "/robots.txt"]:
-                  t = time.time()
-                  try:
-                      r = op.open(urllib.request.Request("https://mphc.gov.in" + path, headers={"User-Agent": ua}), timeout=25)
-                      print("UA", repr(ua), path, r.status, len(r.read()), round(time.time()-t, 1))
-                  except Exception as e:
-                      print("UA", repr(ua), path, "ERR", e, round(time.time()-t, 1))
+          import json, collections
+          d = json.load(open("out/mp_legal.json"))
+          docs = d["documents"]
+          print("TOTAL", len(docs), collections.Counter((x["source"], x["status"]) for x in docs))
+          print("FAILURES", d["failures"])
+          for x in docs:
+              if x["source"] == "rules": print("RULE", x["status"], x.get("bytes"), "|", x["title"][:110])
+          ilr = [x for x in docs if x["source"] == "ilr"]
+          yrs = collections.Counter(x["id"][4:8] for x in ilr if x["id"][4:8].isdigit())
+          print("ILR years", sorted(yrs.items()))
+          for x in ilr:
+              if x["status"] == "verified_pdf" or "digest" in x["id"]: print("ILR", x["status"], x.get("bytes"), x.get("error", "")[:80], "|", x["title"])
           PY
