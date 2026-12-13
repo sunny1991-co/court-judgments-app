@@ -6,38 +6,18 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
+          MP_LEGAL_VERIFY=40 python pipeline/mp_legal_catalogue.py out
           python - <<'PY'
-          import re, urllib.request, urllib.error
-          from pipeline.tls_repair import repaired_context
-          op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=repaired_context("mphc.gov.in")))
-          def try_(u, rng=False):
-              h = {"User-Agent": "Mozilla/5.0"}
-              if rng: h["Range"] = "bytes=0-2047"
-              try:
-                  r = op.open(urllib.request.Request(u, headers=h), timeout=20)
-                  b = r.read(4096)
-                  print("OK ", r.status, b[:5], r.headers.get("Content-Range"), r.headers.get("Content-Length"), "rng" if rng else "", u[-90:])
-              except urllib.error.HTTPError as e:
-                  print("ERR", e.code, "rng" if rng else "", u[-90:])
-              except Exception as e:
-                  print("ERR", type(e).__name__, e, u[-90:])
-          for ref in [None, "https://mphc.gov.in/ilr/flip.html?url=assets/pdf_docs/2026/ILR_January_2026.pdf", "https://mphc.gov.in/ilr/ilr_monthly_issue.php"]:
-              for u in ["https://mphc.gov.in/ilr/assets/pdf_docs/2026/ILR_January_2026.pdf", "https://mphc.gov.in/ilr/assets/pdf_docs/2008/ILR_April_2008.pdf",
-                        "https://mphc.gov.in/ilr/pdf/ILR_January_2024.pdf", "https://mphc.gov.in/assets/pdf_docs/2026/ILR_January_2026.pdf"]:
-                  h = {"User-Agent": "Mozilla/5.0", "Range": "bytes=0-2047"}
-                  if ref: h["Referer"] = ref
-                  try:
-                      r = op.open(urllib.request.Request(u, headers=h), timeout=20); x = r.read(64)
-                      print("OK ", r.status, x[:5], r.headers.get("Content-Range"), "ref" if ref else "noref", u[-60:])
-                  except urllib.error.HTTPError as e: print("ERR", e.code, "ref" if ref else "noref", u[-60:])
-                  except Exception as e: print("ERR", type(e).__name__, u[-60:])
-          f = op.open(urllib.request.Request("https://mphc.gov.in/ilr/flip.html", headers={"User-Agent": "Mozilla/5.0"}), timeout=20).read().decode("utf-8","ignore")
-          print("FLIPSRC", re.findall(r'<script[^>]+src="([^"]+)"', f))
-          print("FLIPBASE", re.findall(r"<base[^>]*>", f), re.findall(r"assetsUrl[^,]*|pdfUrl[^,]*|deeplinking[^,]*", f)[:6])
+          import json, collections
+          d = json.load(open("out/mp_legal.json")); docs = d["documents"]
+          print("TOTAL", len(docs), dict(collections.Counter((x["source"], x["status"]) for x in docs)))
+          print("FAILURES", d["failures"])
+          for x in docs:
+              if x["status"] != "source_link": print("DOC", x["status"], x.get("bytes"), x.get("error", "")[:60], "|", x["title"][:100])
           PY

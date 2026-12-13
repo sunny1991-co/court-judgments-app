@@ -233,33 +233,21 @@ class Links(HTMLParser):
 
 
 ILR_BASE = "https://mphc.gov.in/ilr/"
-MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
-                                       "september", "october", "november", "december"], 1)}
 
 
-def ilr_documents(monthly_html, index_html=""):
-    """ILR (M.P.) monthly issues (flip.html?url=assets/pdf_docs/YYYY/ILR_Month_YYYY.pdf)
-    and the yearly / multi-year digests listed on the ILR home page."""
-    docs = []
-    for m in re.finditer(r'href="flip\.html\?url=(assets/pdf_docs/(\d{4})/ILR_([A-Za-z]+)_(\d{4})\.pdf)"', monthly_html):
-        path, folder, month, year = m.groups()
-        if month.lower() not in MONTHS or folder != year:
-            continue
-        url = clean_url(ILR_BASE + path)
-        n = MONTHS[month.lower()]
-        docs.append({"id": f"ilr-{year}-{n:02d}", "title": f"ILR (M.P.) मासिक अंक — {year}-{n:02d} ({month.capitalize()} {year})",
-                     "source": "ilr", "url": url, "status": "source_link"})
+def ilr_documents(index_html):
+    """ILR (M.P.) digests listed on the ILR home page. The monthly issues are left out:
+    their PDF links on mphc.gov.in answer 404 (checked 13 Dec 2026, with and without Referer)."""
+    docs, seen = [], set()
     for m in re.finditer(r'href="(docs/[^"]*Digest[^"]*\.pdf)"[^>]*>([^<]*)<', index_html, re.I):
         url = clean_url(ILR_BASE + m.group(1))
         name = re.sub(r"\s*available.*$", "", " ".join(m.group(2).split()), flags=re.I).strip(" .")
-        docs.append({"id": "ilr-digest-" + hashlib.sha256(url.encode()).hexdigest()[:12],
-                     "title": "ILR (M.P.) डाइजेस्ट — " + (name or unquote(url.rsplit("/", 1)[1])),
-                     "source": "ilr", "url": url, "status": "source_link"})
-    seen, out = set(), []
-    for d in docs:
-        if allowed(d["url"]) and d["url"] not in seen:
-            seen.add(d["url"]); out.append(d)
-    return out
+        if allowed(url) and url not in seen:
+            seen.add(url)
+            docs.append({"id": "ilr-digest-" + hashlib.sha256(url.encode()).hexdigest()[:12],
+                         "title": "ILR (M.P.) डाइजेस्ट — " + (name or unquote(url.rsplit("/", 1)[1])),
+                         "source": "ilr", "url": url, "status": "source_link"})
+    return docs
 
 
 def check_pdf(url):
@@ -304,7 +292,7 @@ def main(out, previous=None):
         if old.get("state") != "mp":
             raise ValueError("not MP catalogue")
         for d in old.get("documents", []):
-            if allowed(d["url"]) and d.get("source") in ("rules", "stamp", "ilr"):
+            if allowed(d["url"]) and d.get("source") in ("rules", "stamp", "ilr") and "/ilr/assets/" not in d["url"]:
                 docs[d["url"]] = d
     failures = []
     # Official legacy and current public rule catalogues; each respects its own robots policy.
@@ -323,13 +311,12 @@ def main(out, previous=None):
             failures.append({"source": page, "reason": str(e)[:200]})
             print("Rule source unavailable:", page, type(e).__name__, str(e)[:180], flush=True)
     try:
-        found = ilr_documents(read(ILR_BASE + "ilr_monthly_issue.php", 3*1024*1024).decode("utf-8", "replace"),
-                              read(ILR_BASE + "index.html", 3*1024*1024).decode("utf-8", "replace"))
+        found = ilr_documents(read(ILR_BASE + "index.html", 3*1024*1024).decode("utf-8", "replace"))
         for d in found:
             docs.setdefault(d["url"], d)
-        print("ILR issues and digests listed:", len(found), flush=True)
+        print("ILR digests listed:", len(found), flush=True)
     except Exception as e:
-        failures.append({"source": ILR_BASE + "ilr_monthly_issue.php", "reason": str(e)[:200]})
+        failures.append({"source": ILR_BASE + "index.html", "reason": str(e)[:200]})
         print("ILR list unavailable:", type(e).__name__, str(e)[:180], flush=True)
     # Metadata-first: no automatic republishing of uncertain copyright / privacy material.
     # Keep verified PDFs on their official servers and record actual HTTP verification.
@@ -347,14 +334,16 @@ def main(out, previous=None):
                 d.pop("sha256", None)
             d.pop("error", None)
         except Exception as e:
-            d.update(status="source_link", checked_at=now, error=str(e)[:200])
+            gone = getattr(e, "code", None) in (404, 410)
+            d.update(status="broken" if gone else "source_link", checked_at=now, error=str(e)[:200])
             d.pop("bytes", None)
             d.pop("sha256", None)
             print("PDF verification unavailable:", d["id"], type(e).__name__, str(e)[:180], flush=True)
         time.sleep(1)
     seed.update(documents=sorted(docs.values(), key=lambda d: d["title"]), updated_at=now, failures=failures)
     (out/"mp_legal.json").write_text(json.dumps(seed, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("MP catalogue:", len(docs), "document references;", sum(d["status"] == "verified_pdf" for d in docs.values()), "verified source PDFs;", len(failures), "source failures", flush=True)
+    print("MP catalogue:", len(docs), "document references;", sum(d["status"] == "verified_pdf" for d in docs.values()), "verified source PDFs;",
+          sum(d["status"] == "broken" for d in docs.values()), "broken (hidden);", len(failures), "source failures", flush=True)
 
 
 if __name__ == "__main__":
