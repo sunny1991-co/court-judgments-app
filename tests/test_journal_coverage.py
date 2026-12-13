@@ -79,6 +79,31 @@ def test_official_mphc_database_coverage(tmp_path):
         assert failed.returncode!=0, bad_url
 
 
+def test_official_mphc_cross_year_copy_counted_once(tmp_path):
+    def shard(name, cols, rows):
+        (tmp_path/name).write_bytes(gzip.compress(json.dumps({"cols":cols,"rows":rows}).encode()))
+    shard("sc.json.gz", ["citation"], [["AIR 1962 SC 123"]])
+    cols=["citation","case","date","pet","res","pet_adv","res_adv","pdf","hi_pdf","afr","judge"]
+    pdf="https://mphc.gov.in/storage/upload/indore/a.pdf"
+    late=["2026:MPHC-IND:9","WP 9/2025","2025-12-31","A","B","","",pdf,"",0,""]
+    early=["2024:MPHC-GWL:992","WP 1/2023","2023-12-30","A","B","","",pdf,"",0,""]
+    shard("mphc_cit_2023.json.gz",cols,[early])
+    shard("mphc_cit_2025.json.gz",cols,[late])
+    shard("mphc_cit_2026.json.gz",cols,[late])
+    (tmp_path/"manifest.json").write_text(json.dumps({"citation_schema":1,"sc":{"file":"sc.json.gz","count":1},"hc":[]}))
+    years={"2023":{"file":"mphc_cit_2023.json.gz","rows":1,"citations":1,"afr":0,"hindi":0,"copies":0},
+           "2025":{"file":"mphc_cit_2025.json.gz","rows":1,"citations":1,"afr":0,"hindi":0,"copies":0},
+           "2026":{"file":"mphc_cit_2026.json.gz","rows":1,"citations":1,"afr":0,"hindi":0,"copies":1}}
+    (tmp_path/"mphc_cit_index.json").write_text(json.dumps({"years":years}))
+    root=Path(__file__).resolve().parents[1]
+    subprocess.run(["node","pipeline/journal_coverage.cjs",str(tmp_path)],cwd=root,check=True)
+    report=json.loads((tmp_path/"journal_coverage.json").read_text())["official_mphc_database"]
+    assert report["rows"]==2 and report["neutral_citation_rows"]==2
+    assert report["years"]["2026"]["rows"]==0 and report["years"]["2025"]["rows"]==1
+    # A row in a year file that is neither its listing year nor its citation year is rejected.
+    shard("mphc_cit_2026.json.gz",cols,[early])
+    failed=subprocess.run(["node","pipeline/journal_coverage.cjs",str(tmp_path)],cwd=root,capture_output=True)
+    assert failed.returncode!=0
 
 def test_official_mphc_citation_year_may_differ_from_order_year(tmp_path):
     def shard(name, cols, rows):

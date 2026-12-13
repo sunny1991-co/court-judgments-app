@@ -318,7 +318,14 @@ def save(archive, out):
     out.mkdir(parents=True, exist_ok=True)
     years = {}
     for r in archive.rows.values():
-        years.setdefault(r["date"][:4], []).append(r)
+        y = r["date"][:4]
+        years.setdefault(y, []).append(r)
+        # The listing day can fall in the year after (or before) the citation's year,
+        # e.g. 2025:MPHC-JBP:57875 listed on 2026-12-12. A copy in the citation's year
+        # file lets a citation lookup open one file; reloading merges the copy (same key).
+        cy = r["citation"][:4]
+        if r["citation"] and cy != y:
+            years.setdefault(cy, []).append(r)
     index = {"source": BASE + "/judgements", "cols": COLS, "years": {}, "updated": archive.state.get("updated")}
     for y, rows in sorted(years.items()):
         rows.sort(key=lambda r: (r["date"], r["citation"], r["pdf"]), reverse=True)
@@ -327,7 +334,8 @@ def save(archive, out):
         name = f"mphc_cit_{y}.json.gz"
         (out / name).write_bytes(gzip.compress(data, 9, mtime=0))
         index["years"][y] = {"file": name, "rows": len(rows), "citations": sum(1 for r in rows if r["citation"]),
-                             "afr": sum(r["afr"] for r in rows), "hindi": sum(1 for r in rows if r["hi_pdf"])}
+                             "afr": sum(r["afr"] for r in rows), "hindi": sum(1 for r in rows if r["hi_pdf"]),
+                             "copies": sum(1 for r in rows if r["date"][:4] != y)}
     days = archive.state.get("days", {})
     index["citation_days_read"] = len(days)
     index["oldest_day_read"] = min(days) if days else None

@@ -99,29 +99,35 @@ if(fs.existsSync(mphcIndexFile)){
     assert.ok(info && info.file === "mphc_cit_" + year + ".json.gz","invalid MPHC shard name");
     const d=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir,info.file))));
     assert.ok(Array.isArray(d.cols)&&Array.isArray(d.rows));
-    const at=Object.fromEntries(["citation","pdf","hi_pdf","afr"].map(k=>[k,d.cols.indexOf(k)]));
-    for(const k of ["citation","pdf","hi_pdf","afr"])assert.ok(at[k]>=0,"MPHC shard missing "+k);
-    const n={rows:d.rows.length,citations:0,afr:0,hindi:0,pdf:0};
+    const at=Object.fromEntries(["citation","pdf","hi_pdf","afr","date"].map(k=>[k,d.cols.indexOf(k)]));
+    for(const k of ["citation","pdf","hi_pdf","afr","date"])assert.ok(at[k]>=0,"MPHC shard missing "+k);
+    // A year file holds the judgments listed in that year, plus copies of rows whose
+    // neutral citation is of that year but which were listed in the next/previous year.
+    // Copies are checked but counted once, in their listing year.
+    const all={rows:d.rows.length,citations:0,afr:0,hindi:0,copies:0};
+    const n={rows:0,citations:0,afr:0,hindi:0,pdf:0};
     for(const r of d.rows){
       const citation=String(r[at.citation]||""),pdf=String(r[at.pdf]||""),hi=String(r[at.hi_pdf]||"");
+      const listed=String(r[at.date]||"").slice(0,4),copy=listed!==year;
+      if(copy){assert.ok(citation&&citation.slice(0,4)===year,"MPHC row in wrong year file "+year);all.copies++;}
       if(citation){
-        // The collector stores rows by judgment/order date, while the official
-        // neutral-citation year may be one year earlier or later.
+        // Rows are stored by listing date; the official citation year may be one year earlier or later.
         const match=citation.match(/^((?:19|20)\d{2}):MPHC-(JBP|IND|GWL):(\d{1,7})$/);
         assert.ok(match,"invalid official MPHC neutral citation");
-        const citationYear=Number(match[1]);
-        assert.ok(Math.abs(citationYear-Number(year))<=1,
-          "MPHC citation year differs from judgment year by more than one");
-        assert.equal(ctx.journalMatches(citation,"NEUTRAL",citationYear,match[3]).length,1,
-          "invalid official MPHC neutral citation");
-        n.citations++;
+        const cy=match[1];
+        assert.ok(Math.abs(+cy - +listed)<=1,"MPHC citation year differs from judgment year by more than one");
+        assert.equal(ctx.journalMatches(citation,"NEUTRAL",+cy,match[3]).length,1,"invalid official MPHC neutral citation");
+        all.citations++;
       }
-      if(Number(r[at.afr]))n.afr++;
-      if(hi)n.hindi++;
-      if(pdf){assert.ok(isOfficialPdf(pdf),"invalid official MPHC PDF URL");n.pdf++;}
+      if(Number(r[at.afr]))all.afr++;
+      if(hi)all.hindi++;
+      if(pdf)assert.ok(isOfficialPdf(pdf),"invalid official MPHC PDF URL");
       if(hi)assert.ok(isOfficialPdf(hi),"invalid official MPHC Hindi PDF URL");
+      if(copy)continue;
+      n.rows++;if(citation)n.citations++;if(Number(r[at.afr]))n.afr++;if(hi)n.hindi++;if(pdf)n.pdf++;
     }
-    for(const k of ["rows","citations","afr","hindi"])assert.equal(n[k],Number(info[k]),"MPHC index mismatch "+year+" "+k);
+    for(const k of ["rows","citations","afr","hindi"])assert.equal(all[k],Number(info[k]),"MPHC index mismatch "+year+" "+k);
+    if(info.copies!==undefined)assert.equal(all.copies,Number(info.copies),"MPHC index mismatch "+year+" copies");
     mphcDb.rows+=n.rows;mphcDb.neutral_citation_rows+=n.citations;mphcDb.afr_rows+=n.afr;mphcDb.hindi_pdf_rows+=n.hindi;mphcDb.pdf_rows+=n.pdf;
     mphcDb.years[year]=n;
   }
