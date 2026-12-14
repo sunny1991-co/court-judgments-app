@@ -108,6 +108,19 @@ def read(url, hosts, limit=MAX, check=True, post=None):
 DOC_MAX = 40 * 1024 * 1024
 
 
+def gone(e):
+    return isinstance(e, HTTPError) and e.code in (404, 410)
+
+
+def failed(d, e, now, gone_status):
+    """A 404/410 drops the verification; a timeout or other error keeps an earlier one."""
+    d.update(checked_at=now, error=str(e)[:200])
+    if gone(e) or d.get("status") != "verified_pdf":
+        d["status"] = gone_status if gone(e) else "source_link"
+        d.pop("bytes", None)
+        d.pop("sha256", None)
+
+
 def doc_limit(d):
     """Seed documents may declare a larger official PDF (e.g. a full code); capped at DOC_MAX."""
     try:
@@ -233,8 +246,7 @@ def collect_judgments(seed, hosts, previous_items, failures, now):
             x.update(status="verified_pdf", bytes=len(data), checked_at=now)
             x.pop("error", None)
         except Exception as e:
-            x.update(status="broken" if isinstance(e, HTTPError) and e.code in (404, 410) else "source_link",
-                     checked_at=now, error=str(e)[:200])
+            failed(x, e, now, "broken")
         time.sleep(1)
     return sorted(items.values(), key=lambda x: (x.get("date", ""), x["url"]), reverse=True)
 
@@ -275,7 +287,8 @@ def main(state, out, previous=None):
     # Metadata-first: no automatic republishing of uncertain copyright / privacy material.
     # Keep verified PDFs on their official servers and record actual HTTP verification.
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    candidates = sorted(docs.values(), key=lambda d: (d.get("checked_at", ""), d["url"]))
+    # Unverified PDFs first, then the ones checked longest ago.
+    candidates = sorted(docs.values(), key=lambda d: (d.get("status") == "verified_pdf", d.get("checked_at", ""), d["url"]))
     for d in candidates[:12]:
         try:
             data = read(d["url"], hosts, doc_limit(d))
@@ -284,9 +297,7 @@ def main(state, out, previous=None):
             d.update(status="verified_pdf", bytes=len(data), sha256=hashlib.sha256(data).hexdigest(), checked_at=now)
             d.pop("error", None)
         except Exception as e:
-            d.update(status="source_link", checked_at=now, error=str(e)[:200])
-            d.pop("bytes", None)
-            d.pop("sha256", None)
+            failed(d, e, now, "source_link")
             print("PDF verification unavailable:", d["id"], type(e).__name__, str(e)[:180], flush=True)
         time.sleep(1)
     judgments = collect_judgments(seed, hosts, old.get("judgments", []), failures, now)
