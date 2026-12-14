@@ -9,8 +9,12 @@ out.mkdir(parents=True, exist_ok=True)
 for p in src.iterdir():
     if p.is_file() and p.suffix in {".js", ".html", ".css", ".json"}:
         shutil.copy2(p, out / p.name)
+# PDF.js (Apache-2.0) reads PDF text in the browser for translation; nothing is uploaded.
+(out / "lib").mkdir(exist_ok=True)
+for name in ("pdf.min.js", "pdf.worker.min.js", "pdfjs-LICENSE.txt"):
+    shutil.copy2(src / "lib" / name, out / "lib" / name)
 html = (out / "index.html").read_text()
-html = html.replace('<summary>ⓘ ऐप की जानकारी</summary>', '<summary>ⓘ ऐप की जानकारी</summary><p class="hint">लैपटॉप संस्करण · फोन वाले अनुवाद/PDF टूल्स अभी यहाँ उपलब्ध नहीं हैं।</p>')
+html = html.replace('<summary>ⓘ ऐप की जानकारी</summary>', '<summary>ⓘ ऐप की जानकारी</summary><p class="hint">लैपटॉप संस्करण · अनुवाद कंप्यूटर के नए Chrome में चलता है; PDF टूल्स और ड्राफ्ट अभी Android ऐप में हैं।</p>')
 html = html.replace('<script src="app.js"></script>', '').replace('</body>', '<script src="app.js"></script>\n</body>')
 # Optional web-only analytics; never transmit legal inputs or document contents.
 import os
@@ -79,13 +83,9 @@ app = app.replace(old, old + '''
 # Judgment translation and separate paid summary use the shared UI; unsupported browsers show Android fallback.
 old_route = '  if (tab === "hc") showHC();'
 assert old_route in app
-app = app.replace(old_route, '''  if (["draft","anuvad","pdf"].includes(tab)) {
+app = app.replace(old_route, '''  // Translation works in the browser (Chrome's on-device Translator); PDF tools and drafts are Android only.
+  if (["draft","pdf"].includes(tab)) {
     $("#view").innerHTML = '<section class="panel"><h1>यह सुविधा अभी Android ऐप में है</h1><p>फोन पर अनुवाद और PDF टूल्स उपलब्ध हैं। AI सेवा की पेड सदस्यता अभी बंद है।</p><a class="btn primary wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/releases/download/app-latest/CourtJudgments.apk">Android ऐप डाउनलोड करें</a><a class="btn wide fir-action" href="#documents">दस्तावेज़</a></section>';
-    if(tab==="anuvad"){
-      const url=translationPdfUrl(sessionStorage.getItem("trPdfUrl")||"");
-      ["trPdfUrl","trPdfTitle","trPdfBackup"].forEach(k=>sessionStorage.removeItem(k));
-      if(url){const original=document.createElement("a");original.className="btn wide fir-action";original.href=url;original.textContent="मूल PDF खोलें / डाउनलोड करें";$("#view .panel").appendChild(original);}
-    }
     return;
   }
 ''' + old_route)
