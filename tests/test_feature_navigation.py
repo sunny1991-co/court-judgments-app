@@ -45,3 +45,4 @@ def test_home_is_short_one_footer_line_and_suggestion_tile():
     assert footer == "यह ऐप अभ्यास के लिए है, गारंटी नहीं — एक बार खुद जाँच लें।"
     settings = re.search(r'<template id="tpl-settings">(.*?)</template>', HTML, re.S).group(1)
     assert "CC-BY-4.0" in settings and 'id="refresh"' in settings   # attribution kept, in सेटिंग
+    assert 'const SUGGEST_FORM = "https://docs.google.com/forms/d/e/' in JS
