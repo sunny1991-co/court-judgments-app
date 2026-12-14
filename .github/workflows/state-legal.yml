@@ -40,6 +40,8 @@ jobs:
       - name: Collect and verify public ${{ matrix.state }} legal references
         run: python -m pipeline.state_legal_catalogue ${{ matrix.state }} out previous/${{ matrix.state }}_legal.json
       - name: Publish ${{ matrix.state }} catalogue
+        # Test runs on other branches never replace the live catalogue.
+        if: github.ref == 'refs/heads/main'
         run: |
           gh release view state-legal-data >/dev/null 2>&1 || gh release create state-legal-data --title 'State legal catalogue (RJ, UP)' --notes 'Official source references; PDF bytes remain at source. See mp-legal-data for Madhya Pradesh.' --latest=false
           gh release upload state-legal-data out/${{ matrix.state }}_legal.json --clobber

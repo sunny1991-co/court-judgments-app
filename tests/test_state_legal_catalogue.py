@@ -184,3 +184,28 @@ def test_up_revenue_code_verified_with_its_declared_limit(monkeypatch, tmp_path)
     assert limits[code[0]["url"]] == 32 * 1024 * 1024
     assert code[0]["url"].startswith("https://vaad.up.gov.in/")
     assert any(s["id"] == "revenue" and s["mode"] == "portal" for s in data["sources"])
+
+
+def test_timeout_keeps_earlier_verification_but_404_drops_it(monkeypatch, tmp_path):
+    # 13-12-2026: a timeout on hcraj.nic.in turned a verified RJ rule book into a plain link.
+    def fake_read(url, hosts, limit=slc.MAX, check=True, post=None):
+        if url.endswith("timeout.pdf"):
+            raise URLError("The read operation timed out")
+        if url.endswith("gone.pdf"):
+            raise slc.HTTPError(url, 404, "Not Found", {}, None)
+        if url.endswith(".pdf"):
+            return b"%PDF-1.7 test"
+        raise URLError("rules page down")
+    monkeypatch.setattr(slc, "read", fake_read)
+    monkeypatch.setattr(slc.time, "sleep", lambda n: None)
+    host = "https://hcraj.nic.in/hcraj/hcraj_admin/uploadfile/rule/"
+    prev = {"state": "rj", "documents": [
+        {"id": "a", "title": "A", "source": "rules", "url": host + "timeout.pdf", "status": "verified_pdf",
+         "bytes": 9, "sha256": "x", "checked_at": "2026-01-01"},
+        {"id": "b", "title": "B", "source": "rules", "url": host + "gone.pdf", "status": "verified_pdf",
+         "bytes": 9, "sha256": "y", "checked_at": "2026-01-01"}]}
+    (tmp_path / "prev.json").write_text(json.dumps(prev))
+    slc.main("rj", tmp_path / "out", tmp_path / "prev.json")
+    docs = {d["id"]: d for d in json.loads((tmp_path / "out" / "rj_legal.json").read_text())["documents"]}
+    assert docs["a"]["status"] == "verified_pdf" and docs["a"]["sha256"] == "x" and "timed out" in docs["a"]["error"]
+    assert docs["b"]["status"] == "source_link" and "sha256" not in docs["b"]
