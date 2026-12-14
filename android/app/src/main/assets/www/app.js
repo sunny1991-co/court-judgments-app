@@ -1068,7 +1068,7 @@ function bailHtml(list) {
   return `<details class="compact-detail"><summary>⚖️ जमानत के आधार और सुप्रीम कोर्ट फैसले</summary>
     ${list.map(g => `<div class="bail-ground"><p><b>${esc(g.title)}</b><br>${esc(g.text)}<br><small>${esc(g.basis)}</small></p>
       ${g.cases.map(id => `<p class="hint">📘 <b>${esc(J[id].name)}</b> · ${esc(J[id].scr)} · ${esc(J[id].insc)}<br>${esc(J[id].held)}<br><small>${esc(J[id].old)}</small>
-        <button type="button" class="btn" data-bail-pdf="${esc(BailGrounds.pdf(id))}">मूल फैसला PDF</button></p>`).join("")}</div>`).join("")}
+        <button type="button" class="btn" data-bail-pdf="${esc(BailGrounds.pdf(id))}">मूल फैसला PDF</button>${pdfTranslationButton(BailGrounds.pdf(id),J[id].name)}</p>`).join("")}</div>`).join("")}
     <p class="hint">फैसलों का सार उनकी मूल PDF के headnote से लिया गया है। पुराने फैसले CrPC के समय के हैं; BNSS की समान धारा साथ लिखी है। लागू होना मामले के तथ्यों पर निर्भर है; बहस से पहले पूरा फैसला पढ़ें।</p></details>`;
 }
 async function showCaseAnalysis() {
