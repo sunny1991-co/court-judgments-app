@@ -161,7 +161,25 @@ const Tr = (() => {
     return t;
   }
 
+  const UNAVAILABLE = "इस browser में अनुवाद उपलब्ध नहीं। कंप्यूटर पर नया Google Chrome (संस्करण 138 या नया) खोलें, या Android ऐप इस्तेमाल करें।";
   const native = () => window.Native && window.Native.translate;
+  // Browser: Chrome's built-in on-device Translator (desktop Chrome 138+). No server, no upload.
+  const web = () => !native() && typeof self !== "undefined" && "Translator" in self;
+  const engines = {};
+  const langs = dir => { const [sourceLanguage, targetLanguage] = dir.split("-"); return { sourceLanguage, targetLanguage }; };
+  // Some Chrome builds never answer when the model service is missing: give up after 15 s.
+  const seen = {};
+  const avail = dir => {
+    if (seen[dir] === "unavailable") return Promise.resolve("unavailable");
+    return Promise.race([self.Translator.availability(langs(dir)), new Promise(r => setTimeout(() => r("unavailable"), 15000))])
+      .catch(() => "unavailable").then(a => (seen[dir] = a));
+  };
+  async function webEngine(dir, onProgress) {
+    if (!engines[dir]) engines[dir] = self.Translator.create({ ...langs(dir), monitor(m) {
+      if (onProgress) m.addEventListener("downloadprogress", e => onProgress(Math.round((e.loaded || 0) * 100)));
+    } }).catch(e => { delete engines[dir]; throw e; });
+    return engines[dir];
+  }
   const ncall = (fn, ...a) => typeof AI !== "undefined" && AI.ncall ? AI.ncall(fn, ...a) : Promise.reject(new Error("bridge"));
 
   // split into paragraphs; long ones into sentences, so each request stays short
@@ -195,12 +213,28 @@ const Tr = (() => {
     return bounded.flatMap((p,i)=>i && p.text && bounded[i-1].text ? [{keep:" "},p] : [p]);
   }
 
-  async function ready() { if (!native()) return false; try { return !!(await ncall("trStatus")).ready; } catch (_) { return false; } }
-  async function download() { const r = await ncall("trDownload", "en", "hi"); if (!r.ok) throw new Error("मॉडल डाउनलोड नहीं हुआ — इंटरनेट जाँचें"); }
+  async function ready(dir = "en-hi") {
+    if (web()) return (await avail(dir)) === "available";
+    if (!native()) return false; try { return !!(await ncall("trStatus")).ready; } catch (_) { return false; }
+  }
+  // Call from a button click: Chrome downloads its model only after a user gesture.
+  async function download(dir = "en-hi", onProgress) {
+    if (web()) {
+      const a = await avail(dir);
+      if (a === "unavailable") throw new Error("इस browser में हिंदी अनुवाद उपलब्ध नहीं। कंप्यूटर पर नया Chrome या Android ऐप इस्तेमाल करें।");
+      await webEngine(dir, onProgress); return;
+    }
+    const r = await ncall("trDownload", "en", "hi"); if (!r.ok) throw new Error("मॉडल डाउनलोड नहीं हुआ — इंटरनेट जाँचें");
+  }
 
   const lawNames = s => (String(s).match(/\b(?:BNSS|BNS|BSA|IPC|CrPC|CPC|NDPS|POCSO)\b/g) || []).sort().join(",");
   const sameNumbers = (a, b) => { const x = numbers(a), y = numbers(b); const k = Object.keys(x); return k.length === Object.keys(y).length && k.every(n => x[n] === y[n]) && lawNames(a) === lawNames(b); };
   async function one(src, tgt, text, dir) {
+    if (web()) {
+      const out = await (await webEngine(dir)).translate(prepare(text, dir));
+      if (typeof out !== "string" || !out.trim()) throw new Error("अनुवाद नहीं हुआ: खाली उत्तर");
+      return repair(text, out, dir);
+    }
     const r = await ncall("translate", src, tgt, prepare(text, dir));
     if (r.error || typeof r.text !== "string" || !r.text.trim()) throw new Error("अनुवाद नहीं हुआ: " + (r.error || "खाली उत्तर"));
     return repair(text, r.text, dir);
@@ -219,7 +253,7 @@ const Tr = (() => {
   // opts.inlineSource: where a sentence's numbers still differ, its original is written right after it
   // (so the advocate sees the exact place, not just a list of numbers)
   async function translate(text, dir, opts = {}, onProgress) {
-    if (!native()) throw new Error("यह सुविधा Android ऐप में है (फोन पर ही ऑफ़लाइन अनुवाद होता है)।");
+    if (!native() && !web()) throw new Error(UNAVAILABLE);
     await loadGlossary();
     const [src, tgt] = dir.split("-");
     const parts = pieces(text);
@@ -251,7 +285,7 @@ const Tr = (() => {
   }
 
   const useGlossary = rows => { GLOSSARY = rows; };   // for tests
-  return { translate, prepare, repair, glossaryHints, check, formalEnglish, ready, download, available: () => !!native(), loadGlossary, pieces, useGlossary, hindiQuality };
+  return { translate, prepare, repair, glossaryHints, check, formalEnglish, ready, download, available: () => !!native() || web(), browser: web, avail, loadGlossary, pieces, useGlossary, hindiQuality, UNAVAILABLE };
 })();
 // ---- the "अनुवाद" screen: translate, check, edit, copy / PDF / share; and the Legal Dictionary search ----
 Tr.render = function () {
@@ -261,7 +295,7 @@ Tr.render = function () {
   const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { } } };
   $("#view").innerHTML = `<section class="panel">
     <h1>अनुवाद ⇄ Hindi · English</h1>
-    <p class="hint">फोन पर ऑफ़लाइन अनुवाद — मुफ्त।</p>
+    <p class="hint">मुफ्त — Android ऐप में फोन पर, और कंप्यूटर के Chrome में browser के अंदर ही अनुवाद। फाइल कहीं अपलोड नहीं होती।</p>
     <div class="seg3" id="tr-dir" style="grid-template-columns:1fr 1fr"><a href="#" data-dir="en-hi">English → हिंदी</a><a href="#" data-dir="hi-en">हिंदी → English</a></div>
     <textarea id="tr-in" class="search" rows="8" placeholder="अनुवाद के लिए टेक्स्ट यहाँ लिखें या पेस्ट करें"></textarea>
     <input id="tr-names" class="search" placeholder="पक्षकारों के नाम, जाँच के लिए (कॉमा से अलग) — जैसे Ram Kumar">
@@ -291,15 +325,16 @@ Tr.render = function () {
   setDir(dir);
   const pre = sessionStorage.getItem("trText"); if (pre) { sessionStorage.removeItem("trText"); $("#tr-in").value = pre; }
   const status = $("#tr-status");
-  if (!Tr.available()) status.textContent = "ℹ️ यह सुविधा Android ऐप में है (फोन पर ही ऑफ़लाइन अनुवाद होता है)।";
+  if (!Tr.available()) status.textContent = "ℹ️ " + Tr.UNAVAILABLE;
+  else if (Tr.browser()) Tr.avail("en-hi").then(a => { if (a === "unavailable" && status.isConnected) status.textContent = "ℹ️ " + Tr.UNAVAILABLE; });
 
   $("#tr-go").onclick = async () => {
     const text = $("#tr-in").value.trim();
     if (!text) { $("#tr-in").focus(); return; }
-    if (!Tr.available()) { toast("यह सुविधा Android ऐप में है"); return; }
+    if (!Tr.available()) { status.textContent = "ℹ️ " + Tr.UNAVAILABLE; return; }
     const btn = $("#tr-go"); btn.disabled = true;
     try {
-      if (!(await Tr.ready())) { status.textContent = "⏳ पहली बार: भाषा-मॉडल डाउनलोड हो रहा है (~30 MB)…"; await Tr.download(); }
+      if (!(await Tr.ready(dir))) { status.textContent = "⏳ पहली बार: भाषा-मॉडल डाउनलोड हो रहा है…"; await Tr.download(dir, p => { status.textContent = "⏳ भाषा-मॉडल डाउनलोड: " + p + "%"; }); }
       status.textContent = "⏳ अनुवाद हो रहा है…";
       const names = $("#tr-names").value.split(",").map(x => x.trim()).filter(Boolean);
       const r = await Tr.translate(text, dir, { names }, (d, t) => { status.textContent = `⏳ अनुवाद: ${d}/${t}`; });
@@ -319,13 +354,14 @@ Tr.render = function () {
     </section>`;
     const res = () => $("#tr-res").value;
     $("#tr-copy").onclick = async () => { try { await navigator.clipboard.writeText(res()); toast("📋 Copy हो गया"); } catch (_) { $("#tr-res").select(); toast("टेक्स्ट चुनकर Copy दबाएँ"); } };
-    $("#tr-pdf").onclick = () => { if (window.Native && Native.printDraft) Native.printDraft("Advocate Translation", res()); else toast("PDF के लिए Android ऐप चाहिए"); };
-    $("#tr-share").onclick = () => { if (window.Native && Native.share) Native.share(res()); else toast("Share के लिए Android ऐप चाहिए"); };
+    $("#tr-pdf").onclick = () => { if (window.Native && Native.printDraft) Native.printDraft("Advocate Translation", res()); else Tr.printPdf("Advocate Translation", res()); };
+    $("#tr-share").onclick = () => { if (window.Native && Native.share) Native.share(res()); else if (navigator.share) navigator.share({ text: res() }).catch(() => {}); else toast("Copy दबाकर साझा करें"); };
     const f = $("#tr-formal"); if (f) f.onclick = () => { $("#tr-res").value = Tr.formalEnglish(res()); toast("✨ औपचारिक अंग्रेज़ी नियम लगाए — जाँच लें"); };
   }
 
   const remote={url:sessionStorage.getItem("trPdfUrl")||"",title:sessionStorage.getItem("trPdfTitle")||"PDF",backup:sessionStorage.getItem("trPdfBackup")||""};
   ["trPdfUrl","trPdfTitle","trPdfBackup"].forEach(k=>sessionStorage.removeItem(k));
+  if (!window.Native) { const f = $("#tr-force-ocr"); if (f) f.closest("label").hidden = true; }
   Tr.bindDocument($("#tr-document"),remote);
   if(remote.url)$("#tr-document").scrollIntoView({block:"start"});
 
@@ -346,6 +382,16 @@ Tr.render = function () {
       }, 150);
     };
   });
+};
+// Browser: print the Hindi text; the print dialog's "Save as PDF" makes a PDF with correct Devanagari.
+Tr.printPdf = function(title, text) {
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
+  document.body.appendChild(f);
+  const d = f.contentDocument;
+  d.open(); d.write('<!doctype html><meta charset="utf-8"><title></title><style>body{font:14px/1.7 "Noto Sans Devanagari","Mangal",sans-serif;margin:18mm;white-space:pre-wrap}h1{font-size:18px;white-space:normal}</style><h1></h1><div></div>'); d.close();
+  d.title = title; d.querySelector("h1").textContent = title; d.querySelector("div").textContent = text;
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } finally { setTimeout(() => f.remove(), 60000); } }, 250);
 };
 // Local file translation; no uploads or external translation service.
 Tr.bindDocument = function(root, remote={url:"",title:"PDF",backup:""}) {
@@ -392,35 +438,46 @@ Tr.bindDocument = function(root, remote={url:"",title:"PDF",backup:""}) {
     const area=document.createElement("textarea");area.className="search";area.rows=12;area.value=text;out.appendChild(area);
     const details=document.createElement("details");const summary=document.createElement("summary");summary.textContent="पढ़ा गया मूल अंग्रेजी पाठ";details.appendChild(summary);
     const original=document.createElement("textarea");original.className="search";original.rows=8;original.readOnly=true;original.value=source;details.appendChild(original);out.appendChild(details);
-    if (complete) { const save=document.createElement("button");save.className="btn primary wide";save.textContent="हिंदी PDF सेव करें";save.onclick=()=>Native.printDraft(name+" - हिंदी","मशीन अनुवाद — मूल दस्तावेज से मिलान करें।\n\n"+area.value);out.appendChild(save); }
+    if (complete) { const save=document.createElement("button");save.className="btn primary wide";save.textContent="हिंदी PDF सेव करें";save.onclick=()=>{const body="मशीन अनुवाद — मूल दस्तावेज से मिलान करें।\n\n"+area.value;if(window.Native&&Native.printDraft)Native.printDraft(name+" - हिंदी",body);else Tr.printPdf(name+" - हिंदी",body);};out.appendChild(save); }
     const copy=document.createElement("button");copy.className="btn wide";copy.textContent="हिंदी टेक्स्ट कॉपी";copy.onclick=async()=>{try {await navigator.clipboard.writeText(area.value);say("कॉपी हो गया");}catch(_){area.select();say("टेक्स्ट चुनकर कॉपी करें");}};out.appendChild(copy);
   }
   stop.onclick=()=>{if(active)active.cancelled=true;say("रोकने का अनुरोध — चालू पृष्ठ के बाद रुकेगा।");};
   go.onclick=async()=>{
     let file=input.files[0]; const source=remote; if(!file&&!source.url){say("पहले PDF या फोटो चुनें।");return;}
-    if(!window.Native || !Native.recognizeEnglish || !Tr.available()){say("PDF / फोटो अनुवाद नए Android ऐप में उपलब्ध होगा।");return;}
+    const canOcr=!!(window.Native&&Native.recognizeEnglish);
+    if(!Tr.available()){say(Tr.UNAVAILABLE);return;}
+    if(window.Native&&!canOcr){say("PDF / फोटो अनुवाद नए Android ऐप में उपलब्ध होगा।");return;}
+    if(file&&!canOcr&&!(file.type==="application/pdf"||/\.pdf$/i.test(file.name))){say("browser में फोटो का पाठ नहीं पढ़ा जा सकता। PDF चुनें या Android ऐप में फोटो का अनुवाद करें।");return;}
     if(file&&(!file.size || file.size>MAX)){say("खाली फाइल या 40 MB से बड़ी फाइल समर्थित नहीं है।");return;}
     const token={cancelled:false};active=token;go.disabled=input.disabled=true;if(remoteClear)remoteClear.disabled=true;stop.hidden=false;out.innerHTML="";
     const force=$("#tr-force-ocr").checked;let doc=null,translated=[],sources=[],missing=[],warn=0;
     try {
+      // The model first: in a browser its download needs this click.
+      if(!(await Tr.ready())){say("पहली बार हिंदी मॉडल डाउनलोड हो रहा है…");await Tr.download("en-hi",p=>{if(live(token))say("हिंदी मॉडल डाउनलोड: "+p+"%");});}
+      ensure(token);
       if(!file){
         say("मूल PDF डाउनलोड हो रही है…");
-        if(!Native.fetchTranslationPdf)throw Error("नया Android संस्करण चाहिए। मूल PDF डाउनलोड करके यहाँ चुनें।");
-        let loaded=null;
-        for(const url of [...new Set([source.url,source.backup].filter(Boolean))]){
+        let bytes=null;
+        if(window.Native){
+          if(!Native.fetchTranslationPdf)throw Error("नया Android संस्करण चाहिए। मूल PDF डाउनलोड करके यहाँ चुनें।");
+          for(const url of [...new Set([source.url,source.backup].filter(Boolean))]){
+            ensure(token);
+            const r=await AI.ncall("fetchTranslationPdf",url);
+            ensure(token);
+            if(r&&!r.error&&r.b64){const raw=atob(r.b64);bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));break;}
+          }
+          if(!bytes)throw Error("स्रोत से PDF नहीं मिली। मूल PDF फोन पर डाउनलोड करके यहाँ चुनें। ऑनलाइन PDF की सीमा 20 MB है।");
+        }else{
+          for(const url of [...new Set([source.url,source.backup].filter(Boolean))]){
+            ensure(token);
+            try{const r=await fetch(url,{mode:"cors",credentials:"omit"});if(r.ok){const b=new Uint8Array(await r.arrayBuffer());if(b.length&&b.length<=MAX){bytes=b;break;}}}catch(_){}
+          }
           ensure(token);
-          const r=await AI.ncall("fetchTranslationPdf",url);
-          ensure(token);
-          if(r&&!r.error&&r.b64){loaded=r.b64;break;}
+          if(!bytes)throw Error("यह सरकारी साइट browser को सीधे PDF नहीं देती। ऊपर ‘मूल PDF खोलें / डाउनलोड करें’ से PDF सेव करें, फिर ‘PDF चुनें’ से वही फाइल चुनें।");
         }
-        if(!loaded)throw Error("स्रोत से PDF नहीं मिली। मूल PDF फोन पर डाउनलोड करके यहाँ चुनें। ऑनलाइन PDF की सीमा 20 MB है।");
-        const raw=atob(loaded);
-        if(!raw.length||raw.length>MAX)throw Error("PDF आकार समर्थित नहीं है");
-        const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+        if(!bytes.length||bytes.length>MAX)throw Error("PDF आकार समर्थित नहीं है");
         file=new File([bytes],source.title+".pdf",{type:"application/pdf"});
       }
-      if(!(await Tr.ready())){say("पहली बार हिंदी मॉडल डाउनलोड हो रहा है…");await Tr.download();}
-      ensure(token);
       const isPdf=file.type==="application/pdf" || /\.pdf$/i.test(file.name);
       if(isPdf){say("PDF खोली जा रही है…");const lib=await AI.loadPdfJs();doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;}
       else if(!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|bmp)$/i.test(file.name))throw Error("PDF या समर्थित फोटो चुनें।");
@@ -428,10 +485,10 @@ Tr.bindDocument = function(root, remote={url:"",title:"PDF",backup:""}) {
       for(let n=1;n<=total;n++){
         ensure(token);say("पृष्ठ "+n+"/"+total+" पढ़ा जा रहा है…");
         let src="";
-        if(doc){const page=await doc.getPage(n);try{if(!force)src=await AI.pageText(page);if(force || src.trim().length<30){const scanned=await scanPage(page);if(scanned)src=scanned;}}finally{page.cleanup();}}
+        if(doc){const page=await doc.getPage(n);try{if(!force||!canOcr)src=await AI.pageText(page);if(canOcr&&(force || src.trim().length<30)){const scanned=await scanPage(page);if(scanned)src=scanned;}}finally{page.cleanup();}}
         else src=await photo(file);
         ensure(token);
-        if(!src.trim()){missing.push(n);translated.push("पृष्ठ "+n+"\n[पाठ नहीं मिला — मूल जाँचें]");continue;}
+        if(!src.trim()){missing.push(n);translated.push("पृष्ठ "+n+"\n[पाठ नहीं मिला — मूल जाँचें"+(canOcr?"":"; स्कैन पृष्ठ Android ऐप में पढ़ा जा सकता है")+"]");continue;}
         sources.push("पृष्ठ "+n+"\n"+src);
         const r=await Tr.translate(src,"en-hi",{inlineSource:true},(d,t)=>{if(live(token))say("पृष्ठ "+n+"/"+total+" · अनुवाद "+d+"/"+t);});
         ensure(token);if(!r.text.trim())throw Error("पृष्ठ "+n+" का अनुवाद खाली मिला।");

@@ -1314,7 +1314,7 @@ function showFeatureNav(tab) {
 }
 function showDocuments() {
   $("#view").innerHTML=$("#tpl-documents").innerHTML;
-  $("#document-platform").textContent=window.Native?"फोन पर उपलब्ध सुविधाएँ चुनें। AI ड्राफ्ट की सदस्यता अभी बंद है।":"अनुवाद, PDF टूल्स और ड्राफ्ट के लिए Android ऐप आवश्यक है।";
+  $("#document-platform").textContent=window.Native?"फोन पर उपलब्ध सुविधाएँ चुनें। AI ड्राफ्ट की सदस्यता अभी बंद है।":"अनुवाद कंप्यूटर के नए Chrome में भी चलता है। PDF टूल्स और ड्राफ्ट के लिए Android ऐप आवश्यक है।";
 }
 function showJudgmentDataDate() {
   $("#view").insertAdjacentHTML("beforeend",'<details class="panel compact-detail"><summary>फैसलों के डेटा की जानकारी</summary><p id="home-data-date" class="hint" role="status">डेटा सूची जाँच रहे हैं…</p></details>');
