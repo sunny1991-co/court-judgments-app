@@ -1,7 +1,7 @@
 // Court Judgments — search UI. All data comes through the native cache proxy (/data?u=...).
 "use strict";
 // Data: Cloudflare Pages mirror first (free CDN that copes with many users at once), GitHub release as fallback.
-const MIRROR = "https://kaagazkit-faisla.pages.dev/";
+const MIRROR = "https://kaagazkit.pages.dev/";
 const DATA = "https://github.com/sunny1991-co/court-judgments-app/releases/download/data-latest/";
 const SC_PDF = "https://indian-supreme-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/";
 const HC_PDF = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/";

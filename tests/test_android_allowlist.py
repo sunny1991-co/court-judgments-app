@@ -17,6 +17,8 @@ CASES = [
     (R + "law-pdfs-f2/law-f25d61547212f152dda8c96b19ac05a286f3a9eb6a95490ab55ec40aa4f53197.pdf", True),
     ("https://kaagazkit-faisla.pages.dev/hc_10_8_2023_1.json.gz", True),
     ("https://kaagazkit-faisla.pages.dev/manifest.json?t=1", True),
+    ("https://kaagazkit.pages.dev/manifest.json?t=1", True),
+    ("https://kaagazkit.pages.dev.evil.com/x", False),
     ("https://indian-supreme-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/year=2014/english/2014_8_128_143_EN.pdf", True),
     (R + "../../../../evil/repo/releases/download/t/x", False),
     (R + "%2e%2e/%2e%2e/%2e%2e/%2e%2e/evil/repo/x", False),

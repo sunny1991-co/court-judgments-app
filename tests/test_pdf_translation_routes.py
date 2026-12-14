@@ -23,7 +23,7 @@ assert.equal(translationPdfUrl("http://example.com/a.pdf"),"");
 assert.equal(translationPdfUrl("https://user:pass@example.com/a.pdf"),"");
 assert.equal(translationPdfUrl("https://example.com:444/a.pdf"),"");
 const url="https://www.indiacode.nic.in/a.pdf";
-const backup="https://kaagazkit-faisla.pages.dev/a.pdf";
+const backup="https://kaagazkit.pages.dev/a.pdf";
 assert.ok(pdfTranslationButton(url,"<test>").includes("&lt;test>"));
 openPdfTranslation(url,"Law",backup);
 assert.deepEqual(next,{tab:"anuvad",values:{trPdfUrl:url,trPdfTitle:"Law",trPdfBackup:backup}});
