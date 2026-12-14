@@ -85,7 +85,9 @@ old_route = '  if (tab === "hc") showHC();'
 assert old_route in app
 app = app.replace(old_route, '''  // Translation works in the browser; PDF tools and drafts are Android only.
   if (["draft","pdf"].includes(tab)) {
-    $("#view").innerHTML = '<section class="panel"><h1>यह सुविधा अभी Android ऐप में है</h1><p>फोन पर अनुवाद और PDF टूल्स उपलब्ध हैं। AI सेवा की पेड सदस्यता अभी बंद है।</p><a class="btn primary wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/releases/download/app-latest/CourtJudgments.apk">Android ऐप डाउनलोड करें</a><a class="btn wide fir-action" href="#home">होम</a></section>';
+    const what = tab === "pdf" ? ["📑 PDF टूल्स", "JPG / Word / Excel से PDF, PDF छोटी करना, PDF से Word / Excel / JPG — ये फोन पर Android ऐप में चलते हैं।"]
+      : ["✍️ ड्राफ्ट", "हिंदी और अंग्रेज़ी ड्राफ्ट लिखना, सेव करना और PDF बनाना — Android ऐप में। AI ड्राफ्ट की पेड सदस्यता अभी बंद है।"];
+    $("#view").innerHTML = '<section class="panel"><h1>' + what[0] + ' — Android ऐप में</h1><p>' + what[1] + '</p><a class="btn primary wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/releases/download/app-latest/CourtJudgments.apk">Android ऐप डाउनलोड करें</a><a class="btn wide fir-action" href="#home">होम</a></section>';
     return;
   }
 ''' + old_route)

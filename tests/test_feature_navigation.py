@@ -25,3 +25,14 @@ def test_bottom_tabs_and_default_route_are_home():
 def test_translation_is_not_duplicated_in_pdf_tools():
     assert "PDF / फोटो का हिंदी अनुवाद" in (WWW / "translate.js").read_text()
     assert "PDF / फोटो का हिंदी अनुवाद" not in (WWW / "pdftools.js").read_text()
+
+
+def test_kanoon_tiles_open_different_sections():
+    # the three law tiles share #kanoon; each must put its own section first, not the same books list
+    assert 'if(focus==="state"){mp.open=true;$("#view").prepend(mp);' in JS
+    assert 'if(focus==="updates"){root.open=true;' in JS and "v.prepend(changes)" in JS
+
+
+def test_web_fallback_messages_differ_for_pdf_tools_and_drafts():
+    build = (ROOT / "pipeline/build_web.py").read_text()
+    assert "📑 PDF टूल्स" in build and "✍️ ड्राफ्ट" in build

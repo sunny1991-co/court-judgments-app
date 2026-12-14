@@ -861,7 +861,8 @@ function showLawUpdates(changes,focus) {
     <p class="hint">राज्यों के स्रोत नीचे सरकारी स्रोतों में हैं। सूची संपूर्ण नहीं है। राजपत्र प्रविष्टि अपने-आप लागू कानून नहीं होती।</p>
     <div id="law-approved-changes"></div></details>`;
   const root=changes.querySelector("#law-news"), list=changes.querySelector("#law-news-list"), status=changes.querySelector("#law-news-status"), kind=changes.querySelector("#law-news-kind");
-  if(focus==="updates"){root.open=true;changes.scrollIntoView();}
+  // "कानूनी अपडेट" tile: the updates come first on the screen (scrolling alone is undone when the lists load)
+  if(focus==="updates"){root.open=true;const v=changes.closest("#view");if(v)v.prepend(changes);window.scrollTo(0,0);}
   const safe=u=>{try{const x=new URL(u);return x.protocol==="https:"&&/(^|\.)(gov\.in|nic\.in)$/.test(x.hostname)?x.href:"";}catch(_){return "";}};
   const labels={act:"अधिनियम",amendment:"संशोधन अधिनियम",bill:"प्रकाशित विधेयक",gazette_listing:"राजपत्र प्रविष्टि — प्रकार अपुष्ट"};
   let entries=[];
@@ -932,10 +933,12 @@ function showKanoon() {
   box.onclick=e=>{const b=e.target.closest("[data-faisle]");if(b)handoff("sc",{scQuery:b.dataset.faisle});};
   const handed=sessionStorage.getItem("kQuery"),focus=sessionStorage.getItem("kFocus");
   sessionStorage.removeItem("kQuery");sessionStorage.removeItem("kFocus");
-  if(handed){input.value=handed;find();}else {if(focus==="state")state.focus();find();}
+  if(handed){input.value=handed;find();}else find();
   showLawUpdates(changes,focus);
   const mp=document.createElement("details");mp.className="panel";mp.innerHTML='<summary>राज्य — नियम, आदेश और कानूनी डेटा संग्रह</summary><select class="mp-state" aria-label="राज्य">'+Object.entries(STATE_CATALOGUE).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select><input class="search mp-query" placeholder="दस्तावेज / आदेश / स्रोत खोजें"><p class="hint mp-status">सूची खुल रही है…</p><div class="mp-results"></div>';
   changes.insertAdjacentElement("afterend",mp);const mpState=mp.querySelector(".mp-state");mpState.onchange=()=>showStateCatalogue(mp,mpState.value);mp.addEventListener("toggle",()=>{if(mp.open&&!mp.dataset.loaded){mp.dataset.loaded="1";showStateCatalogue(mp,mpState.value);}});
+  // "राज्य के कानून" tile: open the state rules / orders section itself, not the same books list
+  if(focus==="state"){mp.open=true;$("#view").prepend(mp);window.scrollTo(0,0);}
   getJSON("law_archive.json").then(async d=>{
     if(!box.isConnected)return;lawArchive=d;
     const base=await loadActs();if(!box.isConnected)return;
