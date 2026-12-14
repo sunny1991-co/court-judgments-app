@@ -387,9 +387,8 @@ async function showJournal() {
 
 async function showSC() {
   $("#view").innerHTML = $("#tpl-sc").innerHTML;
-  const root=$("#results");
   const m = await getManifest().catch(() => null);
-  if (!root.isConnected || !$("#from") || !$("#to")) return;
+  if (!$("#from") || !$("#to")) return;
   const [y0, y1] = (m && m.sc && m.sc.years.length) ? m.sc.years : [1950, new Date().getFullYear()];
   const opts = (sel) => { for (let y = y1; y >= y0; y--) sel.insertAdjacentHTML("beforeend", `<option>${y}</option>`); };
   const from = $("#from"), to = $("#to");
@@ -508,10 +507,8 @@ async function showHC() {
   $("#view").innerHTML = $("#tpl-hc").innerHTML;
   const hcQuery = sessionStorage.getItem("hcQuery"); sessionStorage.removeItem("hcQuery"); if(hcQuery) $("#q").value = hcQuery;
   busy("Courts ki list aa rahi hai…");
-  const root=$("#results");
   let m;
-  try { m = await getManifest(); } catch (e) { if(root.isConnected)status("❌ सूची नहीं मिली। इंटरनेट जाँचें।"); return; }
-  if(!root.isConnected)return;
+  try { m = await getManifest(); } catch (e) { status("❌ List download nahi hui. Internet check karo."); return; }
   const court = $("#court"), year = $("#year");
   court.innerHTML = m.hc.map((c, i) => `<option value="${i}">${esc(c.name)} (${c.shards.reduce((s, x) => s + x.count, 0).toLocaleString("en-IN")})</option>`).join("");
   const fillYears = () => {
@@ -864,7 +861,8 @@ function showLawUpdates(changes,focus) {
     <p class="hint">राज्यों के स्रोत नीचे सरकारी स्रोतों में हैं। सूची संपूर्ण नहीं है। राजपत्र प्रविष्टि अपने-आप लागू कानून नहीं होती।</p>
     <div id="law-approved-changes"></div></details>`;
   const root=changes.querySelector("#law-news"), list=changes.querySelector("#law-news-list"), status=changes.querySelector("#law-news-status"), kind=changes.querySelector("#law-news-kind");
-  if(focus==="updates"){root.open=true;changes.scrollIntoView();}
+  // "कानूनी अपडेट" tile: the updates come first on the screen (scrolling alone is undone when the lists load)
+  if(focus==="updates"){root.open=true;const v=changes.closest("#view");if(v)v.prepend(changes);window.scrollTo(0,0);}
   const safe=u=>{try{const x=new URL(u);return x.protocol==="https:"&&/(^|\.)(gov\.in|nic\.in)$/.test(x.hostname)?x.href:"";}catch(_){return "";}};
   const labels={act:"अधिनियम",amendment:"संशोधन अधिनियम",bill:"प्रकाशित विधेयक",gazette_listing:"राजपत्र प्रविष्टि — प्रकार अपुष्ट"};
   let entries=[];
@@ -935,10 +933,12 @@ function showKanoon() {
   box.onclick=e=>{const b=e.target.closest("[data-faisle]");if(b)handoff("sc",{scQuery:b.dataset.faisle});};
   const handed=sessionStorage.getItem("kQuery"),focus=sessionStorage.getItem("kFocus");
   sessionStorage.removeItem("kQuery");sessionStorage.removeItem("kFocus");
-  if(handed){input.value=handed;find();}else {if(focus==="state")state.focus();find();}
+  if(handed){input.value=handed;find();}else find();
   showLawUpdates(changes,focus);
   const mp=document.createElement("details");mp.className="panel";mp.innerHTML='<summary>राज्य — नियम, आदेश और कानूनी डेटा संग्रह</summary><select class="mp-state" aria-label="राज्य">'+Object.entries(STATE_CATALOGUE).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select><input class="search mp-query" placeholder="दस्तावेज / आदेश / स्रोत खोजें"><p class="hint mp-status">सूची खुल रही है…</p><div class="mp-results"></div>';
   changes.insertAdjacentElement("afterend",mp);const mpState=mp.querySelector(".mp-state");mpState.onchange=()=>showStateCatalogue(mp,mpState.value);mp.addEventListener("toggle",()=>{if(mp.open&&!mp.dataset.loaded){mp.dataset.loaded="1";showStateCatalogue(mp,mpState.value);}});
+  // "राज्य के कानून" tile: open the state rules / orders section itself, not the same books list
+  if(focus==="state"){mp.open=true;$("#view").prepend(mp);window.scrollTo(0,0);}
   getJSON("law_archive.json").then(async d=>{
     if(!box.isConnected)return;lawArchive=d;
     const base=await loadActs();if(!box.isConnected)return;
@@ -1291,33 +1291,9 @@ function showSettings() {
   history.onchange=()=>{putPref("history",history.checked?"on":"off");if(!history.checked)putPref("recent","[]");};
   $("#clear-history").onclick=()=>{putPref("recent","[]");$("#pref-status").textContent="हिस्ट्री हटाई गई";};
 }
-// One permanent navigation group for each task; legacy hashes remain valid.
-const FEATURE_GROUPS = {
-  dhara: [["dhara","एक धारा"],["case-analysis","कई धाराएँ"],["mapping","पुरानी → नई"]],
-  sc: [["sc","Supreme Court"],["hc","High Court"],["journal","जर्नल / Citation"],["judgment-section","धारा से फैसले"],["saved","सेव फैसले"]],
-  documents: [["anuvad","अनुवाद"],["pdf","PDF टूल्स"],["draft","ड्राफ्ट"]]
-};
-function featureGroup(tab) {
-  if (tab === "documents") return tab;
-  for (const [group, entries] of Object.entries(FEATURE_GROUPS)) if (entries.some(([key]) => key === tab)) return group;
-  return tab;
-}
-function showFeatureNav(tab) {
-  const group=featureGroup(tab), nav=$("#feature-nav"), entries=FEATURE_GROUPS[group]||[];
-  nav.hidden=!entries.length;
-  nav.innerHTML=entries.map(([key,label])=>'<a href="#'+key+'"'+(key===tab?' class="on" aria-current="page"':'')+'>'+label+'</a>').join("");
-  document.querySelectorAll(".tabs a").forEach(a=>{
-    const active=a.dataset.tab===group;
-    a.classList.toggle("on",active);
-    if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
-  });
-}
-function showDocuments() {
-  $("#view").innerHTML=$("#tpl-documents").innerHTML;
-  $("#document-platform").textContent=window.Native?"फोन पर उपलब्ध सुविधाएँ चुनें। AI ड्राफ्ट की सदस्यता अभी बंद है।":"अंग्रेज़ी → हिंदी अनुवाद Chrome, Firefox और फोन के browser में भी चलता है। PDF टूल्स और ड्राफ्ट के लिए Android ऐप आवश्यक है।";
-}
-function showJudgmentDataDate() {
-  $("#view").insertAdjacentHTML("beforeend",'<details class="panel compact-detail"><summary>फैसलों के डेटा की जानकारी</summary><p id="home-data-date" class="hint" role="status">डेटा सूची जाँच रहे हैं…</p></details>');
+function showHome() {
+  $("#view").innerHTML = $("#tpl-home").innerHTML;
+  showRecent("#home-recent");
   const stamp=$("#home-data-date");
   getManifest().then(m=>{
     if(!stamp?.isConnected)return;
@@ -1325,16 +1301,27 @@ function showJudgmentDataDate() {
     const date=Number.isNaN(+d)?"अज्ञात":new Intl.DateTimeFormat("hi-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(d);
     stamp.textContent="डेटा सूची बनी: "+date+" (IST) · "+m.sc.count.toLocaleString("en-IN")+" SC · "+m.hc_count.toLocaleString("en-IN")+" HC रिकॉर्ड। स्रोत की उपलब्धता पर निर्भर; आज तक के सभी फैसलों की गारंटी नहीं।";
   }).catch(()=>{if(stamp?.isConnected)stamp.textContent="डेटा सूची उपलब्ध नहीं। इंटरनेट जाँचें या सरकारी पोर्टल खोलें।";});
+  document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", e => {
+    if (t.dataset.soon) { e.preventDefault(); openSoon(t.dataset.soon); }
+    if (t.dataset.state) sessionStorage.setItem("kFocus", "state");
+    if (t.dataset.updates) sessionStorage.setItem("kFocus", "updates");
+    if (t.dataset.ipc) sessionStorage.setItem("dMode", "old");
+  }));
 }
+function openSoon(what) {
+  $("#view").insertAdjacentHTML("afterbegin", `<section class="panel" id="soonmsg"><b>🛠️ ${esc(what)} — ban raha hai</b><p class="hint">Jald aayega.</p></section>`);
+  const m = $("#soonmsg"); setTimeout(() => m && m.remove(), 6000); window.scrollTo(0, 0);
+}
+
 function route() {
-  const raw=(location.hash||"#fir").slice(1);
-  const tab=raw==="home"?"fir":raw;
+  const tab = (location.hash || "#home").slice(1);
+  const navTab = ["hc","sc","journal","dhara","kanoon","judgment-section","case-analysis","mapping"].includes(tab) ? "search" : tab;
   applyPrefs();
-  showFeatureNav(tab);
+  document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === navTab));
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
   window.scrollTo(0, 0);
-  if (tab === "hc") showHC(); else if (tab === "sc") {showSC();showJudgmentDataDate();} else if(tab === "journal") showJournal(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") {showDhara();$("#view").insertAdjacentHTML("beforeend",'<section id="dhara-recent" class="panel" hidden></section>');showRecent("#dhara-recent");} else if(tab==="mapping") showMapping(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if (tab === "search") showSearch(); else if (tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "documents") showDocuments(); else if(tab === "anuvad") Tr.render(); else if(tab === "pdf") PdfTools.render(); else {showFeatureNav("fir");showFIR();}
+  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if(tab === "journal") showJournal(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="mapping") showMapping(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "anuvad") Tr.render(); else if(tab === "pdf") PdfTools.render(); else showHome();
 }
 
 $("#refresh").onclick = () => {
