@@ -5,23 +5,23 @@
   "acts": 269,
   "skipped_repealed_or_invalid": 0,
   "with_pdf": 264,
-  "pdf_lookups": 269
+  "pdf_lookups": 0
  },
  "rj": {
   "state": "OK",
-  "total": 481,
-  "acts": 481,
+  "total": 483,
+  "acts": 483,
   "skipped_repealed_or_invalid": 0,
-  "with_pdf": 123,
-  "pdf_lookups": 131
+  "with_pdf": 377,
+  "pdf_lookups": 352
  },
  "up": {
   "state": "OK",
   "total": 424,
   "acts": 424,
   "skipped_repealed_or_invalid": 0,
-  "with_pdf": 0,
-  "pdf_lookups": 0
+  "with_pdf": 40,
+  "pdf_lookups": 48
  },
  "central": {
   "state": "OK",
