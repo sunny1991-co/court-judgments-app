@@ -1018,7 +1018,7 @@ function attachHindi(out){
     if(typeof Tr==="undefined"||!Tr.available()){box.textContent="यह सुविधा Android ऐप में है (फोन पर ऑफ़लाइन अनुवाद)।";return;}
     b.disabled=true;
     try{
-      if(!(await Tr.ready())){if(!confirm("हिंदी अनुवाद मॉडल (लगभग 30 MB) एक बार डाउनलोड होगा। उसके बाद बिना इंटरनेट चलेगा। डाउनलोड करें?"))return;box.textContent="मॉडल डाउनलोड हो रहा है…";await Tr.download();}
+      if(!(await Tr.ready())){if(window.Native&&!confirm("हिंदी अनुवाद मॉडल (लगभग 30 MB) एक बार डाउनलोड होगा। उसके बाद बिना इंटरनेट चलेगा। डाउनलोड करें?"))return;box.textContent="मॉडल डाउनलोड हो रहा है…";await Tr.download();}
       box.textContent="अनुवाद हो रहा है…";
       const r=await Tr.translate(b.dataset.fullHi,"en-hi",{},(d,t)=>{if(box.isConnected)box.textContent="अनुवाद हो रहा है… "+d+"/"+t;});
       if(box.isConnected){box.innerHTML=`<p class="hint">मशीन अनुवाद — मूल से मिलान करें।</p><div class="lawtext"></div>`;box.lastChild.textContent=r.text;box.lastChild.style.whiteSpace="pre-wrap";fillMachine(out);}
@@ -1314,7 +1314,7 @@ function showFeatureNav(tab) {
 }
 function showDocuments() {
   $("#view").innerHTML=$("#tpl-documents").innerHTML;
-  $("#document-platform").textContent=window.Native?"फोन पर उपलब्ध सुविधाएँ चुनें। AI ड्राफ्ट की सदस्यता अभी बंद है।":"अनुवाद कंप्यूटर के नए Chrome में भी चलता है। PDF टूल्स और ड्राफ्ट के लिए Android ऐप आवश्यक है।";
+  $("#document-platform").textContent=window.Native?"फोन पर उपलब्ध सुविधाएँ चुनें। AI ड्राफ्ट की सदस्यता अभी बंद है।":"अंग्रेज़ी → हिंदी अनुवाद Chrome, Firefox और फोन के browser में भी चलता है। PDF टूल्स और ड्राफ्ट के लिए Android ऐप आवश्यक है।";
 }
 function showJudgmentDataDate() {
   $("#view").insertAdjacentHTML("beforeend",'<details class="panel compact-detail"><summary>फैसलों के डेटा की जानकारी</summary><p id="home-data-date" class="hint" role="status">डेटा सूची जाँच रहे हैं…</p></details>');
