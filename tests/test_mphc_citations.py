@@ -130,6 +130,66 @@ def test_plan_days_recent_first_then_unread_backfill():
     assert plan[-1] == "2020-01-01"
 
 
+def test_read_day_stops_before_next_page_when_budget_expires():
+    class Clock:
+        def __init__(self): self.value = 0
+        def __call__(self):
+            self.value += 1
+            return self.value
+
+    src = FakeSrc({
+        ("/search-citation-datewise", "2026-12-10", 1): {
+            "success": True, "result": [cit(1)], "meta": {"total": 2, "has_more": True, "last_page": 2}},
+        ("/search-citation-datewise", "2026-12-10", 2): {
+            "success": True, "result": [cit(2)], "meta": {"total": 2, "has_more": False, "last_page": 2}},
+    })
+    with pytest.raises(TimeoutError, match="budget"):
+        mc.read_day(src, "2026-12-10", deadline=3, clock=Clock())
+    assert src.calls == 1
+
+
+def test_read_hindi_stops_before_next_page_when_budget_expires():
+    class Clock:
+        def __init__(self): self.value = 0
+        def __call__(self):
+            self.value += 1
+            return self.value
+
+    src = FakeSrc({
+        ("/datewise-judgement-search", "2026-12-01", 1): {
+            "success": True, "data": [], "meta": {"has_more": True}},
+        ("/datewise-judgement-search", "2026-12-01", 2): {
+            "success": True, "data": [], "meta": {"has_more": False}},
+    })
+    with pytest.raises(TimeoutError, match="budget"):
+        mc.read_hindi(src, "2026-12-01", "2026-12-31", deadline=3, clock=Clock())
+    assert src.calls == 1
+
+
+def test_run_budget_expiring_mid_day_keeps_previous_rows():
+    today = dt.date(2026, 12, 13)
+    old = mc.citation_row(cit(9, "13-12-2026"))
+    archive = mc.Archive([old])
+
+    class Clock:
+        def __init__(self): self.value = 0
+        def __call__(self):
+            self.value += 1
+            return self.value
+
+    src = FakeSrc({
+        ("/search-citation-datewise", today.isoformat(), 1): {
+            "success": True, "result": [cit(10, "13-12-2026")],
+            "meta": {"total": 2, "has_more": True, "last_page": 2}},
+    })
+    report = mc.run(src, archive, today, budget=3, clock=Clock())
+    assert report["days_read"] == 0
+    assert src.calls == 1
+    assert "2026:MPHC-JBP:9|WP 9/2026" in archive.rows
+    assert not any(k.startswith("2026:MPHC-JBP:10|") for k in archive.rows)
+    assert today.isoformat() not in archive.state["days"]
+
+
 def test_budget_stops_early():
     ticks = iter(range(0, 10_000, 100))
     a = mc.Archive()
