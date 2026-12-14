@@ -45,7 +45,7 @@ jobs:
           if [ "${{ github.event_name }}" = workflow_run ] && [ "${{ github.event.workflow_run.name }}" = "Build judgment data" ]; then
             mkdir -p manifest-check
             gh release download data-latest -p manifest.json -D manifest-check
-            if curl -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/manifest.json?t=$GITHUB_RUN_ID" -o manifest-check/live.json && cmp -s manifest-check/manifest.json manifest-check/live.json; then
+            if curl -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/manifest.json?t=$GITHUB_RUN_ID" -o manifest-check/live.json && cmp -s manifest-check/manifest.json manifest-check/live.json; then
               echo "deploy=false" >> "$GITHUB_OUTPUT"
               echo "Published judgment data already mirrored; no deployment required."
             fi
@@ -83,21 +83,21 @@ jobs:
           node --check web/advocate/app.js
           test -f web/advocate/index.html
           python3 -c 'import os,pathlib; p=pathlib.Path("web/advocate/index.html"); p.write_text(p.read_text().replace("</head>", "<meta name=\"advocate-build\" content=\"" + os.environ["GITHUB_SHA"] + "\"></head>", 1))'
-      - name: Deploy to Cloudflare Pages (kaagazkit-faisla)
+      - name: Deploy to Cloudflare Pages (kaagazkit)
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx --yes wrangler@3 pages project create kaagazkit-faisla --production-branch main || true
-          npx --yes wrangler@3 pages deploy web --project-name kaagazkit-faisla --branch main --commit-dirty=true
+          npx --yes wrangler@3 pages project create kaagazkit --production-branch main || true
+          npx --yes wrangler@3 pages deploy web --project-name kaagazkit --branch main --commit-dirty=true
       - name: Check the live copy
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         run: |
           # A successful upload is not enough; allow edge propagation and verify the exact revision.
           matched=0
           for attempt in 1 2 3 4 5 6; do
-            if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/advocate/?build=$GITHUB_SHA&attempt=$attempt" -o /tmp/advocate-live.html && grep -F "name=\"advocate-build\" content=\"$GITHUB_SHA\"" /tmp/advocate-live.html >/dev/null; then
+            if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/advocate/?build=$GITHUB_SHA&attempt=$attempt" -o /tmp/advocate-live.html && grep -F "name=\"advocate-build\" content=\"$GITHUB_SHA\"" /tmp/advocate-live.html >/dev/null; then
               matched=1; break
             fi
             sleep 20
@@ -106,7 +106,7 @@ jobs:
           if [ -f web/law_archive.json ]; then
             matched=0
             for attempt in 1 2 3 4 5 6; do
-              if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/law_archive.json?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/live-law-archive.json && cmp -s web/law_archive.json /tmp/live-law-archive.json; then
+              if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/law_archive.json?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/live-law-archive.json && cmp -s web/law_archive.json /tmp/live-law-archive.json; then
                 matched=1; break
               fi
               sleep 20
@@ -115,7 +115,7 @@ jobs:
             python3 -c 'import json; d=json.load(open("/tmp/live-law-archive.json")); print("Live archived source count:",len(d.get("entries",{})))'
           fi
           for attempt in 1 2 3 4 5 6; do
-            if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/journal_coverage.json?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/live-journal-coverage.json && cmp -s web/journal_coverage.json /tmp/live-journal-coverage.json; then
+            if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/journal_coverage.json?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/live-journal-coverage.json && cmp -s web/journal_coverage.json /tmp/live-journal-coverage.json; then
               break
             fi
             sleep 20
@@ -123,7 +123,7 @@ jobs:
           cmp web/journal_coverage.json /tmp/live-journal-coverage.json
           if [ -f web/journal_pdf_archive.json ]; then
             for attempt in 1 2 3 4 5 6; do
-              if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit-faisla.pages.dev/journal_pdf_archive.json?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/live-journal-archive.json && cmp -s web/journal_pdf_archive.json /tmp/live-journal-archive.json; then
+              if curl --max-time 45 -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/journal_pdf_archive.json?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/live-journal-archive.json && cmp -s web/journal_pdf_archive.json /tmp/live-journal-archive.json; then
                 break
               fi
               sleep 20
@@ -144,7 +144,7 @@ jobs:
               print("Live backup sample SHA-256 verified")
           PY
           fi
-          curl --retry 3 --retry-delay 10 -fsSI https://kaagazkit-faisla.pages.dev/manifest.json | grep -i 'access-control-allow-origin'
+          curl --retry 3 --retry-delay 10 -fsSI https://kaagazkit.pages.dev/manifest.json | grep -i 'access-control-allow-origin'
           # Validate the new state launcher and absence of the removed banner.
           python3 - <<'PY'
           from pathlib import Path
@@ -168,7 +168,7 @@ jobs:
               return 1
             fi
           }
-          base=https://kaagazkit-faisla.pages.dev
+          base=https://kaagazkit.pages.dev
           fetch_live "$base/advocate/sitemap.xml" /tmp/live-sitemap.xml
           fetch_live "$base/robots.txt" /tmp/live-robots.txt
           grep -Fx "Sitemap: $base/advocate/sitemap.xml" /tmp/live-robots.txt
@@ -182,7 +182,7 @@ jobs:
           live = urls("/tmp/live-sitemap.xml")
           assert live == expected, (live, expected)
           assert len(live) == 10
-          assert all(u.startswith("https://kaagazkit-faisla.pages.dev/advocate/") for u in live)
+          assert all(u.startswith("https://kaagazkit.pages.dev/advocate/") for u in live)
           Path("/tmp/advocate-urls.txt").write_text("\n".join(live) + "\n")
           PY
           while IFS= read -r url; do
@@ -193,8 +193,21 @@ jobs:
             fi
             if [ "$url" = "$base/advocate/law-pdf-library/" ]; then
               grep -F 'कानून की किताबें और अधिनियम PDF' /tmp/live-guide.html >/dev/null
-              grep -F 'href="https://kaagazkit-faisla.pages.dev/advocate/#kanoon"' /tmp/live-guide.html >/dev/null
+              grep -F 'href="https://kaagazkit.pages.dev/advocate/#kanoon"' /tmp/live-guide.html >/dev/null
             fi
           done < /tmp/advocate-urls.txt
           fetch_live "$base/advocate/googlea75b5e9c238084dc.html" /tmp/live-verification.txt
           grep -Fx 'google-site-verification: googlea75b5e9c238084dc.html' /tmp/live-verification.txt
+      - name: Old address kaagazkit-faisla.pages.dev forwards to kaagazkit.pages.dev
+        if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Only after the new site passed every live check above. Deployed once: later runs see the redirect already live and skip (free plan deploy limit).
+          loc=$(curl -sS -o /dev/null -w '%{redirect_url}' --max-time 45 "https://kaagazkit-faisla.pages.dev/advocate/?t=$GITHUB_RUN_ID" || true)
+          case "$loc" in https://kaagazkit.pages.dev/advocate/*) echo "Old address already forwards: $loc"; exit 0;; esac
+          mkdir -p old-site
+          printf '/* https://kaagazkit.pages.dev/:splat 301\n' > old-site/_redirects
+          printf '<!doctype html><meta http-equiv="refresh" content="0;url=https://kaagazkit.pages.dev/advocate/"><a href="https://kaagazkit.pages.dev/advocate/">kaagazkit.pages.dev</a>\n' > old-site/index.html
+          npx --yes wrangler@3 pages deploy old-site --project-name kaagazkit-faisla --branch main --commit-dirty=true

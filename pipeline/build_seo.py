@@ -6,7 +6,7 @@ import json
 import re
 import sys
 
-ORIGIN = "https://kaagazkit-faisla.pages.dev"
+ORIGIN = "https://kaagazkit.pages.dev"
 BASE = ORIGIN + "/advocate/"
 BRAND = "KaagazKit Advocate"
 HOME_TITLE = BRAND + " — FIR, धारा खोज और न्यायालय के फैसले"
@@ -90,7 +90,7 @@ PAGES = {
         "हमारे बारे में — KaagazKit Advocate",
         "KaagazKit Advocate क्या है, क्या कर सकता है, डेटा कहाँ से आता है और यह क्या नहीं है।",
         [
-            ("यह क्या है?", "KaagazKit Advocate हिंदी में स्वतंत्र कानूनी सूचना और खोज का साधन है। यह वेबसाइट kaagazkit-faisla.pages.dev/advocate पर और Android ऐप के रूप में उपलब्ध है। इसका उद्देश्य सरकारी पोर्टल, मूल कानून और उपलब्ध न्यायालय के फैसलों तक पहुँच आसान करना है।"),
+            ("यह क्या है?", "KaagazKit Advocate हिंदी में स्वतंत्र कानूनी सूचना और खोज का साधन है। यह वेबसाइट kaagazkit.pages.dev/advocate पर और Android ऐप के रूप में उपलब्ध है। इसका उद्देश्य सरकारी पोर्टल, मूल कानून और उपलब्ध न्यायालय के फैसलों तक पहुँच आसान करना है।"),
             ("क्या कर सकते हैं?", "चार राज्यों के सरकारी FIR पोर्टल के लिंक, BNS, BNSS और BSA की धारा खोज, IPC और CrPC से नई विधियों का मिलान, कई धाराओं का संयुक्त सार, तथा उपलब्ध Supreme Court और High Court फैसलों की खोज।"),
             ("डेटा कहाँ से आता है?", "FIR के लिए संबंधित राज्य पुलिस के सरकारी पोर्टल, कानून के मूल पाठ के लिए India Code, और फैसलों के लिए AWS Open Data Registry पर उपलब्ध खुला संग्रह (Pradeep Vanga / Dattam Labs, CC BY 4.0)। उपलब्धता स्रोत पर निर्भर है।"),
             ("यह क्या नहीं है?", "यह सरकारी ऐप या सरकारी सेवा नहीं है। यह किसी वकील या लॉ फर्म की सेवा नहीं है और व्यक्तिगत कानूनी सलाह नहीं देता। FIR जारी नहीं करता और सरकारी लॉगिन या CAPTCHA को बायपास नहीं करता।"),
