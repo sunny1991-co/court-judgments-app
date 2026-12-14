@@ -14,7 +14,6 @@ for p in src.iterdir():
 for name in ("pdf.min.js", "pdf.worker.min.js", "pdfjs-LICENSE.txt"):
     shutil.copy2(src / "lib" / name, out / "lib" / name)
 html = (out / "index.html").read_text()
-html = html.replace('<summary>ⓘ ऐप की जानकारी</summary>', '<summary>ⓘ ऐप की जानकारी</summary><p class="hint">लैपटॉप संस्करण · अंग्रेज़ी → हिंदी अनुवाद Chrome, Firefox और फोन के browser में चलता है; PDF टूल्स और ड्राफ्ट अभी Android ऐप में हैं।</p>')
 html = html.replace('<script src="app.js"></script>', '').replace('</body>', '<script src="app.js"></script>\n</body>')
 # Optional web-only analytics; never transmit legal inputs or document contents.
 import os
@@ -55,7 +54,9 @@ if measurement_id:
     if (enabled) {window["ga-disable-"+id]=true;localStorage.removeItem("advocate_analytics");location.reload();return;}
     localStorage.setItem("advocate_analytics","yes");start();update();
   };
-  document.querySelector("footer").appendChild(button);
+  // the opt-in sits in सेटिंग, not on every screen
+  const place = () => setTimeout(() => {const s = document.querySelector("#view .panel"); if (location.hash === "#settings" && s && !s.contains(button)) s.appendChild(button);}, 0);
+  place(); window.addEventListener("hashchange", place);
   if (localStorage.getItem("advocate_analytics")==="yes") start();
   update();window.addEventListener("hashchange",send);
 })();

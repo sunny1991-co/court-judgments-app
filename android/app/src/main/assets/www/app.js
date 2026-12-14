@@ -1291,16 +1291,12 @@ function showSettings() {
   history.onchange=()=>{putPref("history",history.checked?"on":"off");if(!history.checked)putPref("recent","[]");};
   $("#clear-history").onclick=()=>{putPref("recent","[]");$("#pref-status").textContent="हिस्ट्री हटाई गई";};
 }
+const SUGGEST_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSc5HBWv8TjYhJAMqEBSM60SPc4HWsk9aCY7Y36iWgmmfMkASA/viewform";
 function showHome() {
   $("#view").innerHTML = $("#tpl-home").innerHTML;
   showRecent("#home-recent");
-  const stamp=$("#home-data-date");
-  getManifest().then(m=>{
-    if(!stamp?.isConnected)return;
-    const d=new Date(m.updated_utc);
-    const date=Number.isNaN(+d)?"अज्ञात":new Intl.DateTimeFormat("hi-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(d);
-    stamp.textContent="डेटा सूची बनी: "+date+" (IST) · "+m.sc.count.toLocaleString("en-IN")+" SC · "+m.hc_count.toLocaleString("en-IN")+" HC रिकॉर्ड। स्रोत की उपलब्धता पर निर्भर; आज तक के सभी फैसलों की गारंटी नहीं।";
-  }).catch(()=>{if(stamp?.isConnected)stamp.textContent="डेटा सूची उपलब्ध नहीं। इंटरनेट जाँचें या सरकारी पोर्टल खोलें।";});
+  // 💡 सुझाव: the owner's Google Form (free); hidden until its link is set
+  const sug=$("#suggest-tile");if(sug){if(SUGGEST_FORM)sug.href=SUGGEST_FORM;else sug.remove();}
   document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", e => {
     if (t.dataset.soon) { e.preventDefault(); openSoon(t.dataset.soon); }
     if (t.dataset.state) sessionStorage.setItem("kFocus", "state");
@@ -1324,7 +1320,8 @@ function route() {
   if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if(tab === "journal") showJournal(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="mapping") showMapping(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "anuvad") Tr.render(); else if(tab === "pdf") PdfTools.render(); else showHome();
 }
 
-$("#refresh").onclick = () => {
+document.addEventListener("click", e => { if (e.target.id === "refresh") refreshData(); });
+function refreshData() {
   N.clearCache(); Object.keys(cache).forEach(k => delete cache[k]); manifest = null;
   fresh = true; setTimeout(() => { fresh = false; }, 60000);
   route();

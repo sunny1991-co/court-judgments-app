@@ -35,9 +35,9 @@
     <a class="tile" href="#anuvad"><span>⇄</span><b>अनुवाद</b></a>
     <a class="tile" href="#pdf"><span>📑</span><b>PDF टूल्स</b></a>
     <a class="tile" href="#case-analysis"><span aria-hidden="true">⚖️</span><b>धाराओं का विश्लेषण</b></a>
+    <a class="tile" id="suggest-tile" href="#home" target="_blank" rel="noopener"><span aria-hidden="true">💡</span><b>सुझाव</b></a>
   </div>
   <div class="tiles"><a class="tile" href="#saved"><span>⭐</span><b>सेव किए फैसले</b></a><a class="tile" href="#settings"><span>⚙️</span><b>सेटिंग</b></a></div>
-  <section class="panel"><b>फैसलों का डेटा</b><p id="home-data-date" class="hint" role="status">डेटा सूची जाँच रहे हैं…</p><a class="btn wide fir-action" href="#sc">नवीनतम Supreme Court फैसले देखें</a><a class="btn wide fir-action" href="#hc">नवीनतम High Court फैसले देखें</a></section>
   <section id="home-recent" class="panel" hidden></section>
 </template>
 
@@ -73,6 +73,8 @@
     <label class="pref-check"><input type="checkbox" id="pref-history"> हाल में देखी धाराएँ केवल इस फोन पर रखें</label>
     <button class="btn wide" id="clear-history">धारा खोज का इतिहास हटाएँ</button><p id="pref-status" role="status" class="hint"></p>
     <p class="hint">🔒 Paid Subscription (पेड सदस्यता) — अभी उपलब्ध नहीं है।</p>
+    <p class="hint">फैसलों का स्रोत: सुप्रीम कोर्ट और eCourts — Amazon Open Data Registry, Pradeep Vanga / Dattam Labs (CC-BY-4.0)।</p>
+    <button id="refresh" class="btn wide">डेटा रीफ़्रेश करें</button>
   </section>
 </template>
 
@@ -187,13 +189,7 @@
   <div id="results"></div>
 </template>
 
-<footer class="foot">
-  <details class="src compact-detail"><summary>ⓘ ऐप की जानकारी</summary>
-    <p>केवल जानकारी और अभ्यास के लिए। यह सरकारी ऐप या कानूनी सलाह नहीं है। मूल स्रोत से पुष्टि करें।</p>
-    <p>फैसलों के स्रोत: सुप्रीम कोर्ट और eCourts। Amazon Open Data Registry पर उपलब्ध संग्रह — Pradeep Vanga / Dattam Labs (CC-BY-4.0)।</p>
-    <button id="refresh" class="link">डेटा रीफ़्रेश करें</button>
-  </details>
-</footer>
+<footer class="foot">यह ऐप अभ्यास के लिए है, गारंटी नहीं — एक बार खुद जाँच लें।</footer>
 <script src="hindi.js"></script>
 <script src="subject.js"></script>
 <script src="section-search.js"></script>

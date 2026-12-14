@@ -36,3 +36,13 @@ def test_kanoon_tiles_open_different_sections():
 def test_web_fallback_messages_differ_for_pdf_tools_and_drafts():
     build = (ROOT / "pipeline/build_web.py").read_text()
     assert "📑 PDF टूल्स" in build and "✍️ ड्राफ्ट" in build
+
+
+def test_home_is_short_one_footer_line_and_suggestion_tile():
+    home = re.search(r'<template id="tpl-home">(.*?)</template>', HTML, re.S).group(1)
+    assert "फैसलों का डेटा" not in home and 'id="suggest-tile"' in home
+    footer = re.search(r'<footer class="foot">(.*?)</footer>', HTML, re.S).group(1)
+    assert footer == "यह ऐप अभ्यास के लिए है, गारंटी नहीं — एक बार खुद जाँच लें।"
+    settings = re.search(r'<template id="tpl-settings">(.*?)</template>', HTML, re.S).group(1)
+    assert "CC-BY-4.0" in settings and 'id="refresh"' in settings   # attribution kept, in सेटिंग
+    assert 'const SUGGEST_FORM = "https://docs.google.com/forms/d/e/' in JS
