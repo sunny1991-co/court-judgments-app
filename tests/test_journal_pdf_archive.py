@@ -64,3 +64,26 @@ def test_run_stops_at_storage_cap(monkeypatch, tmp_path):
 def test_default_cap_allows_full_backup():
     import pipeline.journal_pdf_archive as jpa
     assert jpa.MAX_BYTES >= 20 * 1024**3 and jpa.MAX_ATTEMPTS >= 3000
+
+
+def test_next_steps_chain_and_publish():
+    from pipeline.journal_pdf_archive import next_steps
+    run = lambda saved, total, pending=30000, b=10**9, cap=40 * 1024**3: {
+        "saved": saved, "total": total, "pending_discovered": pending, "bytes": b, "storage_limit": cap}
+    assert next_steps(run(800, 2800)) == (True, False)         # keep going, no deploy
+    assert next_steps(run(800, 5300)) == (True, True)          # crossed 5,000: deploy once
+    assert next_steps(run(0, 5300)) == (False, False)          # saved nothing (source down): stop
+    assert next_steps(run(700, 35700, pending=0)) == (False, True)  # all saved: final deploy
+    assert next_steps(run(100, 9000, b=40 * 1024**3)) == (False, True)  # storage cap reached
+
+
+def test_next_cli_prints_shell_assignments(tmp_path, capsys):
+    import json, subprocess, sys
+    from pathlib import Path
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps({"last_run": {"saved": 800, "total": 5300, "pending_discovered": 1,
+                                          "bytes": 1, "storage_limit": 2}}))
+    root = Path(__file__).resolve().parents[1]
+    out = subprocess.run([sys.executable, "-m", "pipeline.journal_pdf_archive", "--next", str(p)],
+                         cwd=root, capture_output=True, text=True, check=True).stdout
+    assert out.split() == ["chain=1", "publish=1"]
