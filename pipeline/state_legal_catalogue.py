@@ -287,7 +287,8 @@ def main(state, out, previous=None):
     # Metadata-first: no automatic republishing of uncertain copyright / privacy material.
     # Keep verified PDFs on their official servers and record actual HTTP verification.
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    candidates = sorted(docs.values(), key=lambda d: (d.get("checked_at", ""), d["url"]))
+    # Unverified PDFs first, then the ones checked longest ago.
+    candidates = sorted(docs.values(), key=lambda d: (d.get("status") == "verified_pdf", d.get("checked_at", ""), d["url"]))
     for d in candidates[:12]:
         try:
             data = read(d["url"], hosts, doc_limit(d))

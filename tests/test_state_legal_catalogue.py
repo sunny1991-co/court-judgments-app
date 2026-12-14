@@ -209,3 +209,21 @@ def test_timeout_keeps_earlier_verification_but_404_drops_it(monkeypatch, tmp_pa
     docs = {d["id"]: d for d in json.loads((tmp_path / "out" / "rj_legal.json").read_text())["documents"]}
     assert docs["a"]["status"] == "verified_pdf" and docs["a"]["sha256"] == "x" and "timed out" in docs["a"]["error"]
     assert docs["b"]["status"] == "source_link" and "sha256" not in docs["b"]
+
+
+def test_unverified_pdfs_are_checked_first(monkeypatch, tmp_path):
+    seen = []
+    def fake_read(url, hosts, limit=slc.MAX, check=True, post=None):
+        if url.endswith(".pdf"):
+            seen.append(url)
+            return b"%PDF-1.7 test"
+        raise URLError("down")
+    monkeypatch.setattr(slc, "read", fake_read)
+    monkeypatch.setattr(slc.time, "sleep", lambda n: None)
+    host = "https://hcraj.nic.in/hcraj/hcraj_admin/uploadfile/rule/"
+    docs = [{"id": str(i), "title": str(i), "source": "rules", "url": f"{host}{i:02d}.pdf", "status": "verified_pdf",
+             "checked_at": "2026-12-13T10:06:11+00:00"} for i in range(20)]
+    docs[19]["status"] = "source_link"
+    (tmp_path / "prev.json").write_text(json.dumps({"state": "rj", "documents": docs}))
+    slc.main("rj", tmp_path / "out", tmp_path / "prev.json")
+    assert seen[0] == host + "19.pdf"
