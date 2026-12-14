@@ -11,7 +11,10 @@ const Tr = (() => {
   // law abbreviations stay in Latin letters in both languages
   const LAW_HI = { "बीएनएसएस": "BNSS", "बी.एन.एस.एस.": "BNSS", "बीएनएस": "BNS", "बी.एन.एस.": "BNS", "बीएसए": "BSA", "आईपीसी": "IPC",
     "आई.पी.सी.": "IPC", "सीआरपीसी": "CrPC", "सी.आर.पी.सी.": "CrPC", "सीपीसी": "CPC", "एनडीपीएस": "NDPS", "पॉक्सो": "POCSO", "पोक्सो": "POCSO",
-    "एफआईआर": "FIR", "एफ.आई.आर.": "FIR" };
+    "एफआईआर": "FIR", "एफ.आई.आर.": "FIR",
+    // IndicTrans2 writes abbreviations with spaces after each full stop
+    "बी. एन. एस. एस.": "BNSS", "बी. एन. एस.": "BNS", "बी. एस. ए.": "BSA", "आई. पी. सी.": "IPC", "सी. आर. पी. सी.": "CrPC",
+    "सी. पी. सी.": "CPC", "एन. डी. पी. एस.": "NDPS", "एफ. आई. आर.": "FIR" };
 
   // Before translation: abbreviations with a full stop ("Rs.", "No.", "Sec.") look like the end of a sentence
   // to the translator, which then breaks the sentence ("शिकायतकर्ता ने रु। आरोपी के लिए…"). They are written
@@ -37,11 +40,19 @@ const Tr = (() => {
   // Conservative Hindi corrections: apply only when the exact English legal phrase occurs.
   // Never change the legal outcome, negation, party names, dates or numbers by guessing.
   const HINDI_PHRASES = [
-    [/\banticipatory bail\b/i, /पूर्वानुमानित जमानत|प्रत्याशित जमानत/g, "अग्रिम जमानत"],
+    [/\banticipatory bail\b/i, /पूर्वानुमानित जमानत|प्रत्याशित जमानत|पूर्व जमानत/g, "अग्रिम जमानत"],
     [/\bjudicial custody\b/i, /न्यायिक कस्टडी/g, "न्यायिक हिरासत"],
     [/\bpolice custody\b/i, /पुलिस कस्टडी/g, "पुलिस हिरासत"],
     [/\bimpugned (?:judgment|judgement)\b/i, /विवादित निर्णय|चुनौतीपूर्ण निर्णय/g, "आक्षेपित निर्णय"],
-    [/\bimpugned order\b/i, /चुनौतीपूर्ण आदेश/g, "आक्षेपित आदेश"],
+    [/\bimpugned order\b/i, /चुनौतीपूर्ण आदेश|विवादित आदेश/g, "आक्षेपित आदेश"],
+    // त्रिभाषी विधि शब्दावली: respondent = प्रत्यर्थी, set aside = अपास्त करना
+    [/\brespondents\b/i, /उत्तरदाताओं/g, "प्रत्यर्थियों"],
+    [/\brespondents?\b/i, /उत्तरदाता/g, "प्रत्यर्थी"],
+    [/\bset aside\b/i, /दरकिनार/g, "अपास्त"],
+    // "set aside" is annulled, not "kept aside" (अलग रखा)
+    [/\bset aside\b/i, /अलग रख दिया/g, "अपास्त कर दिया"],
+    [/\bset aside\b/i, /अलग रखा (गया|जाता|जाएगा)/g, "अपास्त किया $1"],
+    [/\bset aside\b/i, /अलग रखी (गई|जाती|जाएगी)/g, "अपास्त की $1"],
     [/\bpunishable offence\b/i, /सजा योग्य अपराध|सज़ा योग्य अपराध/g, "दंडनीय अपराध"],
     [/\bcognizable offence\b/i, /संज्ञान योग्य अपराध/g, "संज्ञेय अपराध"],
     [/\bnon-cognizable offence\b/i, /गैर-संज्ञान योग्य अपराध/g, "असंज्ञेय अपराध"],
@@ -79,6 +90,10 @@ const Tr = (() => {
       t = t.replace(new RegExp(`(?:अनुभागों|अनुभाग|खंडों|खंड|सेक्शन)\\s*(${NUM})`, "g"), (m, n) => isSec(n) ? "धारा " + n : m);
       t = t.replace(/(?:उप-?अनुभाग|उप-?खंड)\s*(\([0-9a-z]+\))/g, "उपधारा $1");
       t = t.replace(/(^|\s)(?:के|का) (धारा|उपधारा) /g, "$1की $2 ");   // धारा is feminine: "BNS की धारा"
+      t = t.replace(/(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}) पर(?=\s|[।,]|$)/g, "$1 को");
+      t = t.replace(/([\u0900-\u097F]) - (?=[\u0900-\u097F])/g, "$1-");   // "दिशा - निर्देश" -> "दिशा-निर्देश"
+      // a law-report citation the translator spelt out ("( 2014 - 8 एस. सी. सी. 273 )"): back to the source's form
+      t = t.replace(/\(\s*(\d{4})\s*[-)]?\s*(\d+)\s+(?:एस\. ?सी\. ?सी\.|SCC)\s+(\d+)\s*\)?/g, (m, y, v, n) => src.includes(`(${y}) ${v} SCC ${n}`) ? `(${y}) ${v} SCC ${n}` : m);   // "on 15.06.2021" = "15.06.2021 को"
     } else {
       // धारा literally means stream / current / flow
       t = t.replace(new RegExp(`\\b(?:[Ss]tream|[Cc]urrent|[Ff]low)(s?)\\s+(${NUM})`, "g"), (m, pl, n) => isSec(n) ? `Section${pl} ${n}` : m);
@@ -161,7 +176,8 @@ const Tr = (() => {
     return t;
   }
 
-  const UNAVAILABLE = "इस browser में अनुवाद उपलब्ध नहीं। कंप्यूटर पर नया Google Chrome (संस्करण 138 या नया) खोलें, या Android ऐप इस्तेमाल करें।";
+  const UNAVAILABLE = "इस browser में अनुवाद उपलब्ध नहीं। नया Chrome या Firefox खोलें, या Android ऐप इस्तेमाल करें।";
+  const HI_EN_ONLY = "हिंदी → English अनुवाद इस browser में उपलब्ध नहीं — Android ऐप या कंप्यूटर का नया Chrome (138+) इस्तेमाल करें। English → हिंदी यहाँ चलता है।";
   const native = () => window.Native && window.Native.translate;
   // Browser: Chrome's built-in on-device Translator (desktop Chrome 138+). No server, no upload.
   const web = () => !native() && typeof self !== "undefined" && "Translator" in self;
@@ -179,6 +195,17 @@ const Tr = (() => {
       if (onProgress) m.addEventListener("downloadprogress", e => onProgress(Math.round((e.loaded || 0) * 100)));
     } }).catch(e => { delete engines[dir]; throw e; });
     return engines[dir];
+  }
+  // Other browsers (Firefox, phone browsers): IndicTrans2 on the device, English -> Hindi only
+  const it2 = dir => dir === "en-hi" && typeof IT2 !== "undefined" && IT2.supported();
+  const picked = {};
+  async function engine(dir) {
+    if (native()) return "native";
+    if (!picked[dir]) picked[dir] = (async () => {
+      if (web() && (await avail(dir)) !== "unavailable") return "chrome";
+      return it2(dir) ? "it2" : null;
+    })();
+    return picked[dir];
   }
   const ncall = (fn, ...a) => typeof AI !== "undefined" && AI.ncall ? AI.ncall(fn, ...a) : Promise.reject(new Error("bridge"));
 
@@ -214,23 +241,67 @@ const Tr = (() => {
   }
 
   async function ready(dir = "en-hi") {
-    if (web()) return (await avail(dir)) === "available";
+    const e = await engine(dir);
+    if (e === "it2") return IT2.loaded();
+    if (e === "chrome") return (await avail(dir)) === "available";
+    if (!e) return false;
     if (!native()) return false; try { return !!(await ncall("trStatus")).ready; } catch (_) { return false; }
   }
   // Call from a button click: Chrome downloads its model only after a user gesture.
   async function download(dir = "en-hi", onProgress) {
-    if (web()) {
-      const a = await avail(dir);
-      if (a === "unavailable") throw new Error("इस browser में हिंदी अनुवाद उपलब्ध नहीं। कंप्यूटर पर नया Chrome या Android ऐप इस्तेमाल करें।");
-      await webEngine(dir, onProgress); return;
+    const e = await engine(dir);
+    if (!e) throw new Error(dir === "hi-en" && it2("en-hi") ? HI_EN_ONLY : UNAVAILABLE);
+    if (e === "chrome") { await webEngine(dir, onProgress); return; }
+    if (e === "it2") {
+      // about 310 MB once: ask first (mobile data), then it stays in the browser's cache
+      if (!(await IT2.cached()) && typeof confirm === "function" &&
+        !confirm(`पहली बार हिंदी अनुवाद मॉडल (लगभग ${IT2.MB} MB) डाउनलोड होगा — Wi-Fi पर करें। इसके बाद यह इसी browser में रहेगा और अनुवाद फोन/कंप्यूटर पर ही होगा। डाउनलोड करें?`))
+        throw new Error("मॉडल डाउनलोड रद्द किया गया।");
+      await IT2.load(onProgress); return;
     }
     const r = await ncall("trDownload", "en", "hi"); if (!r.ok) throw new Error("मॉडल डाउनलोड नहीं हुआ — इंटरनेट जाँचें");
   }
 
   const lawNames = s => (String(s).match(/\b(?:BNSS|BNS|BSA|IPC|CrPC|CPC|NDPS|POCSO)\b/g) || []).sort().join(",");
   const sameNumbers = (a, b) => { const x = numbers(a), y = numbers(b); const k = Object.keys(x); return k.length === Object.keys(y).length && k.every(n => x[n] === y[n]) && lawNames(a) === lawNames(b); };
+  // IndicTrans2: sentence by sentence (it is trained on sentences). In a sentence with numbers every number is first
+  // locked in a placeholder and put back exactly as written; if a placeholder is lost the sentence is translated plainly,
+  // and translate() marks any number that still differs with the English original.
+  const memo = new Map();
+  async function it2Sentence(s) {
+    if (memo.has(s)) return memo.get(s);
+    let out = null;
+    if (/[0-9]/.test(s)) {
+      const p = IT2.protect(prepare(s, "en-hi"));
+      const back = IT2.restore(await IT2.translate(p.text), p.values, p.text);
+      if (back) { const t = repair(s, back, "en-hi"); if (sameNumbers(s, t)) out = t; }
+    }
+    if (out === null) {
+      const raw = repair(s, await IT2.translate(prepare(s, "en-hi")), "en-hi");
+      out = raw;
+    }
+    if (memo.size > 2000) memo.clear();
+    memo.set(s, out);
+    return out;
+  }
+  // long sentences are cut at a comma or semicolon so each piece fits the model (about 250 words-pieces)
+  function short(s) {
+    if (s.length <= 400) return [s];
+    const out = []; let buf = "";
+    for (const x of s.split(/(?<=[,;:])\s+/)) {
+      if (buf && (buf + " " + x).length > 400) { out.push(buf); buf = x; } else buf = buf ? buf + " " + x : x;
+    }
+    if (buf) out.push(buf);
+    return out.flatMap(x => { const r = []; while (x.length > 600) { let c = x.lastIndexOf(" ", 600); if (c < 1) c = 600; r.push(x.slice(0, c)); x = x.slice(c).trimStart(); } return x ? [...r, x] : r; });
+  }
   async function one(src, tgt, text, dir) {
-    if (web()) {
+    const e = await engine(dir);
+    if (e === "it2") {
+      const outs = [];
+      for (const s of sentences(text)) for (const x of short(s)) { const y = await it2Sentence(x); if (!y) throw new Error("अनुवाद नहीं हुआ: खाली उत्तर"); outs.push(y); }
+      return outs.join(" ");
+    }
+    if (e === "chrome") {
       const out = await (await webEngine(dir)).translate(prepare(text, dir));
       if (typeof out !== "string" || !out.trim()) throw new Error("अनुवाद नहीं हुआ: खाली उत्तर");
       return repair(text, out, dir);
@@ -253,7 +324,7 @@ const Tr = (() => {
   // opts.inlineSource: where a sentence's numbers still differ, its original is written right after it
   // (so the advocate sees the exact place, not just a list of numbers)
   async function translate(text, dir, opts = {}, onProgress) {
-    if (!native() && !web()) throw new Error(UNAVAILABLE);
+    if (!(await engine(dir))) throw new Error(dir === "hi-en" && it2("en-hi") ? HI_EN_ONLY : UNAVAILABLE);
     await loadGlossary();
     const [src, tgt] = dir.split("-");
     const parts = pieces(text);
@@ -285,7 +356,7 @@ const Tr = (() => {
   }
 
   const useGlossary = rows => { GLOSSARY = rows; };   // for tests
-  return { translate, prepare, repair, glossaryHints, check, formalEnglish, ready, download, available: () => !!native() || web(), browser: web, avail, loadGlossary, pieces, useGlossary, hindiQuality, UNAVAILABLE };
+  return { translate, prepare, repair, glossaryHints, check, formalEnglish, ready, download, available: () => !!native() || web() || it2("en-hi"), browser: () => !native() && (web() || it2("en-hi")), engine, avail, HI_EN_ONLY, loadGlossary, pieces, useGlossary, hindiQuality, UNAVAILABLE };
 })();
 // ---- the "अनुवाद" screen: translate, check, edit, copy / PDF / share; and the Legal Dictionary search ----
 Tr.render = function () {
@@ -295,7 +366,7 @@ Tr.render = function () {
   const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { } } };
   $("#view").innerHTML = `<section class="panel">
     <h1>अनुवाद ⇄ Hindi · English</h1>
-    <p class="hint">मुफ्त — Android ऐप में फोन पर, और कंप्यूटर के Chrome में browser के अंदर ही अनुवाद। फाइल कहीं अपलोड नहीं होती।</p>
+    <p class="hint">मुफ्त — Android ऐप में, और Chrome / Firefox / फोन के browser में आपके ही डिवाइस पर अनुवाद। फाइल कहीं अपलोड नहीं होती।</p>
     <div class="seg3" id="tr-dir" style="grid-template-columns:1fr 1fr"><a href="#" data-dir="en-hi">English → हिंदी</a><a href="#" data-dir="hi-en">हिंदी → English</a></div>
     <textarea id="tr-in" class="search" rows="8" placeholder="अनुवाद के लिए टेक्स्ट यहाँ लिखें या पेस्ट करें"></textarea>
     <input id="tr-names" class="search" placeholder="पक्षकारों के नाम, जाँच के लिए (कॉमा से अलग) — जैसे Ram Kumar">
@@ -326,7 +397,12 @@ Tr.render = function () {
   const pre = sessionStorage.getItem("trText"); if (pre) { sessionStorage.removeItem("trText"); $("#tr-in").value = pre; }
   const status = $("#tr-status");
   if (!Tr.available()) status.textContent = "ℹ️ " + Tr.UNAVAILABLE;
-  else if (Tr.browser()) Tr.avail("en-hi").then(a => { if (a === "unavailable" && status.isConnected) status.textContent = "ℹ️ " + Tr.UNAVAILABLE; });
+  else if (Tr.browser()) {
+    const note = () => Tr.engine(dir).then(e => { if (!status.isConnected || /⏳|❌/.test(status.textContent)) return;
+      status.textContent = !e ? "ℹ️ " + (dir === "hi-en" ? Tr.HI_EN_ONLY : Tr.UNAVAILABLE)
+        : e === "it2" ? `ℹ️ इस browser में अनुवाद आपके डिवाइस पर होगा — पहली बार लगभग ${IT2.MB} MB का मॉडल डाउनलोड होगा (Wi-Fi सुझाव)।` : ""; });
+    note(); document.querySelectorAll("#tr-dir a").forEach(a => a.addEventListener("click", note));
+  }
 
   $("#tr-go").onclick = async () => {
     const text = $("#tr-in").value.trim();

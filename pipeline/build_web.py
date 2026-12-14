@@ -14,7 +14,7 @@ for p in src.iterdir():
 for name in ("pdf.min.js", "pdf.worker.min.js", "pdfjs-LICENSE.txt"):
     shutil.copy2(src / "lib" / name, out / "lib" / name)
 html = (out / "index.html").read_text()
-html = html.replace('<summary>ⓘ ऐप की जानकारी</summary>', '<summary>ⓘ ऐप की जानकारी</summary><p class="hint">लैपटॉप संस्करण · अनुवाद कंप्यूटर के नए Chrome में चलता है; PDF टूल्स और ड्राफ्ट अभी Android ऐप में हैं।</p>')
+html = html.replace('<summary>ⓘ ऐप की जानकारी</summary>', '<summary>ⓘ ऐप की जानकारी</summary><p class="hint">लैपटॉप संस्करण · अंग्रेज़ी → हिंदी अनुवाद Chrome, Firefox और फोन के browser में चलता है; PDF टूल्स और ड्राफ्ट अभी Android ऐप में हैं।</p>')
 html = html.replace('<script src="app.js"></script>', '').replace('</body>', '<script src="app.js"></script>\n</body>')
 # Optional web-only analytics; never transmit legal inputs or document contents.
 import os
