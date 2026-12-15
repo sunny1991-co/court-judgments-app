@@ -194,7 +194,7 @@ $("#view").addEventListener("change", e => {
 
 $("#view").addEventListener("click", e => {
   const tr=e.target.closest("button[data-pdf-translate]");
-  if(tr){openPdfTranslation(tr.dataset.pdfTranslate,tr.dataset.pdfTitle||"PDF",tr.dataset.pdfBackup||"");return;}
+  if(tr){openPdfTranslation(tr.dataset.pdfTranslate,tr.dataset.pdfTitle||"PDF",tr.dataset.pdfBackup||"",tr);return;}
   const b = e.target.closest("button[data-act]");
   if (!b) return;
   const id = b.closest(".card").dataset.id;
@@ -211,7 +211,7 @@ $("#view").addEventListener("click", e => {
       : "https://services.ecourts.gov.in/ecourtindia_v6/";
     if (N.openOfficial) N.openOfficial(url, item.cnr);
   }
-  if (act === "saar") openPdfTranslation(item.pdf,item.title,item.archivePdf||"");
+  if (act === "saar") openPdfTranslation(item.pdf,item.title,item.archivePdf||"",b);
   if (act === "paid-saar") alert("PDF सारांश — Paid Subscription (पेड सदस्यता)। अभी उपलब्ध नहीं है।");
   if (act === "share") N.share(`${item.title}\n${item.court} · ${item.date}\n${item.pdf || ""}`);
   if (act === "save") { toggleSave(item); b.textContent = isSaved(item.id) ? "★ Saved" : "☆ Save"; }
@@ -821,10 +821,29 @@ function pdfTranslationButton(url,title="PDF",backup="") {
   const u=translationPdfUrl(url);
   return u?'<button type="button" class="btn" data-pdf-translate="'+esc(u)+'" data-pdf-title="'+esc(title)+'" data-pdf-backup="'+esc(translationPdfUrl(backup))+'">हिंदी PDF बनाएँ</button>':"";
 }
-function openPdfTranslation(url,title,backup="") {
+// Translate a card's PDF right there in the card: the Hindi text, then a Hindi PDF to share or save.
+// Without a card (or without the translator) the अनुवाद screen opens with the PDF chosen.
+function openPdfTranslation(url,title,backup="",button=null) {
   const u=translationPdfUrl(url);
   if(!u)return;
-  handoff("anuvad",{trPdfUrl:u,trPdfTitle:String(title||"PDF").slice(0,250),trPdfBackup:translationPdfUrl(backup)});
+  const remote={url:u,title:String(title||"PDF").slice(0,250),backup:translationPdfUrl(backup)};
+  // the panel opens right below the row of the button that was pressed
+  const anchor=button&&(button.closest(".actions,.section-actions,p,div")||button);
+  if(!anchor||typeof Tr==="undefined"||!Tr.bindDocument||!Tr.docMarkup){handoff("anuvad",{trPdfUrl:remote.url,trPdfTitle:remote.title,trPdfBackup:remote.backup});return;}
+  const open=anchor.nextElementSibling;
+  if(open&&open.classList.contains("inline-tr")&&open.dataset.url===u){open.scrollIntoView({block:"nearest"});return;}
+  document.querySelectorAll(".inline-tr").forEach(x=>x.remove());
+  const box=document.createElement("section");
+  box.className="panel inline-tr";box.dataset.url=u;box.innerHTML=Tr.docMarkup(true);
+  anchor.after(box);
+  box.querySelector("[data-tr-close]").onclick=()=>box.remove();
+  Tr.bindDocument(box,remote);
+  const go=box.querySelector("#tr-file-go");
+  go.click();
+  // "फिर से कोशिश करें" only after a run stopped without a finished Hindi PDF
+  const retry=()=>{go.hidden=go.disabled||!!box.querySelector("#tr-file-out .section-actions");};
+  new MutationObserver(retry).observe(box,{subtree:true,childList:true,attributes:true,attributeFilter:["disabled"]});retry();
+  box.scrollIntoView({block:"nearest"});
 }
 function actCard(a) {
   const btn=(u,t)=>u?`<a class="btn" style="text-decoration:none" href="${esc(u)}">${t} ↗</a>`:"";
