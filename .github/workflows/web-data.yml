@@ -181,7 +181,7 @@ jobs:
           expected = urls("web/advocate/sitemap.xml")
           live = urls("/tmp/live-sitemap.xml")
           assert live == expected, (live, expected)
-          assert len(live) == 10
+          from pipeline.build_seo import PAGES; assert len(live) == len(PAGES) + 1
           assert all(u.startswith("https://kaagazkit.pages.dev/advocate/") for u in live)
           Path("/tmp/advocate-urls.txt").write_text("\n".join(live) + "\n")
           PY
