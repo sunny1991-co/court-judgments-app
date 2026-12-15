@@ -333,3 +333,11 @@ def test_web_deploy_sitemap_guard_tracks_public_guides():
     workflow = (root / ".github/workflows/web-data.yml").read_text()
     assert "from pipeline.build_seo import PAGES" in workflow
     assert '== len(PAGES) + 1' in workflow
+
+
+def test_live_sitemap_check_has_no_fixed_page_count():
+    # The post-deploy live check also counted pages; a fixed 10 failed the
+    # deploy run after three guides were added (15-12).
+    workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/web-data.yml").read_text()
+    assert "assert len(live) == len(PAGES) + 1" in workflow
+    assert not re.search(r"len\((live|E\.parse[^)]*\)\.getroot\(\))\) == \d", workflow)
