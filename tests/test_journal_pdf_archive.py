@@ -104,5 +104,5 @@ def test_pdf_preflight_reports_size_and_truncation_separately(monkeypatch):
     with pytest.raises(ValueError, match="missing %%EOF"):
         jpa.validate_pdf_bytes(b"%PDF-1.4 without a trailer")
 
-    good = b"%PDF-1.4\\n%%EOF"
+    good = b"%PDF-1.4\n%%EOF"
     assert jpa.validate_pdf_bytes(good) == good
