@@ -325,3 +325,11 @@ def test_hindi_law_guides_match_official_bnss_text():
     body = " ".join(t for _, t in PAGES["agrim-jamanat"][2])
     assert "धारा 65" in body and "धारा 70 की उपधारा (2)" in body
     assert "14 दिन" in " ".join(t for _, t in PAGES["fir-dhara-bnss"][2])
+
+
+
+def test_web_deploy_sitemap_guard_tracks_public_guides():
+    root = Path(__file__).resolve().parents[1]
+    workflow = (root / ".github/workflows/web-data.yml").read_text()
+    assert "from pipeline.build_seo import PAGES" in workflow
+    assert '== len(PAGES) + 1' in workflow
