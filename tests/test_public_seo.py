@@ -42,7 +42,7 @@ def test_public_guides(tmp_path):
     build(out)
     urls = [n.text for n in ElementTree.parse(out/"sitemap.xml").getroot().iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
     assert urls == [BASE] + [BASE+s+"/" for s in PAGES]
-    assert len(urls) == 10 and BASE + "about/" in urls and BASE + "law-pdf-library/" in urls
+    assert len(urls) == 13 and BASE + "about/" in urls and BASE + "law-pdf-library/" in urls
     for slug in PAGES:
         html = (out/slug/"index.html").read_text()
         assert f'href="{BASE}{slug}/"' in html and "<h1>" in html
@@ -294,3 +294,42 @@ def test_domain_root_branding(tmp_path):
     assert (tmp_path / "favicon.svg").is_file()
     assert 'href="/favicon.svg"' in (out / "index.html").read_text()
     assert f'href="{BASE}"' in (tmp_path / "index.html").read_text()
+
+
+def test_hindi_law_guides_match_official_bnss_text():
+    """Every BNSS claim in the law guides must match the official text we ship."""
+    bnss = json.loads(Path("android/app/src/main/assets/www/bnss.json").read_text())
+    text = {s["no"]: s["text"] for s in bnss["sections"]}
+    old = {m["new"]: m["old"] for m in bnss["old_to_new"]}
+    # CrPC mappings named on the pages
+    for new, crpc in {"173": "154", "175": "156", "187": "167", "478": "436", "479": "436A",
+                      "480": "437", "482": "438", "483": "439"}.items():
+        assert old[new] == crpc
+    # Facts stated in Hindi, checked against the English source
+    assert "irrespective of the area" in text["173"] and "electronic communication" in text["173"]
+    assert "signed within three days" in text["173"]
+    assert "free of cost" in text["173"] and "fourteen days" in text["173"]
+    assert "Deputy Superintendent of Police" in text["173"] and "Superintendent of Police concerned" in text["173"]
+    assert "three years or more but less than seven years" in text["173"]
+    for s in ("section 64", "section 71", "section 74", "section 79", "section 124"):
+        assert s in text["173"]
+    assert "one-half" in text["479"] and "one-third" in text["479"]
+    assert "ninety days" in text["187"] and "sixty days" in text["187"] and "ten years or more" in text["187"]
+    assert "within a week" in text["478"] and "indigent" in text["478"]
+    assert "High Court or the Court of Session" in text["482"]
+    assert "leave India without the previous permission" in text["482"]
+    assert "section 65 and sub-section (2) of section 70" in text["482"]
+    assert "sub-section (4) of section 173" in text["175"]
+    for slug in ("jamanat-dhara", "agrim-jamanat", "fir-dhara-bnss"):
+        assert slug in PAGES
+    body = " ".join(t for _, t in PAGES["agrim-jamanat"][2])
+    assert "धारा 65" in body and "धारा 70 की उपधारा (2)" in body
+    assert "14 दिन" in " ".join(t for _, t in PAGES["fir-dhara-bnss"][2])
+
+
+
+def test_web_deploy_sitemap_guard_tracks_public_guides():
+    root = Path(__file__).resolve().parents[1]
+    workflow = (root / ".github/workflows/web-data.yml").read_text()
+    assert "from pipeline.build_seo import PAGES" in workflow
+    assert '== len(PAGES) + 1' in workflow

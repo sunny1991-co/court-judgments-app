@@ -79,7 +79,7 @@ jobs:
           python3 pipeline/build_web.py web/advocate
           python3 pipeline/build_seo.py web/advocate
           cp pipeline/site-verification/google*.html web/advocate/
-          python3 -c 'import xml.etree.ElementTree as E; assert len(E.parse("web/advocate/sitemap.xml").getroot()) == 10'
+          python3 -c 'import xml.etree.ElementTree as E; from pipeline.build_seo import PAGES; assert len(E.parse("web/advocate/sitemap.xml").getroot()) == len(PAGES) + 1'
           node --check web/advocate/app.js
           test -f web/advocate/index.html
           python3 -c 'import os,pathlib; p=pathlib.Path("web/advocate/index.html"); p.write_text(p.read_text().replace("</head>", "<meta name=\"advocate-build\" content=\"" + os.environ["GITHUB_SHA"] + "\"></head>", 1))'
