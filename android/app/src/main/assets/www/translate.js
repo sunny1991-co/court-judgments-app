@@ -358,6 +358,80 @@ const Tr = (() => {
   const useGlossary = rows => { GLOSSARY = rows; };   // for tests
   return { translate, prepare, repair, glossaryHints, check, formalEnglish, ready, download, available: () => !!native() || web() || it2("en-hi"), browser: () => !native() && (web() || it2("en-hi")), engine, avail, HI_EN_ONLY, loadGlossary, pieces, useGlossary, hindiQuality, UNAVAILABLE };
 })();
+// The PDF / photo translator's controls: the अनुवाद screen shows them in full; a judgment or law card
+// shows them inline (no file picker) and starts at once with that card's PDF.
+Tr.docMarkup = function (inline) {
+  const pick = `<label for="tr-file">PDF या अंग्रेजी फोटो चुनें</label>
+    <input id="tr-file" type="file" accept="application/pdf,image/*" class="search">
+    <label><input id="tr-force-ocr" type="checkbox"> स्कैन / मिश्रित PDF के सभी पृष्ठ फोटो की तरह पढ़ें</label>`;
+  return (inline
+    ? `<div class="section-actions"><b>📄 हिंदी अनुवाद</b><button type="button" class="btn" data-tr-close aria-label="बंद करें">✕</button></div>
+    <div id="tr-remote" hidden><p id="tr-remote-name" hidden></p><a id="tr-remote-original" class="btn wide">मूल PDF खोलें / डाउनलोड करें ↗</a><button type="button" id="tr-remote-clear" hidden></button></div>
+    <div hidden>${pick}</div>
+    <button class="btn wide" id="tr-file-go" hidden>फिर से कोशिश करें</button>`
+    : `<h2>PDF / फोटो का हिंदी अनुवाद</h2>
+    <p class="hint">किसी भी स्रोत से अंग्रेजी PDF या फोटो चुनें — पूरा पढ़ने योग्य पाठ, सारांश नहीं।</p><div id="tr-remote" hidden><p id="tr-remote-name"></p><a id="tr-remote-original" class="btn wide fir-action">मूल PDF खोलें / डाउनलोड करें ↗</a><button type="button" class="btn wide" id="tr-remote-clear">दूसरी फाइल चुनें</button></div>
+    ${pick}
+    <button class="btn primary wide" id="tr-file-go">पूरी फाइल हिंदी में करें</button>`)
+    + `
+    <button class="btn wide" id="tr-file-stop" hidden>रोकें</button>
+    <p class="hint" id="tr-file-status" role="status"></p>
+    <div id="tr-file-out"></div>`;
+};
+// Hindi text → A4 PDF. Each page is drawn by the browser / WebView (correct Devanagari joining) and stored
+// as an image with pdf-lib, so the same file can be shared on WhatsApp or saved. Nothing leaves the phone.
+Tr.textPdf = async function (title, text) {
+  const lib = await PdfTools.pdflib();
+  const W = 1240, H = 1754, M = 110, FS = 30, LH = 48, max = W - 2 * M;
+  const face = '"Noto Sans Devanagari","Nirmala UI","Mangal",sans-serif';
+  try { await document.fonts.load(`${FS}px ${face}`, "हिंदी"); } catch (_) { }
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const fit = s => x.measureText(s).width <= max;
+  const lines = [];
+  x.font = `bold ${FS + 4}px ${face}`;
+  const wrap = (para, bold) => {
+    if (!para.trim()) { lines.push({ t: "", bold }); return; }
+    let cur = "";
+    for (let w of para.split(/\s+/).filter(Boolean)) {
+      const t = cur ? cur + " " + w : w;
+      if (fit(t)) { cur = t; continue; }
+      if (cur) lines.push({ t: cur, bold });
+      while (!fit(w)) { let k = w.length - 1; while (k > 1 && !fit(w.slice(0, k))) k--; lines.push({ t: w.slice(0, k), bold }); w = w.slice(k); }
+      cur = w;
+    }
+    lines.push({ t: cur, bold });
+  };
+  String(title).split("\n").forEach(t => wrap(t, true));
+  lines.push({ t: "" });
+  x.font = `${FS}px ${face}`;
+  // colour emoji turn pale in grey pages: print the warning mark as text
+  String(text).replace(/\r/g, "").replace(/❗/g, "(!)").split("\n").forEach(t => wrap(t, false));
+  const per = Math.floor((H - 2 * M) / LH), pages = Math.max(1, Math.ceil(lines.length / per));
+  const doc = await lib.PDFDocument.create();
+  doc.setTitle(String(title).slice(0, 200));
+  try {
+    for (let i = 0; i < pages; i++) {
+      x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#000"; x.textBaseline = "top";
+      lines.slice(i * per, (i + 1) * per).forEach((l, j) => { x.font = `${l.bold ? "bold " : ""}${l.bold ? FS + 4 : FS}px ${face}`; x.fillText(l.t, M, M + j * LH); });
+      x.font = `22px ${face}`; x.fillStyle = "#555"; x.fillText(`${i + 1} / ${pages}`, W / 2 - 30, H - M + 30);
+      const page = doc.addPage([595.28, 841.89]);
+      if (typeof CompressionStream === "function") {
+        // 16-level grey, deflated: about 10–20 KB a page instead of ~350 KB as JPEG, so it goes on WhatsApp easily
+        const px = x.getImageData(0, 0, W, H).data, row = W / 2, g = new Uint8Array(row * H);
+        for (let y = 0; y < H; y++) for (let k = 0; k < row; k++) { const i = (y * W + 2 * k) * 4; g[y * row + k] = (px[i] & 0xf0) | (px[i + 4] >> 4); }
+        const z = new Uint8Array(await new Response(new Blob([g]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+        const img = doc.context.register(doc.context.stream(z, { Type: "XObject", Subtype: "Image", Width: W, Height: H, ColorSpace: "DeviceGray", BitsPerComponent: 4, Filter: "FlateDecode" }));
+        const name = page.node.newXObject("Im", img);
+        page.pushOperators(lib.pushGraphicsState(), lib.concatTransformationMatrix(595.28, 0, 0, 841.89, 0, 0), lib.drawObject(name), lib.popGraphicsState());
+      } else {
+        const jpg = await doc.embedJpg(await new Promise((res, rej) => c.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : rej(Error("PDF पृष्ठ नहीं बना")), "image/jpeg", 0.7)));
+        page.drawImage(jpg, { x: 0, y: 0, width: 595.28, height: 841.89 });
+      }
+    }
+  } finally { c.width = c.height = 0; }
+  return await doc.save();
+};
 // ---- the "अनुवाद" screen: translate, check, edit, copy / PDF / share; and the Legal Dictionary search ----
 Tr.render = function () {
   const $ = s => document.querySelector(s);
@@ -374,17 +448,7 @@ Tr.render = function () {
     <p id="tr-status" class="hint" role="status"></p>
   </section>
   <div id="tr-out"></div>
-  <section class="panel" id="tr-document">
-    <h2>PDF / फोटो का हिंदी अनुवाद</h2>
-    <p class="hint">किसी भी स्रोत से अंग्रेजी PDF या फोटो चुनें — पूरा पढ़ने योग्य पाठ, सारांश नहीं।</p><div id="tr-remote" hidden><p id="tr-remote-name"></p><a id="tr-remote-original" class="btn wide fir-action">मूल PDF खोलें / डाउनलोड करें ↗</a><button type="button" class="btn wide" id="tr-remote-clear">दूसरी फाइल चुनें</button></div>
-    <label for="tr-file">PDF या अंग्रेजी फोटो चुनें</label>
-    <input id="tr-file" type="file" accept="application/pdf,image/*" class="search">
-    <label><input id="tr-force-ocr" type="checkbox"> स्कैन / मिश्रित PDF के सभी पृष्ठ फोटो की तरह पढ़ें</label>
-    <button class="btn primary wide" id="tr-file-go">पूरी फाइल हिंदी में करें</button>
-    <button class="btn wide" id="tr-file-stop" hidden>रोकें</button>
-    <p class="hint" id="tr-file-status" role="status"></p>
-    <div id="tr-file-out"></div>
-  </section>
+  <section class="panel" id="tr-document">${Tr.docMarkup(false)}</section>
   <section class="panel"><b>📖 कानूनी शब्दकोश (Legal Glossary)</b>
     <input id="tr-dq" class="search" placeholder="शब्द खोजें — English या हिंदी" autocomplete="off">
     <div id="tr-dres" class="hint"></div>
@@ -514,7 +578,17 @@ Tr.bindDocument = function(root, remote={url:"",title:"PDF",backup:""}) {
     const area=document.createElement("textarea");area.className="search";area.rows=12;area.value=text;out.appendChild(area);
     const details=document.createElement("details");const summary=document.createElement("summary");summary.textContent="पढ़ा गया मूल अंग्रेजी पाठ";details.appendChild(summary);
     const original=document.createElement("textarea");original.className="search";original.rows=8;original.readOnly=true;original.value=source;details.appendChild(original);out.appendChild(details);
-    if (complete) { const save=document.createElement("button");save.className="btn primary wide";save.textContent="हिंदी PDF सेव करें";save.onclick=()=>{const body="मशीन अनुवाद — मूल दस्तावेज से मिलान करें।\n\n"+area.value;if(window.Native&&Native.printDraft)Native.printDraft(name+" - हिंदी",body);else Tr.printPdf(name+" - हिंदी",body);};out.appendChild(save); }
+    if (complete) {
+      // One Hindi PDF file: share it (WhatsApp, Gmail…) or save it to the phone.
+      const pdfName=String(name||"PDF").replace(/\.pdf$/i,"").replace(/[^A-Za-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60)+"-hindi.pdf";
+      let made=null;
+      const pdf=async()=>made&&made.text===area.value?made.bytes:(made={text:area.value,bytes:await Tr.textPdf(String(name||"PDF").replace(/\.pdf$/i,"")+" — हिंदी अनुवाद","मशीन अनुवाद — मूल दस्तावेज से मिलान करें।\n\n"+area.value)}).bytes;
+      const row=document.createElement("div");row.className="section-actions";
+      const act=(label,primary,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn"+(primary?" primary":"");b.textContent=label;b.onclick=async()=>{const was=status.textContent;b.disabled=true;say("हिंदी PDF बन रही है…");try{say(await fn(await pdf())||was);}catch(e){say(e&&e.name==="AbortError"?was:"PDF नहीं बनी: "+(e.message||e));}finally{b.disabled=false;}};row.appendChild(b);};
+      act("📤 हिंदी PDF शेयर करें",true,async bytes=>{await PdfTools.handOver([{name:pdfName,mime:"application/pdf",bytes}],"share");return "";});
+      act("⬇️ हिंदी PDF सेव करें",false,async bytes=>"✅ सेव: "+await PdfTools.save(pdfName,"application/pdf",bytes));
+      out.appendChild(row);
+    }
     const copy=document.createElement("button");copy.className="btn wide";copy.textContent="हिंदी टेक्स्ट कॉपी";copy.onclick=async()=>{try {await navigator.clipboard.writeText(area.value);say("कॉपी हो गया");}catch(_){area.select();say("टेक्स्ट चुनकर कॉपी करें");}};out.appendChild(copy);
   }
   stop.onclick=()=>{if(active)active.cancelled=true;say("रोकने का अनुरोध — चालू पृष्ठ के बाद रुकेगा।");};

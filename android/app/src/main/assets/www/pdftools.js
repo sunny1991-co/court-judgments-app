@@ -328,5 +328,5 @@ const PdfTools = (() => {
       } finally { busy = false; out.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
     };
   }
-  return { render, TOOLS, run };
+  return { render, TOOLS, run, pdflib, save, handOver };
 })();

@@ -28,7 +28,8 @@ assert.ok(pdfTranslationButton(url,"<test>").includes("&lt;test>"));
 openPdfTranslation(url,"Law",backup);
 assert.deepEqual(next,{tab:"anuvad",values:{trPdfUrl:url,trPdfTitle:"Law",trPdfBackup:backup}});
 """], check=True)
-    assert 'openPdfTranslation(item.pdf,item.title,item.archivePdf||"")' in APP
+    assert 'openPdfTranslation(item.pdf,item.title,item.archivePdf||"",b)' in APP
+    assert 'tr.dataset.pdfBackup||"",tr)' in APP
     assert "pdfTranslationButton(a.pdf_en,a.title)" in APP
     assert "pdfTranslationButton(pdf,x.title)" in APP
     assert 'pdfTranslationButton(v.url,"संग्रहित PDF")' in APP
@@ -46,3 +47,16 @@ def test_shared_document_translation_and_limits():
     assert 'translationPdfHost(target, github)' in JAVA
     assert 'setInstanceFollowRedirects(false)' in JAVA
     assert '20 * 1024 * 1024' in JAVA and 'header.contains("%PDF-")' in JAVA
+
+
+def test_card_pdf_translates_in_place_and_shares_a_pdf():
+    """The card's Hindi button translates right there and offers one Hindi PDF to share or save."""
+    fn = APP[APP.index("function openPdfTranslation("):APP.index("function actCard(")]
+    assert 'Tr.docMarkup(true)' in fn and 'Tr.bindDocument(box,remote)' in fn and 'go.click()' in fn
+    assert 'document.querySelectorAll(".inline-tr").forEach(x=>x.remove())' in fn
+    assert 'Tr.docMarkup(false)' in TR
+    assert 'PdfTools.handOver([{name:pdfName,mime:"application/pdf",bytes}],"share")' in TR
+    assert 'PdfTools.save(pdfName,"application/pdf",bytes)' in TR
+    assert 'return { render, TOOLS, run, pdflib, save, handOver };' in (WWW / "pdftools.js").read_text()
+    # the Android bridge used for sharing already exists
+    assert 'public void shareFiles(String id, String json, String mode)' in JAVA
