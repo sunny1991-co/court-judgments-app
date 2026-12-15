@@ -46,7 +46,7 @@ def download(directory, pair):
     if valid(dest,size,digest):
         return
     try:
-        subprocess.run(["curl","--fail","--silent","--show-error","--location","--proto","=https","--proto-redir","=https","--retry","3","--retry-delay","4","--max-time","180","--output",str(temp),url],check=True)
+        subprocess.run(["curl","--fail","--silent","--show-error","--location","--proto","=https","--proto-redir","=https","--retry","6","--retry-all-errors","--retry-delay","15","--max-time","180","--output",str(temp),url],check=True)
         if not valid(temp,size,digest):
             raise ValueError("asset size or hash mismatch: "+name)
         temp.replace(dest)
