@@ -13,7 +13,7 @@
   "acts": 483,
   "skipped_repealed_or_invalid": 0,
   "with_pdf": 377,
-  "pdf_lookups": 1
+  "pdf_lookups": 0
  },
  "up": {
   "state": "OK",
@@ -21,14 +21,14 @@
   "acts": 424,
   "skipped_repealed_or_invalid": 0,
   "with_pdf": 358,
-  "pdf_lookups": 376
+  "pdf_lookups": 0
  },
  "central": {
   "state": "OK",
   "total": 848,
   "acts": 848,
   "skipped_repealed_or_invalid": 0,
-  "with_pdf": 23,
-  "pdf_lookups": 23
+  "with_pdf": 423,
+  "pdf_lookups": 400
  }
 }
