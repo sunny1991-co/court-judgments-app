@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -53,17 +54,43 @@ def download(directory, pair):
     finally:
         temp.unlink(missing_ok=True)
 
+def clear_snapshot(directory):
+    """Remove every file from a rejected snapshot before retrying a fresh inventory."""
+    for path in directory.iterdir():
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+        else:
+            path.unlink(missing_ok=True)
+
 def main(directory):
     repo=os.environ["GITHUB_REPOSITORY"]
     directory=Path(directory)
     directory.mkdir(parents=True,exist_ok=True)
-    assets=inventory(repo)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        for _ in pool.map(lambda pair: download(directory,pair), assets.items()):
-            pass
-    if inventory(repo)!=assets:
-        raise RuntimeError("release changed during mirror; refuse to deploy mixed snapshot")
-    print("Verified public release assets:",len(assets))
+    # Archive jobs can replace journal_pdf_archive.json while a mirror is downloading
+    # the release. Retry only when the advertised release inventory actually changed;
+    # otherwise preserve the original integrity failure and refuse deployment.
+    for attempt in range(3):
+        assets=inventory(repo)
+        clear_snapshot(directory)
+        try:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                for _ in pool.map(lambda pair: download(directory,pair), assets.items()):
+                    pass
+        except ValueError:
+            current=inventory(repo)
+            if current != assets and attempt < 2:
+                print(f"Release changed during download; retrying fresh snapshot ({attempt + 2}/3)",flush=True)
+                continue
+            raise
+        current=inventory(repo)
+        if current != assets:
+            if attempt < 2:
+                print(f"Release changed after download; retrying fresh snapshot ({attempt + 2}/3)",flush=True)
+                continue
+            raise RuntimeError("release kept changing during mirror; refuse to deploy mixed snapshot")
+        print("Verified public release assets:",len(assets))
+        return
+    raise RuntimeError("could not obtain a stable release snapshot")
 
 if __name__=="__main__":
     main(sys.argv[1])
