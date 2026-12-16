@@ -1,5 +1,5 @@
 {
- "collected_at_ist": "2026-12-14T12:58:11+05:30",
+ "collected_at_ist": "2026-12-16T08:38:47+05:30",
  "states": {
   "central": {
    "collection": null,
@@ -20,7 +20,7 @@
   "rj": {
    "collection": null,
    "acts": 0,
-   "before": 481,
+   "before": 483,
    "new_or_changed": 0,
    "with_pdf": 0,
    "state": "NOT_FOUND"
