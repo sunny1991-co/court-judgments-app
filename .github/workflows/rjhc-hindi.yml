@@ -1,0 +1,49 @@
+name: Rajasthan High Court official Hindi judgments
+# Daily: read the Rajasthan High Court's own lists of Hindi-translated judgments (Jodhpur and
+# Jaipur, hcraj.nic.in, no login or captcha), merge with the previous file and publish it in
+# data-latest. Rows read earlier are kept if a page fails or comes back cut off.
+on:
+  schedule:
+    - cron: "41 20 * * *"   # 02:11 IST
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/rjhc-hindi.yml", "pipeline/rjhc_hindi.py"]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: rjhc-hindi
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Previous file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p prev
+          gh release download data-latest -p 'rjhc_hindi.json.gz' -D prev || echo "No previous file (first run)."
+      - name: Read hcraj.nic.in
+        run: |
+          python -m pipeline.rjhc_hindi out prev | tee report.json
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("report.json"))
+          print(f"Rajasthan HC official Hindi judgments: {r['total']} (Jodhpur {r['benches']['rhcjodh240618']}, Jaipur {r['benches']['jaipur']})")
+          for b in ("rhcjodh240618", "jaipur"):
+              print(f"- {b}: {r[b]}")
+          PY
+      - name: Publish to data-latest and refresh the website
+        # Test runs on other branches read the site but never replace the live file.
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload data-latest out/rjhc_hindi.json.gz --clobber
+          gh workflow run web-data.yml --ref main --repo "$GITHUB_REPOSITORY"
