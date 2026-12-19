@@ -10,9 +10,9 @@ from urllib.parse import urljoin, urlsplit
 
 UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Mobile Safari/537.36 KanoonKhoj-probe"
 OUT = Path("probe_out")
-SEEDS = ["https://hcraj.nic.in/hcraj/", "https://hcraj.nic.in/", "https://hcraj.nic.in/cishcraj-jp/",
-         "https://hcraj.nic.in/cishcraj-jdp/", "https://hcraj.nic.in/cishcraj-jp/JudgementFilters/",
-         "https://hcraj.nic.in/cishcraj-jdp/JudgementFilters/"]
+SEEDS = ["https://hcraj.nic.in/hcraj/translated_jud_rhc.php", "https://hcraj.nic.in/hcraj/translated_jud_rhcb.php",
+         "https://hcraj.nic.in/hcraj/circulated-judgements.php", "https://hcraj.nic.in/cishcraj-jp/citation",
+         "https://hcraj.nic.in/cishcraj-jp/JudgementFilters/"]
 WANT = re.compile(r"judg|citation|neutral|order|reportable|afr|cishcraj|escr|translat|hindi|निर्णय|फैसल", re.I)
 
 
@@ -31,7 +31,7 @@ def fetch(url):
 def main():
     OUT.mkdir(exist_ok=True)
     queue, seen, found = [(u, 0) for u in SEEDS], set(), {}
-    while queue and len(seen) < 60:
+    while queue and len(seen) < len(SEEDS):
         url, depth = queue.pop(0)
         if url in seen:
             continue
@@ -52,6 +52,16 @@ def main():
         scripts = sorted(set(re.findall(r"(?:url|ajax|fetch)\s*[:(]\s*[\"']([^\"']+)", html, re.I)))[:40]
         found[url] = dict(status=code, final=final, ctype=ctype, seconds=secs, error=err, title=title, bytes=len(body),
                           captcha=bool(re.search(r"captcha", html, re.I)), forms=forms[:10], links=links[:80], ajax=scripts)
+        pdfs = re.findall(r"href=[\"']([^\"']+\\.pdf)", html, re.I)
+        print("=" * 20, url, "pdf links:", len(pdfs), "rows:", html.lower().count("<tr"))
+        print("FORMS", json.dumps(forms[:6], ensure_ascii=False))
+        print("AJAX", scripts)
+        print("JS", sorted(set(re.findall(r"<script[^>]+src=[\"']([^\"']+)", html, re.I)))[:20])
+        for u in pdfs[:12]: print("PDF", urljoin(final, u))
+        for u, t in links[:25]: print("LINK", u, "|", t)
+        txt = re.sub(r"<script.*?</script>|<style.*?</style>", " ", html, flags=re.S | re.I)
+        txt = re.sub(r"<[^>]+>", " ", txt); txt = re.sub(r"\s+", " ", txt)
+        print("TEXT", txt[:1500])
         print(code, url, "->", final, secs, "s", title, err, "captcha" if found[url]["captcha"] else "", flush=True)
         if depth < 2 and code and 200 <= code < 400:
             for u, _ in links:
