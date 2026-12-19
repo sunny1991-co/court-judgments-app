@@ -10,9 +10,7 @@ from urllib.parse import urljoin, urlsplit
 
 UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Mobile Safari/537.36 KanoonKhoj-probe"
 OUT = Path("probe_out")
-SEEDS = ["https://hcraj.nic.in/hcraj/translated_jud_rhc.php", "https://hcraj.nic.in/hcraj/translated_jud_rhcb.php",
-         "https://hcraj.nic.in/hcraj/circulated-judgements.php", "https://hcraj.nic.in/cishcraj-jp/citation",
-         "https://hcraj.nic.in/cishcraj-jp/JudgementFilters/"]
+SEEDS = ["https://hcraj.nic.in/hcraj/translated_jud_rhc.php", "https://hcraj.nic.in/hcraj/translated_jud_rhcb.php"]
 WANT = re.compile(r"judg|citation|neutral|order|reportable|afr|cishcraj|escr|translat|hindi|निर्णय|फैसल", re.I)
 
 
@@ -61,7 +59,9 @@ def main():
         for u, t in links[:25]: print("LINK", u, "|", t)
         txt = re.sub(r"<script.*?</script>|<style.*?</style>", " ", html, flags=re.S | re.I)
         txt = re.sub(r"<[^>]+>", " ", txt); txt = re.sub(r"\s+", " ", txt)
-        print("TEXT", txt[:1500])
+        trs = re.findall(r"<tr.*?</tr>", html, re.S | re.I)
+        for t in trs[:6] + trs[-3:]: print("TR", re.sub(r"\s+", " ", t)[:900])
+        print("HREFS", sorted(set(re.sub(r"[0-9]+", "N", h) for h in re.findall(r"(?:href|onclick)=[\"']([^\"']+)", html, re.I)))[:60])
         print(code, url, "->", final, secs, "s", title, err, "captcha" if found[url]["captcha"] else "", flush=True)
         if depth < 2 and code and 200 <= code < 400:
             for u, _ in links:
