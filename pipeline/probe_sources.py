@@ -13,3 +13,7 @@ years = {}
 for r in d["rows"]:
     years[r[3][:4]] = years.get(r[3][:4], 0) + 1
 print("YEARS", sorted(years.items()))
+import base64
+raw = Path("probe_out", rj.FILE).read_bytes()
+for i in range(0, len(raw), 3000):
+    print("B64", base64.b64encode(raw[i:i + 3000]).decode())
