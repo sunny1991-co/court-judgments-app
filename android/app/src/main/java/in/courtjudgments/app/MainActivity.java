@@ -54,6 +54,9 @@ public class MainActivity extends Activity {
             "https://mphc.gov.in/storage/upload/",
             "https://mphc.gov.in/upload/",
             "https://mphc.gov.in/order_translated/",
+            // Rajasthan High Court's official Hindi translations (Jodhpur and Jaipur benches)
+            "https://hcraj.nic.in/rhcjodh240618/orders/",
+            "https://hcraj.nic.in/jaipur/orders/",
     };
     private static final long CACHE_MS = 6L * 3600 * 1000;
     private WebView web;
