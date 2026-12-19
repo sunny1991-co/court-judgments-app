@@ -82,6 +82,16 @@ class Redirect(HTTPRedirectHandler):
             raise ValueError("unexpected redirect")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
+def validate_pdf_bytes(raw):
+    """Report cheap byte-level rejection reasons separately; never relax PDF checks."""
+    if len(raw) > MAX_PDF:
+        raise ValueError(f"PDF exceeds pilot size limit: {len(raw)} bytes (maximum {MAX_PDF})")
+    if not raw.startswith(b"%PDF-"):
+        raise ValueError("invalid PDF header: missing %PDF- signature")
+    if b"%%EOF" not in raw[-4096:]:
+        raise ValueError("incomplete PDF: missing %%EOF trailer")
+    return raw
+
 def fetch_pdf(url):
     if not allowed(url):
         raise ValueError("unapproved source")
@@ -90,8 +100,7 @@ def fetch_pdf(url):
         if not allowed(r.geturl()):
             raise ValueError("unapproved final source")
         raw = r.read(MAX_PDF+1)
-    if len(raw)>MAX_PDF or not raw.startswith(b"%PDF-") or b"%%EOF" not in raw[-4096:]:
-        raise ValueError("not a complete PDF or exceeds pilot size limit")
+    validate_pdf_bytes(raw)
     with fitz.open(stream=raw, filetype="pdf") as doc:
         if doc.is_encrypted or doc.is_repaired or not doc.page_count:
             raise ValueError("invalid PDF")

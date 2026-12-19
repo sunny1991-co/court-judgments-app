@@ -1,4 +1,4 @@
-from pipeline.journal_pdf_archive import allowed, candidates, has_citation, select_jobs, SC
+from pipeline.journal_pdf_archive import allowed, candidates, has_citation, select_jobs, SC, validate_pdf_bytes
 
 def test_citation_only_and_path():
     assert has_citation("AIR 1962 SC 123")
@@ -87,3 +87,22 @@ def test_next_cli_prints_shell_assignments(tmp_path, capsys):
     out = subprocess.run([sys.executable, "-m", "pipeline.journal_pdf_archive", "--next", str(p)],
                          cwd=root, capture_output=True, text=True, check=True).stdout
     assert out.split() == ["chain=1", "publish=1"]
+
+
+
+def test_pdf_preflight_reports_size_and_truncation_separately(monkeypatch):
+    import pytest
+    import pipeline.journal_pdf_archive as jpa
+
+    monkeypatch.setattr(jpa, "MAX_PDF", 8)
+    with pytest.raises(ValueError, match="exceeds pilot size limit"):
+        jpa.validate_pdf_bytes(b"%PDF-1234")
+
+    monkeypatch.setattr(jpa, "MAX_PDF", 100)
+    with pytest.raises(ValueError, match="missing %PDF-"):
+        jpa.validate_pdf_bytes(b"not-a-pdf %%EOF")
+    with pytest.raises(ValueError, match="missing %%EOF"):
+        jpa.validate_pdf_bytes(b"%PDF-1.4 without a trailer")
+
+    good = b"%PDF-1.4\n%%EOF"
+    assert jpa.validate_pdf_bytes(good) == good
