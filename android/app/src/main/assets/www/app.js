@@ -104,8 +104,8 @@ function card(item, q) {
       ${item.pdf ? `<button class="btn primary" data-act="open">📄 PDF kholo</button>
       <button class="btn" data-act="dl">⬇️ Download</button>
       <button class="btn" data-act="saar">📄 पूरी PDF हिंदी में</button>
-      <button class="btn" data-act="paid-saar">🔒 सारांश · Paid</button>` : `<span class="meta">PDF uplabdh nahi</span>`}
-      ${item.hiPdf ? `<button class="btn" data-act="hipdf">📄 आधिकारिक हिंदी अनुवाद (MPHC)</button>` : ""}
+      <button class="btn" data-act="paid-saar">🔒 सारांश · Paid</button>` : item.hiPdf ? "" : `<span class="meta">PDF uplabdh nahi</span>`}
+      ${item.hiPdf ? `<button class="btn" data-act="hipdf">📄 आधिकारिक हिंदी अनुवाद (${esc(item.hiSrc || "MPHC")})</button>` : ""}
       ${item.archivePdf ? `<button class="btn" data-act="archive">⬇️ संग्रहित मूल PDF</button>` : ""}
       ${item.cnr ? `<button class="btn" data-act="official">✔️ Official check</button>` : ""}
       <button class="btn" data-act="save">${star}</button>
@@ -449,7 +449,7 @@ function hcItem(r, court) {
   return {
     id: "hc:" + (cnr || file) + ":" + date, court: court.name, title, date, disposal: disp, judge, desc,
     extra: [cnr, bench, citation].filter(Boolean).join(" · "),
-    cnr: cnr || "",
+    cnr: cnr || "", bench: bench || "",
     pdf: file ? `${HC_PDF}year=${year}/court=${court.code}/bench=${bench}/${file}` : "",
     fileName: `${court.code}_${date}_${cnr || file}`,
     text: norm([title, judge, cnr, desc, disp, citation].join(" ")),
@@ -501,6 +501,50 @@ function addMphc(list, extra) {
   let added = 0;
   for (const it of extra) { const k = caseKeyOf(it.title) + "@" + it.date; if (seen.has(k)) continue; seen.add(k); list.push(it); added++; }
   return added;
+}
+
+// Rajasthan High Court's own list of Hindi-translated judgments (hcraj.nic.in, Jodhpur and Jaipur),
+// collected daily into data-latest as rjhc_hindi.json.gz. Only hcraj.nic.in "_H.pdf" links are used.
+const isRJHC = c => !!c && /rajasthan/i.test(c.name || "");
+const RJHC_PDF = /^https:\/\/hcraj\.nic\.in\/(rhcjodh240618|jaipur)\/orders\/\d{4}\/\d+_\d+_H\.pdf$/;
+const RJ_BENCH = { rhcjodh240618: "जोधपुर", jaipur: "जयपुर" };
+async function rjhcRows(court) {
+  if (!isRJHC(court)) return [];
+  let data;
+  try { data = await getJSON("rjhc_hindi.json.gz"); } catch (_) { return []; }
+  if (!Array.isArray(data?.cols) || !Array.isArray(data?.rows)) return [];
+  const out = [];
+  for (const r of data.rows) {
+    const a = {}; data.cols.forEach((k, i) => { a[k] = r[i]; });
+    if (typeof a.case === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.date || "") && RJ_BENCH[a.bench] && RJHC_PDF.test(a.hi_pdf || "")
+        && RJHC_PDF.exec(a.hi_pdf)[1] === a.bench) out.push(a);
+  }
+  return out;
+}
+function rjhcItem(a, court) {
+  const parties = a.pet && a.res ? a.pet + " बनाम " + a.res : a.pet || a.res || "";
+  return {
+    id: "rjhc:" + a.hi_pdf, court: court?.name || "High Court Of Rajasthan",
+    title: [a.case, parties].filter(Boolean).join(" — "), date: a.date, disposal: "", judge: "", desc: "",
+    extra: ["पीठ: " + RJ_BENCH[a.bench], "आधिकारिक हिंदी अनुवाद", "स्रोत: hcraj.nic.in"].join(" · "),
+    cnr: "", bench: a.bench, pdf: "", hiPdf: a.hi_pdf, hiSrc: "राजस्थान HC",
+    fileName: String(a.case).replace(/[^A-Za-z0-9_-]+/g, "_") + "_" + a.date + "_hi",
+    text: norm([a.case, a.case.replace(/\//, " "), parties].join(" ")),
+  };
+}
+// Attach the official Hindi PDF to the matching eCourts order (same bench, case and date); orders the
+// open data lacks are added on their own. Jodhpur and Jaipur reuse case numbers, so the bench must match.
+function addRjhc(list, rows, court, ok) {
+  const byKey = new Map();
+  for (const it of list) { const k = it.bench + "|" + caseKeyOf(it.title) + "@" + String(it.date).slice(0, 10); if (!byKey.has(k)) byKey.set(k, it); }
+  let attached = 0, added = 0;
+  for (const a of rows) {
+    const k = a.bench + "|" + caseKeyOf(a.case) + "@" + a.date, hit = byKey.get(k);
+    if (hit) { if (!hit.hiPdf) { hit.hiPdf = a.hi_pdf; hit.hiSrc = "राजस्थान HC"; attached++; } continue; }
+    const it = rjhcItem(a, court);
+    if (ok(it)) { list.push(it); byKey.set(k, it); added++; }
+  }
+  return attached + added;
 }
 
 async function showHC() {
@@ -561,6 +605,7 @@ async function showHC() {
       const lo2 = d1 <= d2 ? d1 : d2, hi2 = d1 <= d2 ? d2 : d1;
       if (!(await scan(c, shards, it => inDates(it, lo2, hi2) && okq(it), "tareekh", false))) return;
       if (isMPHC(c)) { const ys = []; for (let y = +hi2.slice(0, 4); y >= +lo2.slice(0, 4); y--) ys.push(y); addMphc(results, await mphcItems(c, ys, it => inDates(it, lo2, hi2) && okq(it))); }
+      if (isRJHC(c)) addRjhc(results, (await rjhcRows(c)).filter(a => a.date >= lo2 && a.date <= hi2), c, okq);
       results.sort((x, y) => String(y.date).localeCompare(String(x.date)));
       shown = PAGE;
       status(`${results.length.toLocaleString("en-IN")} judgments mile — ${esc(c.name)}, ${d1}${d2 !== d1 ? " se " + d2 : ""}` + (q ? ` · "${esc(q)}"` : ""));
@@ -598,8 +643,14 @@ async function showHC() {
       official = addMphc(results, await mphcItems(c, ys, ok));
       results.sort((x, y) => String(y.date).localeCompare(String(x.date)));
     }
+    if (isRJHC(c)) {
+      busy("राजस्थान हाई कोर्ट के आधिकारिक हिंदी अनुवाद (hcraj.nic.in) भी देख रहे हैं…");
+      const [a, b] = shardYears(s);
+      official = addRjhc(results, (await rjhcRows(c)).filter(r => +r.date.slice(0, 4) >= a && +r.date.slice(0, 4) <= b), c, ok);
+      results.sort((x, y) => String(y.date).localeCompare(String(x.date)));
+    }
     shown = PAGE;
-    status(`${results.length.toLocaleString("en-IN")} judgments mile — ${esc(c.name)}, ${esc(s.label)}` + (q ? ` · "${esc(q)}"` : "") + (official ? ` · इनमें ${official.toLocaleString("en-IN")} सीधे mphc.gov.in से` : ""));
+    status(`${results.length.toLocaleString("en-IN")} judgments mile — ${esc(c.name)}, ${esc(s.label)}` + (q ? ` · "${esc(q)}"` : "") + (official ? ` · इनमें ${official.toLocaleString("en-IN")} सीधे ${isRJHC(c) ? "hcraj.nic.in (हिंदी अनुवाद)" : "mphc.gov.in"} से` : ""));
     render(q);
   };
   $("#latest-judgments").onclick=async()=>{

@@ -68,3 +68,13 @@ def test_main_rejects_a_cut_off_page(tmp_path, monkeypatch):
     assert "only 1 rows" in rep["rhcjodh240618"]["error"]
     rows = json.loads(gzip.decompress((tmp_path / "out" / rj.FILE).read_bytes()))["rows"]
     assert sorted(rows) == sorted(old)                                   # previous 10 kept; cut-off page ignored
+
+
+def test_app_matches_rajasthan_hindi_by_bench_case_and_date():
+    from pathlib import Path
+    app = (Path(__file__).resolve().parents[1] / "android/app/src/main/assets/www/app.js").read_text(encoding="utf-8")
+    # only hcraj.nic.in "_H.pdf" links of the two benches; Jodhpur and Jaipur reuse case numbers
+    assert r"hcraj\.nic\.in\/(rhcjodh240618|jaipur)\/orders\/\d{4}\/\d+_\d+_H\.pdf$" in app
+    assert 'a.bench + "|" + caseKeyOf(a.case) + "@" + a.date' in app
+    assert 'it.bench + "|" + caseKeyOf(it.title) + "@" + String(it.date).slice(0, 10)' in app
+    assert 'getJSON("rjhc_hindi.json.gz")' in app
