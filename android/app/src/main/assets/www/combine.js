@@ -81,7 +81,7 @@ const CaseReport = (() => {
       r.courts = [...new Set(es.map(e => e.court).filter(Boolean))];
       r.comp = key(it.no) === "3(5)" || (es.length && es.every(e => e.cog === "depends")) ? { kind: "main" }
         : es.length ? compound(it.no) : { kind: "unknown" };
-      if (r.stateNote.length) r.label += " (" + (S.STATES[state] || state) + ")";
+      if (r.stateNote.length) r.label += " (" + (S.NAMES[state] || state) + ")";
       rows.push(r);
     }
     const names = list => list.map(r => r.label).join(", ");
@@ -154,7 +154,7 @@ const CaseReport = (() => {
     const sp = others.filter(o => o.kind === "special"), pr = others.filter(o => o.kind === "procedure");
     if (sp.length) notes.push(`विशेष कानून (${sp.map(o => o.label).join(", ")}) की जमानत/संज्ञेयता इस गणना में शामिल नहीं — उनके अपने नियम नीचे देखें।`);
     if (pr.length) notes.push(`प्रक्रिया/साक्ष्य की धाराएँ (${pr.map(o => o.label).join(", ")}) अपराध नहीं, इसलिए गणना में शामिल नहीं।`);
-    if (state) notes.push("राज्य: " + (S.STATES[state] || state) + " — केवल सत्यापित राज्य संशोधन लगाए गए।");
+    if (state) notes.push("राज्य: " + (S.NAMES[state] || state) + " — केवल सत्यापित राज्य संशोधन लगाए गए।");
     notes.push("यह रिपोर्ट केवल धाराओं की कानूनी स्थिति बताती है; FIR के तथ्य, साक्ष्य या बचाव नहीं परखती।");
     return { rows, out, notes };
   }

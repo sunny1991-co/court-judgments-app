@@ -104,7 +104,10 @@ const Saar = (() => {
     return null;
   }
 
+  // STATES: the states a user can pick (only MP and Rajasthan for now). NAMES also covers states whose
+  // verified records stay in the data, so a record is always labelled by its real state.
   const STATES = { mp: "मध्य प्रदेश", rj: "राजस्थान" };
+  const NAMES = { ...STATES, up: "उत्तर प्रदेश" };
   // Only gazette-verified entries are ever shown; nothing is inferred.
   function amendments(data, state, law, no) {
     const base = String(no).replace(/\(.*$/, "");
@@ -112,6 +115,6 @@ const Saar = (() => {
       (String(no).includes("(") ? String(a.section) === String(no) || String(a.section) === base
         : String(a.section) === base || String(a.section).startsWith(base + "(")));
   }
-  return { punishment, court, amendments, STATES };
+  return { punishment, court, amendments, STATES, NAMES };
 })();
 if (typeof module !== "undefined") module.exports = Saar;
