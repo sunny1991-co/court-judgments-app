@@ -1,0 +1,1610 @@
+{
+  "_embedded" : {
+    "communities" : [ {
+      "id" : "aa4dba27-9551-49ed-92de-b3b32b5b0333",
+      "uuid" : "aa4dba27-9551-49ed-92de-b3b32b5b0333",
+      "name" : "Andaman and Nicobar Islands",
+      "handle" : "123456789/1553",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/1553",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Andaman and Nicobar Islands",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/aa4dba27-9551-49ed-92de-b3b32b5b0333/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/aa4dba27-9551-49ed-92de-b3b32b5b0333/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/aa4dba27-9551-49ed-92de-b3b32b5b0333/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/aa4dba27-9551-49ed-92de-b3b32b5b0333/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/aa4dba27-9551-49ed-92de-b3b32b5b0333/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/aa4dba27-9551-49ed-92de-b3b32b5b0333"
+        }
+      }
+    }, {
+      "id" : "bd41570a-ba81-4bef-987c-20a1cda1689f",
+      "uuid" : "bd41570a-ba81-4bef-987c-20a1cda1689f",
+      "name" : "Andhra Pradesh",
+      "handle" : "123456789/4",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/4",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Andhra Pradesh",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/bd41570a-ba81-4bef-987c-20a1cda1689f/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/bd41570a-ba81-4bef-987c-20a1cda1689f/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/bd41570a-ba81-4bef-987c-20a1cda1689f/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/bd41570a-ba81-4bef-987c-20a1cda1689f/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/bd41570a-ba81-4bef-987c-20a1cda1689f/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/bd41570a-ba81-4bef-987c-20a1cda1689f"
+        }
+      }
+    }, {
+      "id" : "37fc613b-7fef-4e7e-a87b-fc96d394c5ff",
+      "uuid" : "37fc613b-7fef-4e7e-a87b-fc96d394c5ff",
+      "name" : "Arunachal Pradesh",
+      "handle" : "123456789/5",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/5",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Arunachal Pradesh",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/37fc613b-7fef-4e7e-a87b-fc96d394c5ff/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/37fc613b-7fef-4e7e-a87b-fc96d394c5ff/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/37fc613b-7fef-4e7e-a87b-fc96d394c5ff/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/37fc613b-7fef-4e7e-a87b-fc96d394c5ff/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/37fc613b-7fef-4e7e-a87b-fc96d394c5ff/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/37fc613b-7fef-4e7e-a87b-fc96d394c5ff"
+        }
+      }
+    }, {
+      "id" : "0b5fa463-16d8-4694-8755-acbc6558b7ed",
+      "uuid" : "0b5fa463-16d8-4694-8755-acbc6558b7ed",
+      "name" : "Assam",
+      "handle" : "123456789/6",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/6",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Assam",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0b5fa463-16d8-4694-8755-acbc6558b7ed/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0b5fa463-16d8-4694-8755-acbc6558b7ed/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0b5fa463-16d8-4694-8755-acbc6558b7ed/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0b5fa463-16d8-4694-8755-acbc6558b7ed/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0b5fa463-16d8-4694-8755-acbc6558b7ed/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0b5fa463-16d8-4694-8755-acbc6558b7ed"
+        }
+      }
+    }, {
+      "id" : "374b519b-fe97-474e-898d-31b55a6ead70",
+      "uuid" : "374b519b-fe97-474e-898d-31b55a6ead70",
+      "name" : "Bihar",
+      "handle" : "123456789/7",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/7",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Bihar",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/374b519b-fe97-474e-898d-31b55a6ead70/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/374b519b-fe97-474e-898d-31b55a6ead70/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/374b519b-fe97-474e-898d-31b55a6ead70/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/374b519b-fe97-474e-898d-31b55a6ead70/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/374b519b-fe97-474e-898d-31b55a6ead70/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/374b519b-fe97-474e-898d-31b55a6ead70"
+        }
+      }
+    }, {
+      "id" : "f467b316-98f0-4c08-a722-a2627e45bc19",
+      "uuid" : "f467b316-98f0-4c08-a722-a2627e45bc19",
+      "name" : "CENTRAL",
+      "handle" : "123456789/1",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/1",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "CENTRAL",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f467b316-98f0-4c08-a722-a2627e45bc19/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f467b316-98f0-4c08-a722-a2627e45bc19/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f467b316-98f0-4c08-a722-a2627e45bc19/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f467b316-98f0-4c08-a722-a2627e45bc19/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f467b316-98f0-4c08-a722-a2627e45bc19/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f467b316-98f0-4c08-a722-a2627e45bc19"
+        }
+      }
+    }, {
+      "id" : "412d78e1-9110-411f-b5b4-537f4da907f1",
+      "uuid" : "412d78e1-9110-411f-b5b4-537f4da907f1",
+      "name" : "Chandigarh",
+      "handle" : "123456789/8",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/8",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Chandigarh",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/412d78e1-9110-411f-b5b4-537f4da907f1/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/412d78e1-9110-411f-b5b4-537f4da907f1/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/412d78e1-9110-411f-b5b4-537f4da907f1/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/412d78e1-9110-411f-b5b4-537f4da907f1/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/412d78e1-9110-411f-b5b4-537f4da907f1/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/412d78e1-9110-411f-b5b4-537f4da907f1"
+        }
+      }
+    }, {
+      "id" : "ea554ae4-28f2-4981-a7c3-7e4b07da4d67",
+      "uuid" : "ea554ae4-28f2-4981-a7c3-7e4b07da4d67",
+      "name" : "Chhattisgarh",
+      "handle" : "123456789/9",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/9",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Chhattisgarh",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ea554ae4-28f2-4981-a7c3-7e4b07da4d67/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ea554ae4-28f2-4981-a7c3-7e4b07da4d67/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ea554ae4-28f2-4981-a7c3-7e4b07da4d67/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ea554ae4-28f2-4981-a7c3-7e4b07da4d67/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ea554ae4-28f2-4981-a7c3-7e4b07da4d67/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ea554ae4-28f2-4981-a7c3-7e4b07da4d67"
+        }
+      }
+    }, {
+      "id" : "f88fc48f-31cf-444f-82b1-34a5c918e3c3",
+      "uuid" : "f88fc48f-31cf-444f-82b1-34a5c918e3c3",
+      "name" : "Dadra and Nagar Haveli and Daman and Diu",
+      "handle" : "123456789/10",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/10",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Dadra and Nagar Haveli and Daman and Diu",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f88fc48f-31cf-444f-82b1-34a5c918e3c3/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f88fc48f-31cf-444f-82b1-34a5c918e3c3/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f88fc48f-31cf-444f-82b1-34a5c918e3c3/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f88fc48f-31cf-444f-82b1-34a5c918e3c3/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f88fc48f-31cf-444f-82b1-34a5c918e3c3/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f88fc48f-31cf-444f-82b1-34a5c918e3c3"
+        }
+      }
+    }, {
+      "id" : "3669f28b-fc9d-4d11-8f50-ae6a9040aea6",
+      "uuid" : "3669f28b-fc9d-4d11-8f50-ae6a9040aea6",
+      "name" : "Delhi",
+      "handle" : "123456789/11",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/11",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Delhi",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/3669f28b-fc9d-4d11-8f50-ae6a9040aea6/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/3669f28b-fc9d-4d11-8f50-ae6a9040aea6/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/3669f28b-fc9d-4d11-8f50-ae6a9040aea6/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/3669f28b-fc9d-4d11-8f50-ae6a9040aea6/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/3669f28b-fc9d-4d11-8f50-ae6a9040aea6/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/3669f28b-fc9d-4d11-8f50-ae6a9040aea6"
+        }
+      }
+    }, {
+      "id" : "5787502c-6e12-4733-88e3-ec8a9844a0c8",
+      "uuid" : "5787502c-6e12-4733-88e3-ec8a9844a0c8",
+      "name" : "Goa",
+      "handle" : "123456789/12",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/12",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Goa",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5787502c-6e12-4733-88e3-ec8a9844a0c8/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5787502c-6e12-4733-88e3-ec8a9844a0c8/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5787502c-6e12-4733-88e3-ec8a9844a0c8/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5787502c-6e12-4733-88e3-ec8a9844a0c8/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5787502c-6e12-4733-88e3-ec8a9844a0c8/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5787502c-6e12-4733-88e3-ec8a9844a0c8"
+        }
+      }
+    }, {
+      "id" : "298a0601-b69d-4a07-9d0b-1fe30a6012bc",
+      "uuid" : "298a0601-b69d-4a07-9d0b-1fe30a6012bc",
+      "name" : "Gujarat",
+      "handle" : "123456789/13",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/13",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Gujarat",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/298a0601-b69d-4a07-9d0b-1fe30a6012bc/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/298a0601-b69d-4a07-9d0b-1fe30a6012bc/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/298a0601-b69d-4a07-9d0b-1fe30a6012bc/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/298a0601-b69d-4a07-9d0b-1fe30a6012bc/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/298a0601-b69d-4a07-9d0b-1fe30a6012bc/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/298a0601-b69d-4a07-9d0b-1fe30a6012bc"
+        }
+      }
+    }, {
+      "id" : "c1328da3-1cca-4124-b94b-e1ac407b764a",
+      "uuid" : "c1328da3-1cca-4124-b94b-e1ac407b764a",
+      "name" : "Haryana",
+      "handle" : "123456789/14",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/14",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Haryana",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/c1328da3-1cca-4124-b94b-e1ac407b764a/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/c1328da3-1cca-4124-b94b-e1ac407b764a/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/c1328da3-1cca-4124-b94b-e1ac407b764a/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/c1328da3-1cca-4124-b94b-e1ac407b764a/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/c1328da3-1cca-4124-b94b-e1ac407b764a/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/c1328da3-1cca-4124-b94b-e1ac407b764a"
+        }
+      }
+    }, {
+      "id" : "2f5dfe13-848a-4494-a0d2-256792bc5344",
+      "uuid" : "2f5dfe13-848a-4494-a0d2-256792bc5344",
+      "name" : "Himachal Pradesh",
+      "handle" : "123456789/15",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/15",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Himachal Pradesh",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2f5dfe13-848a-4494-a0d2-256792bc5344/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2f5dfe13-848a-4494-a0d2-256792bc5344/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2f5dfe13-848a-4494-a0d2-256792bc5344/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2f5dfe13-848a-4494-a0d2-256792bc5344/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2f5dfe13-848a-4494-a0d2-256792bc5344/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2f5dfe13-848a-4494-a0d2-256792bc5344"
+        }
+      }
+    }, {
+      "id" : "e3af9c56-7593-4fec-9ea7-d44c3e360447",
+      "uuid" : "e3af9c56-7593-4fec-9ea7-d44c3e360447",
+      "name" : "Jammu and Kashmir",
+      "handle" : "123456789/16",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/16",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Jammu and Kashmir",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e3af9c56-7593-4fec-9ea7-d44c3e360447/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e3af9c56-7593-4fec-9ea7-d44c3e360447/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e3af9c56-7593-4fec-9ea7-d44c3e360447/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e3af9c56-7593-4fec-9ea7-d44c3e360447/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e3af9c56-7593-4fec-9ea7-d44c3e360447/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e3af9c56-7593-4fec-9ea7-d44c3e360447"
+        }
+      }
+    }, {
+      "id" : "d38a1b83-a1d9-424c-97a9-63144b4e7611",
+      "uuid" : "d38a1b83-a1d9-424c-97a9-63144b4e7611",
+      "name" : "Jharkhand",
+      "handle" : "123456789/17",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/17",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Jharkhand",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/d38a1b83-a1d9-424c-97a9-63144b4e7611/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/d38a1b83-a1d9-424c-97a9-63144b4e7611/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/d38a1b83-a1d9-424c-97a9-63144b4e7611/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/d38a1b83-a1d9-424c-97a9-63144b4e7611/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/d38a1b83-a1d9-424c-97a9-63144b4e7611/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/d38a1b83-a1d9-424c-97a9-63144b4e7611"
+        }
+      }
+    }, {
+      "id" : "a273b32e-ea24-4b73-ae62-7b0fd613c5e3",
+      "uuid" : "a273b32e-ea24-4b73-ae62-7b0fd613c5e3",
+      "name" : "Karnataka",
+      "handle" : "123456789/18",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/18",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Karnataka",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a273b32e-ea24-4b73-ae62-7b0fd613c5e3/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a273b32e-ea24-4b73-ae62-7b0fd613c5e3/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a273b32e-ea24-4b73-ae62-7b0fd613c5e3/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a273b32e-ea24-4b73-ae62-7b0fd613c5e3/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a273b32e-ea24-4b73-ae62-7b0fd613c5e3/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a273b32e-ea24-4b73-ae62-7b0fd613c5e3"
+        }
+      }
+    }, {
+      "id" : "638d29d3-d254-4fb7-ab87-47012d0dcc7f",
+      "uuid" : "638d29d3-d254-4fb7-ab87-47012d0dcc7f",
+      "name" : "Kerala",
+      "handle" : "123456789/19",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/19",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Kerala",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/638d29d3-d254-4fb7-ab87-47012d0dcc7f/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/638d29d3-d254-4fb7-ab87-47012d0dcc7f/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/638d29d3-d254-4fb7-ab87-47012d0dcc7f/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/638d29d3-d254-4fb7-ab87-47012d0dcc7f/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/638d29d3-d254-4fb7-ab87-47012d0dcc7f/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/638d29d3-d254-4fb7-ab87-47012d0dcc7f"
+        }
+      }
+    }, {
+      "id" : "ba7c6bfc-e000-40b4-b3fe-0edda573b49e",
+      "uuid" : "ba7c6bfc-e000-40b4-b3fe-0edda573b49e",
+      "name" : "Ladakh",
+      "handle" : "123456789/20",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/20",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Ladakh",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ba7c6bfc-e000-40b4-b3fe-0edda573b49e/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ba7c6bfc-e000-40b4-b3fe-0edda573b49e/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ba7c6bfc-e000-40b4-b3fe-0edda573b49e/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ba7c6bfc-e000-40b4-b3fe-0edda573b49e/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ba7c6bfc-e000-40b4-b3fe-0edda573b49e/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/ba7c6bfc-e000-40b4-b3fe-0edda573b49e"
+        }
+      }
+    }, {
+      "id" : "486141fd-a11c-41c2-8eb4-264d1e7d32a5",
+      "uuid" : "486141fd-a11c-41c2-8eb4-264d1e7d32a5",
+      "name" : "Lakshadweep",
+      "handle" : "123456789/21",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/21",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Lakshadweep",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/486141fd-a11c-41c2-8eb4-264d1e7d32a5/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/486141fd-a11c-41c2-8eb4-264d1e7d32a5/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/486141fd-a11c-41c2-8eb4-264d1e7d32a5/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/486141fd-a11c-41c2-8eb4-264d1e7d32a5/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/486141fd-a11c-41c2-8eb4-264d1e7d32a5/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/486141fd-a11c-41c2-8eb4-264d1e7d32a5"
+        }
+      }
+    }, {
+      "id" : "6122ce0b-a8b9-40ab-b48a-e215839beda2",
+      "uuid" : "6122ce0b-a8b9-40ab-b48a-e215839beda2",
+      "name" : "Madhya Pradesh",
+      "handle" : "123456789/22",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/22",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Madhya Pradesh",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6122ce0b-a8b9-40ab-b48a-e215839beda2/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6122ce0b-a8b9-40ab-b48a-e215839beda2/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6122ce0b-a8b9-40ab-b48a-e215839beda2/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6122ce0b-a8b9-40ab-b48a-e215839beda2/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6122ce0b-a8b9-40ab-b48a-e215839beda2/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6122ce0b-a8b9-40ab-b48a-e215839beda2"
+        }
+      }
+    }, {
+      "id" : "a7d86087-8156-4e75-915c-745b930bcab4",
+      "uuid" : "a7d86087-8156-4e75-915c-745b930bcab4",
+      "name" : "Maharashtra",
+      "handle" : "123456789/23",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/23",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Maharashtra",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a7d86087-8156-4e75-915c-745b930bcab4/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a7d86087-8156-4e75-915c-745b930bcab4/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a7d86087-8156-4e75-915c-745b930bcab4/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a7d86087-8156-4e75-915c-745b930bcab4/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a7d86087-8156-4e75-915c-745b930bcab4/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a7d86087-8156-4e75-915c-745b930bcab4"
+        }
+      }
+    }, {
+      "id" : "2809e55a-baac-4e04-b4ff-17010dbccf0a",
+      "uuid" : "2809e55a-baac-4e04-b4ff-17010dbccf0a",
+      "name" : "Manipur",
+      "handle" : "123456789/24",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/24",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Manipur",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2809e55a-baac-4e04-b4ff-17010dbccf0a/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2809e55a-baac-4e04-b4ff-17010dbccf0a/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2809e55a-baac-4e04-b4ff-17010dbccf0a/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2809e55a-baac-4e04-b4ff-17010dbccf0a/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2809e55a-baac-4e04-b4ff-17010dbccf0a/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2809e55a-baac-4e04-b4ff-17010dbccf0a"
+        }
+      }
+    }, {
+      "id" : "822afe65-8c01-43fe-9e2c-a17e1a3abe80",
+      "uuid" : "822afe65-8c01-43fe-9e2c-a17e1a3abe80",
+      "name" : "Meghalaya",
+      "handle" : "123456789/25",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/25",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Meghalaya",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/822afe65-8c01-43fe-9e2c-a17e1a3abe80/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/822afe65-8c01-43fe-9e2c-a17e1a3abe80/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/822afe65-8c01-43fe-9e2c-a17e1a3abe80/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/822afe65-8c01-43fe-9e2c-a17e1a3abe80/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/822afe65-8c01-43fe-9e2c-a17e1a3abe80/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/822afe65-8c01-43fe-9e2c-a17e1a3abe80"
+        }
+      }
+    }, {
+      "id" : "6c0d2522-bd5a-479b-bda6-68da90301ad5",
+      "uuid" : "6c0d2522-bd5a-479b-bda6-68da90301ad5",
+      "name" : "Mizoram",
+      "handle" : "123456789/26",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/26",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Mizoram",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6c0d2522-bd5a-479b-bda6-68da90301ad5/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6c0d2522-bd5a-479b-bda6-68da90301ad5/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6c0d2522-bd5a-479b-bda6-68da90301ad5/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6c0d2522-bd5a-479b-bda6-68da90301ad5/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6c0d2522-bd5a-479b-bda6-68da90301ad5/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6c0d2522-bd5a-479b-bda6-68da90301ad5"
+        }
+      }
+    }, {
+      "id" : "25361ec3-e3ac-4fc1-9202-fafae0613dd6",
+      "uuid" : "25361ec3-e3ac-4fc1-9202-fafae0613dd6",
+      "name" : "Nagaland",
+      "handle" : "123456789/27",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/27",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Nagaland",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/25361ec3-e3ac-4fc1-9202-fafae0613dd6/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/25361ec3-e3ac-4fc1-9202-fafae0613dd6/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/25361ec3-e3ac-4fc1-9202-fafae0613dd6/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/25361ec3-e3ac-4fc1-9202-fafae0613dd6/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/25361ec3-e3ac-4fc1-9202-fafae0613dd6/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/25361ec3-e3ac-4fc1-9202-fafae0613dd6"
+        }
+      }
+    }, {
+      "id" : "0520eb78-194f-44b6-b0fd-a5249c627ae9",
+      "uuid" : "0520eb78-194f-44b6-b0fd-a5249c627ae9",
+      "name" : "Odisha",
+      "handle" : "123456789/28",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/28",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Odisha",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0520eb78-194f-44b6-b0fd-a5249c627ae9/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0520eb78-194f-44b6-b0fd-a5249c627ae9/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0520eb78-194f-44b6-b0fd-a5249c627ae9/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0520eb78-194f-44b6-b0fd-a5249c627ae9/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0520eb78-194f-44b6-b0fd-a5249c627ae9/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/0520eb78-194f-44b6-b0fd-a5249c627ae9"
+        }
+      }
+    }, {
+      "id" : "75b8f931-4f0b-434d-a62b-a325817a7ba1",
+      "uuid" : "75b8f931-4f0b-434d-a62b-a325817a7ba1",
+      "name" : "Puducherry",
+      "handle" : "123456789/29",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/29",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Puducherry",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/75b8f931-4f0b-434d-a62b-a325817a7ba1/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/75b8f931-4f0b-434d-a62b-a325817a7ba1/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/75b8f931-4f0b-434d-a62b-a325817a7ba1/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/75b8f931-4f0b-434d-a62b-a325817a7ba1/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/75b8f931-4f0b-434d-a62b-a325817a7ba1/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/75b8f931-4f0b-434d-a62b-a325817a7ba1"
+        }
+      }
+    }, {
+      "id" : "81a9a476-09e5-4c08-b75e-b0d01eab4a9e",
+      "uuid" : "81a9a476-09e5-4c08-b75e-b0d01eab4a9e",
+      "name" : "Punjab",
+      "handle" : "123456789/30",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/30",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Punjab",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/81a9a476-09e5-4c08-b75e-b0d01eab4a9e/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/81a9a476-09e5-4c08-b75e-b0d01eab4a9e/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/81a9a476-09e5-4c08-b75e-b0d01eab4a9e/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/81a9a476-09e5-4c08-b75e-b0d01eab4a9e/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/81a9a476-09e5-4c08-b75e-b0d01eab4a9e/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/81a9a476-09e5-4c08-b75e-b0d01eab4a9e"
+        }
+      }
+    }, {
+      "id" : "1ff54a39-9b71-49f0-baf8-8e76d5a879c0",
+      "uuid" : "1ff54a39-9b71-49f0-baf8-8e76d5a879c0",
+      "name" : "Rajasthan",
+      "handle" : "123456789/31",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/31",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Rajasthan",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/1ff54a39-9b71-49f0-baf8-8e76d5a879c0/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/1ff54a39-9b71-49f0-baf8-8e76d5a879c0/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/1ff54a39-9b71-49f0-baf8-8e76d5a879c0/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/1ff54a39-9b71-49f0-baf8-8e76d5a879c0/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/1ff54a39-9b71-49f0-baf8-8e76d5a879c0/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/1ff54a39-9b71-49f0-baf8-8e76d5a879c0"
+        }
+      }
+    }, {
+      "id" : "a3332b34-1b52-483d-87d1-22f810ca1a1e",
+      "uuid" : "a3332b34-1b52-483d-87d1-22f810ca1a1e",
+      "name" : "Sikkim",
+      "handle" : "123456789/32",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/32",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Sikkim",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a3332b34-1b52-483d-87d1-22f810ca1a1e/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a3332b34-1b52-483d-87d1-22f810ca1a1e/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a3332b34-1b52-483d-87d1-22f810ca1a1e/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a3332b34-1b52-483d-87d1-22f810ca1a1e/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a3332b34-1b52-483d-87d1-22f810ca1a1e/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/a3332b34-1b52-483d-87d1-22f810ca1a1e"
+        }
+      }
+    }, {
+      "id" : "5192bc04-1a44-4a14-809e-d959d6f17413",
+      "uuid" : "5192bc04-1a44-4a14-809e-d959d6f17413",
+      "name" : "Tamil Nadu",
+      "handle" : "123456789/33",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/33",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Tamil Nadu",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5192bc04-1a44-4a14-809e-d959d6f17413/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5192bc04-1a44-4a14-809e-d959d6f17413/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5192bc04-1a44-4a14-809e-d959d6f17413/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5192bc04-1a44-4a14-809e-d959d6f17413/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5192bc04-1a44-4a14-809e-d959d6f17413/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/5192bc04-1a44-4a14-809e-d959d6f17413"
+        }
+      }
+    }, {
+      "id" : "63a13e3c-4624-41c4-b765-a3dc8cec7315",
+      "uuid" : "63a13e3c-4624-41c4-b765-a3dc8cec7315",
+      "name" : "Telangana",
+      "handle" : "123456789/34",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/34",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Telangana",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/63a13e3c-4624-41c4-b765-a3dc8cec7315/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/63a13e3c-4624-41c4-b765-a3dc8cec7315/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/63a13e3c-4624-41c4-b765-a3dc8cec7315/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/63a13e3c-4624-41c4-b765-a3dc8cec7315/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/63a13e3c-4624-41c4-b765-a3dc8cec7315/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/63a13e3c-4624-41c4-b765-a3dc8cec7315"
+        }
+      }
+    }, {
+      "id" : "f4a6d3af-0395-4d1b-be4a-080a4112ce14",
+      "uuid" : "f4a6d3af-0395-4d1b-be4a-080a4112ce14",
+      "name" : "Tripura",
+      "handle" : "123456789/35",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/35",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Tripura",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f4a6d3af-0395-4d1b-be4a-080a4112ce14/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f4a6d3af-0395-4d1b-be4a-080a4112ce14/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f4a6d3af-0395-4d1b-be4a-080a4112ce14/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f4a6d3af-0395-4d1b-be4a-080a4112ce14/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f4a6d3af-0395-4d1b-be4a-080a4112ce14/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/f4a6d3af-0395-4d1b-be4a-080a4112ce14"
+        }
+      }
+    }, {
+      "id" : "2a81358e-e2dd-4648-a7ac-f7f4b4c1f4f8",
+      "uuid" : "2a81358e-e2dd-4648-a7ac-f7f4b4c1f4f8",
+      "name" : "Uttarakhand",
+      "handle" : "123456789/36",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/36",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Uttarakhand",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2a81358e-e2dd-4648-a7ac-f7f4b4c1f4f8/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2a81358e-e2dd-4648-a7ac-f7f4b4c1f4f8/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2a81358e-e2dd-4648-a7ac-f7f4b4c1f4f8/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2a81358e-e2dd-4648-a7ac-f7f4b4c1f4f8/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2a81358e-e2dd-4648-a7ac-f7f4b4c1f4f8/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/2a81358e-e2dd-4648-a7ac-f7f4b4c1f4f8"
+        }
+      }
+    }, {
+      "id" : "6135e1cc-c0fa-46c4-a7f8-e76901f33e1e",
+      "uuid" : "6135e1cc-c0fa-46c4-a7f8-e76901f33e1e",
+      "name" : "Uttar Pradesh",
+      "handle" : "123456789/37",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/37",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "Uttar Pradesh",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6135e1cc-c0fa-46c4-a7f8-e76901f33e1e/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6135e1cc-c0fa-46c4-a7f8-e76901f33e1e/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6135e1cc-c0fa-46c4-a7f8-e76901f33e1e/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6135e1cc-c0fa-46c4-a7f8-e76901f33e1e/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6135e1cc-c0fa-46c4-a7f8-e76901f33e1e/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/6135e1cc-c0fa-46c4-a7f8-e76901f33e1e"
+        }
+      }
+    }, {
+      "id" : "e0dab548-10ed-4f21-8b7a-2cd5a2edbbbc",
+      "uuid" : "e0dab548-10ed-4f21-8b7a-2cd5a2edbbbc",
+      "name" : "West Bengal",
+      "handle" : "123456789/38",
+      "metadata" : {
+        "dc.identifier.uri" : [ {
+          "value" : "https://indiacode.dryrun.live/handle/123456789/38",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ],
+        "dc.title" : [ {
+          "value" : "West Bengal",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "archivedItemsCount" : -1,
+      "type" : "community",
+      "_links" : {
+        "collections" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e0dab548-10ed-4f21-8b7a-2cd5a2edbbbc/collections"
+        },
+        "logo" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e0dab548-10ed-4f21-8b7a-2cd5a2edbbbc/logo"
+        },
+        "subcommunities" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e0dab548-10ed-4f21-8b7a-2cd5a2edbbbc/subcommunities"
+        },
+        "parentCommunity" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e0dab548-10ed-4f21-8b7a-2cd5a2edbbbc/parentCommunity"
+        },
+        "adminGroup" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e0dab548-10ed-4f21-8b7a-2cd5a2edbbbc/adminGroup"
+        },
+        "self" : {
+          "href" : "https://indiacode.gov.in/server/api/core/communities/e0dab548-10ed-4f21-8b7a-2cd5a2edbbbc"
+        }
+      }
+    } ]
+  },
+  "_links" : {
+    "self" : {
+      "href" : "https://indiacode.gov.in/server/api/core/communities?size=100"
+    },
+    "search" : {
+      "href" : "https://indiacode.gov.in/server/api/core/communities/search"
+    }
+  },
+  "page" : {
+    "size" : 100,
+    "totalElements" : 37,
+    "totalPages" : 1,
+    "number" : 0
+  }
+}
