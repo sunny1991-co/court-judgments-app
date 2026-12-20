@@ -1383,7 +1383,7 @@ function showSettings() {
   history.onchange=()=>{putPref("history",history.checked?"on":"off");if(!history.checked)putPref("recent","[]");};
   $("#clear-history").onclick=()=>{putPref("recent","[]");$("#pref-status").textContent="हिस्ट्री हटाई गई";};
 }
-const SUGGEST_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSffJcdG8rtPD1rs3-CKUk_mny0gpKehFfMzcwNR_jKZROlNMw/viewform";
+const SUGGEST_FORM = "";   // switched off for now (owner will choose a new method)
 function showHome() {
   $("#view").innerHTML = $("#tpl-home").innerHTML;
   showRecent("#home-recent");
