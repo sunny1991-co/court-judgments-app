@@ -116,10 +116,11 @@ def test_compact_fir_state_links():
     shell = (root/"android/app/src/main/assets/www/index.html").read_text()
     fir = shell.split('<template id="tpl-fir">', 1)[1].split("</template>", 1)[0]
     assert 'fir-quick' in fir and 'fir-favorite' not in fir
-    for state in ("up", "mp", "rj"):
+    for state in ("mp", "rj"):
         assert fir.count(f'data-state="{state}"') == 1
+    assert 'data-state="up"' not in fir and "uttarpradesh.citizen.app" not in fir and "उत्तर प्रदेश" not in fir
     assert fir.count('data-state="dl"') == 0
-    for url in ("citizen.mppolice.gov.in/FirView.aspx", "id=uttarpradesh.citizen.app", "id=com.datainfosys.rajasthanpolice.publicapp"):
+    for url in ("citizen.mppolice.gov.in/FirView.aspx", "id=com.datainfosys.rajasthanpolice.publicapp"):
         assert url in fir
     assert "cctns.delhipolice.gov.in" not in fir
 
@@ -172,8 +173,11 @@ const assert = require("node:assert/strict");
 (async () => {
   const list = await loadActs();
   assert.equal(list.length, 15);
+  assert.equal(filterBooks(list,"","up").length,0);
+  assert.ok(filterBooks(list,"","").every(a=>a.state!=="up"));
+  assert.equal(filterBooks([{state:"up",title:"Uttar Pradesh Revenue Code, 2006",topic:"property"}],"","").length,0);
   assert.equal(list.starterOnly, true);
-  for (const [st,key] of [["mp","MPLRC"],["up","UPRC"],["rj","RJLRA"]]) {
+  for (const [st,key] of [["mp","MPLRC"],["rj","RJLRA"]]) {
     assert.ok(filterBooks(list,"जमीन / किराया",st).some(a=>a.key===key), st);
     assert.ok(filterBooks(list,"जमीन / किराया",st,"property").every(a=>a.state===st), st);
   }
@@ -196,7 +200,8 @@ def test_law_pdf_library_guide(tmp_path):
     guide = (out / "law-pdf-library" / "index.html").read_text()
     assert f'href="{BASE}#kanoon"' in guide
     assert f'href="{BASE}law-pdf-library/"' in (out / "index.html").read_text()
-    for phrase in ("उत्तर प्रदेश", "मध्य प्रदेश", "राजस्थान", "India Code", "संशोधन", "पुराने और नए संस्करण", "गारंटी नहीं"):
+    assert "उत्तर प्रदेश" not in guide
+    for phrase in ("मध्य प्रदेश", "राजस्थान", "India Code", "संशोधन", "पुराने और नए संस्करण", "गारंटी नहीं"):
         assert phrase in guide
     assert "दिल्ली" not in guide
     assert 'href="https://egazette.gov.in/"' in guide

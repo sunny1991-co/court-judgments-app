@@ -104,7 +104,7 @@ const Saar = (() => {
     return null;
   }
 
-  const STATES = { mp: "मध्य प्रदेश", rj: "राजस्थान", up: "उत्तर प्रदेश" };
+  const STATES = { mp: "मध्य प्रदेश", rj: "राजस्थान" };
   // Only gazette-verified entries are ever shown; nothing is inferred.
   function amendments(data, state, law, no) {
     const base = String(no).replace(/\(.*$/, "");

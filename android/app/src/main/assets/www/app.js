@@ -16,7 +16,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 async function getJSON(name) {
   if (cache[name] && !fresh) return cache[name];
   let j = null, last = null;
-  const own = { "mp_legal.json": "mp-legal-data", "rj_legal.json": "state-legal-data", "up_legal.json": "state-legal-data" }[name];
+  const own = { "mp_legal.json": "mp-legal-data", "rj_legal.json": "state-legal-data" }[name];
   for (const base of [MIRROR, own ? `https://github.com/sunny1991-co/court-judgments-app/releases/download/${own}/` : DATA]) {
     try {
       const r = await fetch("/data?u=" + encodeURIComponent(base + name) + (fresh ? "&fresh=1" : ""));
@@ -703,7 +703,6 @@ const ACT_LINKS = [
   ["🇮🇳 Kendriya adhiniyam (Acts — naye pehle)", IC + "collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6?spc.sf=dc.date.issued&spc.sd=DESC"],
   ["Madhya Pradesh ke adhiniyam", icSearchUrl("Madhya Pradesh")],
   ["Rajasthan ke adhiniyam", icSearchUrl("Rajasthan")],
-  ["Uttar Pradesh ke adhiniyam", icSearchUrl("Uttar Pradesh")],
   ["📰 Gazette (Bharat ka Rajpatra) — naye notification", "https://egazette.gov.in/"],
 ];
 function linkList(list) {
@@ -711,6 +710,7 @@ function linkList(list) {
 }
 const STATE_NAME = { central: "Kendra", mp: "Madhya Pradesh", rj: "Rajasthan", up: "Uttar Pradesh" };
 // Curated official-source starter catalogue, available even if acts.json is absent.
+// UP rows stay here so their PDFs keep being archived; SHOWN_STATES hides them in the app.
 const BOOK_STARTER = [
   [
     "central",
@@ -933,7 +933,7 @@ function filterBooks(list,q,st,topic="") {
   const selected=topic||BOOK_ALIASES[q]||Object.keys(BOOK_TOPICS).find(k=>BOOK_TOPICS[k].hi===q);
   const words=BOOK_TOPICS[selected]?.words||BOOK_NAMES[alias];
   const ok=words?(a=>(Boolean(BOOK_TOPICS[selected])&&a.topic===selected)||a.key===alias||words.some(w=>norm(a.title||"").includes(norm(w)))):q?matcher(q):()=>true;
-  return list.filter(a=>(!st||a.state===st)&&ok(a));
+  return list.filter(a=>SHOWN_STATES.has(a.state||"central")&&(!st||a.state===st)&&ok(a));
 }
 let lawArchive={entries:{}};
 function archivedLawLink(source,title="संग्रहित PDF डाउनलोड") {
@@ -966,7 +966,9 @@ function showLawUpdates(changes,focus) {
   });
   getJSON("acts_changes.json").then(d=>{if(!changes.isConnected)return;const ch=(d.changes||[]).filter(x=>x.type!=="removed"&&safe(x.url)).slice(0,25);if(ch.length)changes.querySelector("#law-approved-changes").innerHTML="<h3>समीक्षित सूची में बदलाव</h3>"+ch.map(x=>`<p class="hint">${esc(x.seen||"")} · <a href="${esc(safe(x.url))}">${esc(x.title)} ↗</a></p>`).join("");}).catch(()=>{});
 }
-const STATE_CATALOGUE = { mp: "मध्य प्रदेश", rj: "राजस्थान", up: "उत्तर प्रदेश" };
+// Only MP and Rajasthan are offered for now; other states' data stays published but is not shown.
+const SHOWN_STATES = new Set(["central", "mp", "rj"]);
+const STATE_CATALOGUE = { mp: "मध्य प्रदेश", rj: "राजस्थान" };
 async function showStateCatalogue(root, st) {
   const status=root.querySelector(".mp-status"),out=root.querySelector(".mp-results"),query=root.querySelector(".mp-query");
   const id=root.dataset.req=String(Number(root.dataset.req||0)+1);
@@ -993,7 +995,7 @@ async function showStateCatalogue(root, st) {
 function showKanoon() {
   $("#view").innerHTML=$("#tpl-kanoon").innerHTML;
   const input=$("#kq"),state=$("#kstate"),box=$("#kresults"),stat=$("#kstatus"),findBtn=$("#kfind"),more=$("#kmore"),changes=$("#kchanges"),external=$("#kexternal");
-  const links=ACT_LINKS.map((x,i)=>[[ "केंद्रीय अधिनियम","मध्य प्रदेश के कानून","राजस्थान के कानून","उत्तर प्रदेश के कानून","भारत का राजपत्र"][i]||x[0],x[1],x[2]]);
+  const links=ACT_LINKS.map((x,i)=>[[ "केंद्रीय अधिनियम","मध्य प्रदेश के कानून","राजस्थान के कानून","भारत का राजपत्र"][i]||x[0],x[1],x[2]]);
   $("#klinks").innerHTML=linkList(links);
   let seq=0,topic="",visible=20,hits=[];
   const render=()=>{box.innerHTML=hits.length?hits.slice(0,visible).map(actCard).join(""):'<section class="panel"><p class="hint">स्थानीय सूची में कानून नहीं मिला। सरकारी स्रोत से खोजें।</p></section>';more.hidden=visible>=hits.length;};
@@ -1299,6 +1301,7 @@ function showDhara() {
 
 function pref(k, d) { try { return localStorage.getItem("adv." + k) ?? d; } catch (_) { return d; } }
 function putPref(k, v) { try { localStorage.setItem("adv." + k, v); } catch (_) {} }
+if (!["", "mp", "rj"].includes(pref("firState", ""))) putPref("firState", "");  // UP is no longer offered
 function applyPrefs() {
   const theme = pref("theme", "dark");
   document.documentElement.dataset.theme = theme === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : theme;
