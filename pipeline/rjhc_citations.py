@@ -53,6 +53,8 @@ class Court:
     head: int            # characters at the top of page 1 that are read
     source: str
     code_prefix: str = ""  # printed before the bench code, e.g. "RJ-"
+    afr: re.Pattern = None   # the court's "Approved For Reporting" mark at the top of page 1
+    checked: str = ""        # name of the "already read" list (default <prefix>_checked)
 
     def fmt(self, year, code, no, db=None):
         return f"{year}:{self.code_prefix}{code}:{int(no)}{'-DB' if db else ''}"
@@ -62,13 +64,16 @@ RJ = Court("8_9", "rjhc_cit", 2023, 2100, {"jaipur": "JP", "rhcjodh240618": "JD"
            re.compile(r"\[\s*(20\d{2})\s*:\s*RJ-(JP|JD)\s*:\s*(\d{1,6})\s*\]"),
            re.compile(r"^RJHC\d{12}_\d{1,4}_\d{4}-\d{2}-\d{2}\.pdf$"), re.compile(r"RJHC\d{12}"), 800,
            "Neutral citation printed on Rajasthan High Court judgment PDFs (eCourts open data copy)", "RJ-")
-# Allahabad: 2023 PDFs nearly all carry it as text, 2024 about half; 2025-26 PDFs in the open-data
-# copy have no citation text (checked 22-12-2026 on 78 random orders), so they are not read.
-AHC = Court("9_13", "ahc_cit", 2023, 2024, {"cisdb_16012018": "AHC", "cishclko": "AHC-LKO"},
+# Allahabad: 2023 PDFs nearly all carry the citation as text, 2024 about half, 2025-26 none
+# (checked 22-12-2026 on 78 random orders). 2025-26 are still read for the court's own
+# "A.F.R." (approved for reporting) mark, which is kept in ahc_afr.json.gz.
+AHC = Court("9_13", "ahc_cit", 2023, 2026, {"cisdb_16012018": "AHC", "cishclko": "AHC-LKO"},
             re.compile(r"Neutral\s+Citation\s+No\.?\s*-?\s*(20\d{2})\s*:\s*(AHC(?:-LKO)?)\s*:\s*(\d{1,7})(?:\s*-\s*(DB)\b)?"),
             re.compile(r"^(?:UPHC\d{12}_\d{1,4}_\d{4}-\d{2}-\d{2}|orders_20\d{2}_\d{15}_\d{1,3})\.pdf$"), re.compile(r"UPHC\d{12}"), 400,
-            "Neutral citation printed on Allahabad High Court judgment PDFs (eCourts open data copy)")
+            "Neutral citation printed on Allahabad High Court judgment PDFs (eCourts open data copy)",
+            afr=re.compile(r"(?m)^[ \t]*A\.?[ \t]?F\.?[ \t]?R\.?[ \t]*$"), checked="ahc_read")
 COLS = ["cnr", "citation", "file"]
+AFR_COLS = ["cnr", "date", "bench", "file", "year"]
 MAX_PDF = 40 * 1024 * 1024
 BUDGET = float(os.environ.get("CIT_SECONDS", os.environ.get("RJHC_SECONDS", str(40 * 60))))
 WORKERS = int(os.environ.get("CIT_WORKERS", os.environ.get("RJHC_WORKERS", "16")))
@@ -112,8 +117,13 @@ def citation_of(text, bench, date, cfg=RJ):
     return cit
 
 
+def is_afr(text, cfg):
+    """True when the court printed its A.F.R. mark on a line of its own at the top of page 1."""
+    return bool(cfg.afr and cfg.afr.search(text[:cfg.head]))
+
+
 def read_pdf(job, cfg=RJ):
-    """(job, citation or "", ok) — ok is False when the PDF could not be read (retry later)."""
+    """(job, citation or "", ok, afr) — ok is False when the PDF could not be read (retry later)."""
     year, cnr, bench, date, file = job
     url = f"{BUCKET}year={year}/court={cfg.code}/bench={bench}/{file}"
     for i in range(3):
@@ -121,38 +131,48 @@ def read_pdf(job, cfg=RJ):
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
                 raw = r.read(MAX_PDF + 1)
             if len(raw) > MAX_PDF or not raw.startswith(b"%PDF-"):
-                return job, "", True
+                return job, "", True, False
             with fitz.open(stream=raw, filetype="pdf") as doc:
                 text = doc[0].get_text() if doc.page_count else ""
-            return job, citation_of(text, bench, date, cfg), True
+            return job, citation_of(text, bench, date, cfg), True, is_afr(text, cfg)
         except urllib.error.HTTPError as e:
             if e.code in (403, 404):
-                return job, "", True
+                return job, "", True, False
         except Exception:
             pass
         time.sleep(3 * (i + 1))
-    return job, "", False
+    return job, "", False, False
 
 
 def main(data_dir, out_dir, prev_dir=None, cfg=RJ):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     prev = Path(prev_dir) if prev_dir else None
-    by_year, checked = {}, set()
+    by_year, checked, afr = {}, set(), {}
+    checked_name = f"{cfg.checked or cfg.prefix + '_checked'}.json.gz"
+    afr_name = f"{cfg.prefix.split('_')[0]}_afr.json.gz"
     if prev:
         for p in prev.glob(f"{cfg.prefix}_20*.json.gz"):
             d = gz_json(p)
             if d.get("cols") == COLS:
                 by_year[int(p.name[len(cfg.prefix) + 1:][:4])] = {r[2]: r for r in d["rows"]}
-        if (prev / f"{cfg.prefix}_checked.json.gz").exists():
-            checked = set(gz_json(prev / f"{cfg.prefix}_checked.json.gz"))
+        if (prev / checked_name).exists():
+            checked = set(gz_json(prev / checked_name))
+        if cfg.afr and (prev / afr_name).exists():
+            d = gz_json(prev / afr_name)
+            if d.get("cols") == AFR_COLS:
+                afr = {r[3]: r for r in d["rows"]}
     todo = [j for j in jobs(data_dir, cfg) if j[4] not in checked]
     start, read, found, failed = time.time(), 0, 0, 0
     with ThreadPoolExecutor(WORKERS) as pool:
         for k in range(0, len(todo), WORKERS * 8):
             if time.time() - start > BUDGET:
                 break
-            for (year, cnr, bench, date, file), cit, ok in pool.map(read_pdf, todo[k:k + WORKERS * 8], [cfg] * len(todo[k:k + WORKERS * 8])):
+            batch = todo[k:k + WORKERS * 8]
+            for res in pool.map(read_pdf, batch, [cfg] * len(batch)):
+                (year, cnr, bench, date, file), cit, ok = res[:3]
+                if ok and len(res) > 3 and res[3]:
+                    afr[file] = [cnr, date, bench, file, year]
                 if not ok:
                     failed += 1
                     continue
@@ -167,12 +187,15 @@ def main(data_dir, out_dir, prev_dir=None, cfg=RJ):
         name = f"{cfg.prefix}_{year}.json.gz"
         write_gz(out_dir / name, {"cols": COLS, "rows": sorted(rows.values(), key=lambda r: r[2])})
         index["years"][str(year)] = {"file": name, "rows": len(rows)}
-    write_gz(out_dir / f"{cfg.prefix}_checked.json.gz", sorted(checked))
+    write_gz(out_dir / checked_name, sorted(checked))
+    if cfg.afr:
+        write_gz(out_dir / afr_name, {"cols": AFR_COLS, "rows": sorted(afr.values(), key=lambda r: (r[1], r[3]), reverse=True)})
+        index["afr"] = {"file": afr_name, "rows": len(afr)}
     index["checked"] = len(checked)
     index["pending"] = len(todo) - read
     (out_dir / f"{cfg.prefix}_index.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
     report = {"read": read, "found": found, "failed": failed, "pending": index["pending"],
-              "checked_total": len(checked), "rows_total": sum(len(v) for v in by_year.values())}
+              "checked_total": len(checked), "rows_total": sum(len(v) for v in by_year.values()), "afr_total": len(afr)}
     print(json.dumps(report))
     return report
 

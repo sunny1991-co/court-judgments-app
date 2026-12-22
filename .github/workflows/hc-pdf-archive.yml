@@ -1,0 +1,40 @@
+name: Archive important MP, RJ, UP High Court PDFs
+# Backs up the court-marked important judgments: MP AFR (mphc.gov.in), Rajasthan official Hindi
+# translations (hcraj.nic.in) and UP judgments with the court's A.F.R. mark (eCourts open-data copy).
+# Original bytes, verified, stored once by SHA-256 in the journal-pdfs-xx releases; index
+# hc_pdf_archive.json.gz in data-latest. Storage cap 20 GB (journal backup ~18 GB; 40 GB in all).
+# The website is refreshed by the daily run only (Cloudflare free plan: 500 deploys a month).
+on:
+  schedule:
+    - cron: "45 2,5,8,11,14,17,20,23 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["pipeline/hc_pdf_archive.py", ".github/workflows/hc-pdf-archive.yml"]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: hc-pdf-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pymupdf
+      - name: Back up new PDFs and publish the index
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -W ignore -m pipeline.hc_pdf_archive hc-work | tee run.log
+          gh release upload data-latest hc-work/hc_pdf_archive.json.gz --clobber
+          tail -n 1 run.log | python -c "import json,sys;r=json.load(sys.stdin);print(f\"Backed up {r['total']} PDFs ({r['bytes']/1e9:.2f} GB): {r['by_court']}; this run saved {r['saved']}, {r['deferred']} deferred, {r['pending']} still to save\")" | tee -a "$GITHUB_STEP_SUMMARY"
+          h=$(date -u +%H)
+          if [ "${{ github.event_name }}" != schedule ] || { [ "$h" -ge 2 ] && [ "$h" -lt 5 ]; }; then
+            gh workflow run web-data.yml --ref main --repo "$GITHUB_REPOSITORY"
+          fi

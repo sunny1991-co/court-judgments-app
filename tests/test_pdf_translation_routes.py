@@ -28,7 +28,7 @@ assert.ok(pdfTranslationButton(url,"<test>").includes("&lt;test>"));
 openPdfTranslation(url,"Law",backup);
 assert.deepEqual(next,{tab:"anuvad",values:{trPdfUrl:url,trPdfTitle:"Law",trPdfBackup:backup}});
 """], check=True)
-    assert 'openPdfTranslation(item.pdf,item.title,item.archivePdf||"",b)' in APP
+    assert 'openPdfTranslation(item.pdf,item.title,backupOf(item),b)' in APP
     assert 'tr.dataset.pdfBackup||"",tr)' in APP
     assert "pdfTranslationButton(a.pdf_en,a.title)" in APP
     assert "pdfTranslationButton(pdf,x.title)" in APP
