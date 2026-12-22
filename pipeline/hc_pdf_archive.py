@@ -1,7 +1,9 @@
 """Back up the important MP, Rajasthan and UP High Court judgment PDFs (original bytes, verified).
 
 "Important" means only what the court itself marked:
-  MP  (mphc.gov.in)   judgments marked AFR (approved for reporting), and every official Hindi translation
+  MP  (mphc.gov.in)   judgments marked AFR (approved for reporting). The Hindi translation links that
+                      mphc.gov.in's own API gives (/order_translated/...) answered 404 from GitHub on
+                      22-12-2026, so they are read only when MP_HINDI=1 is set.
   RJ  (hcraj.nic.in)  every official Hindi translation
   UP  (eCourts copy)  judgments carrying the court's own "A.F.R." mark on page 1 (pipeline.ahc_citations)
 
@@ -76,8 +78,12 @@ def allowed(url):
     return False
 
 
-def mp_candidates(table):
-    """MP: AFR judgments (English, plus Hindi when given) and every official Hindi translation."""
+MP_HINDI = os.environ.get("MP_HINDI") == "1"
+
+
+def mp_candidates(table, hindi=None):
+    """MP: AFR judgments; official Hindi translations too when enabled (see MP_HINDI)."""
+    hindi = MP_HINDI if hindi is None else hindi
     c = {k: i for i, k in enumerate(table.get("cols", []))}
     if not {"pdf", "hi_pdf", "afr", "date"} <= set(c):
         return
@@ -89,7 +95,7 @@ def mp_candidates(table):
             u = official_pdf(r[c["pdf"]] or "")
             if u and allowed(u):
                 yield u, {"court": "MP", "kind": "afr", "date": date}
-        h = official_pdf(r[c["hi_pdf"]] or "")
+        h = official_pdf(r[c["hi_pdf"]] or "") if hindi else ""
         if h and allowed(h):
             yield h, {"court": "MP", "kind": "hindi", "date": date}
 
@@ -120,7 +126,7 @@ def select_jobs(pending, entries, failures, now):
     """Courts take turns (MP, RJ, UP), newest first in each; a failed source waits a day."""
     queues = {}
     for u, x in sorted(pending.items(), key=lambda a: (a[1]["date"], a[0]), reverse=True):
-        if u in entries or now - failures.get(u, 0) < RETRY_AFTER:
+        if u in entries or (u in failures and now - failures[u] < RETRY_AFTER):
             continue
         queues.setdefault(x["court"], []).append((u, x))
     out, order = [], [queues[k] for k in ("MP", "RJ", "UP") if k in queues]

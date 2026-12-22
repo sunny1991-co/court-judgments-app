@@ -88,6 +88,21 @@ function toggleSave(item) {
   setSaved(list.slice(0, 500));
 }
 
+// Backup copies of important MP/RJ/UP High Court PDFs (court-marked AFR, official Hindi translations),
+// kept in this project's GitHub releases in case the court's own link stops working. Keyed by source PDF.
+const HC_BACKUP_URL = /^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/journal-pdfs-[0-9a-f]{2}\/[0-9a-f]{64}\.pdf$/;
+let hcBackup = null, hcBackupLoad = null;
+function loadHcBackup() {
+  if (!hcBackupLoad) hcBackupLoad = getJSON("hc_pdf_archive.json.gz").then(d => {
+    const m = new Map();
+    for (const [src, e] of Object.entries(d?.entries || {})) if (HC_BACKUP_URL.test(e?.url || "")) m.set(src, e.url);
+    hcBackup = m;
+  }).catch(() => { hcBackup = new Map(); });
+  return hcBackupLoad;
+}
+const backupOf = item => item.archivePdf || (item.pdf && hcBackup?.get(item.pdf)) || "";
+const hiBackupOf = item => (item.hiPdf && hcBackup?.get(item.hiPdf)) || "";
+
 // --- result rendering ---
 function card(item, q) {
   const tags = [item.court, item.date, item.disposal].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join("") +
@@ -106,7 +121,8 @@ function card(item, q) {
       <button class="btn" data-act="saar">📄 पूरी PDF हिंदी में</button>
       <button class="btn" data-act="paid-saar">🔒 सारांश · Paid</button>` : item.hiPdf ? "" : `<span class="meta">PDF uplabdh nahi</span>`}
       ${item.hiPdf ? `<button class="btn" data-act="hipdf">📄 आधिकारिक हिंदी अनुवाद (${esc(item.hiSrc || "MPHC")})</button>` : ""}
-      ${item.archivePdf ? `<button class="btn" data-act="archive">⬇️ संग्रहित मूल PDF</button>` : ""}
+      ${backupOf(item) ? `<button class="btn" data-act="archive">⬇️ संग्रहित मूल PDF</button>` : ""}
+      ${hiBackupOf(item) ? `<button class="btn" data-act="archive-hi">⬇️ संग्रहित हिंदी PDF</button>` : ""}
       ${item.cnr ? `<button class="btn" data-act="official">✔️ Official check</button>` : ""}
       <button class="btn" data-act="save">${star}</button>
       <button class="btn" data-act="share">↗️</button>
@@ -204,14 +220,15 @@ $("#view").addEventListener("click", e => {
   if (act === "open") N.openPdf(item.pdf);
   if (act === "hipdf" && item.hiPdf) N.openPdf(item.hiPdf);
   if (act === "dl") N.download(item.pdf, (item.fileName || item.title).slice(0, 80));
-  if (act === "archive" && item.archivePdf) N.download(item.archivePdf, (item.fileName || item.title).slice(0, 80));
+  if (act === "archive" && backupOf(item)) N.download(backupOf(item), (item.fileName || item.title).slice(0, 80));
+  if (act === "archive-hi" && hiBackupOf(item)) N.download(hiBackupOf(item), ((item.fileName || item.title) + "_hindi").slice(0, 80));
   if (act === "official") {
     // Cross-check on the court's own site: CNR is copied, the official search page opens.
     const url = item.id.startsWith("sc:") ? "https://www.sci.gov.in/judgements-case-no/"
       : "https://services.ecourts.gov.in/ecourtindia_v6/";
     if (N.openOfficial) N.openOfficial(url, item.cnr);
   }
-  if (act === "saar") openPdfTranslation(item.pdf,item.title,item.archivePdf||"",b);
+  if (act === "saar") openPdfTranslation(item.pdf,item.title,backupOf(item),b);
   if (act === "paid-saar") alert("PDF सारांश — Paid Subscription (पेड सदस्यता)। अभी उपलब्ध नहीं है।");
   if (act === "share") N.share(`${item.title}\n${item.court} · ${item.date}\n${item.pdf || ""}`);
   if (act === "save") { toggleSave(item); b.textContent = isSaved(item.id) ? "★ Saved" : "☆ Save"; }
@@ -307,6 +324,7 @@ function mpOfficialCitationRows(court, label, journal, year, page) {
     journalMatches(citation,journal,year,page).length===1);
 }
 async function showJournal() {
+  loadHcBackup();
   $("#view").innerHTML=$("#tpl-journal").innerHTML;
   const root=$("#results"), court=$("#jcourt"), shard=$("#jshard"), go=$("#jgo");
   let m;
@@ -577,6 +595,7 @@ async function fillHcCitations(c, data) {
 }
 
 async function showHC() {
+  loadHcBackup();
   $("#view").innerHTML = $("#tpl-hc").innerHTML;
   const hcQuery = sessionStorage.getItem("hcQuery"); sessionStorage.removeItem("hcQuery"); if(hcQuery) $("#q").value = hcQuery;
   busy("Courts ki list aa rahi hai…");
