@@ -243,3 +243,20 @@ def test_day_with_rejected_rows_is_not_reread_forever():
     assert "2024-03-07" not in plan                # all listed rows were read
     assert "2024-03-08" in plan and "2024-03-09" in plan  # partial listing / empty answer -> read again
     assert "2022-02-01" in plan
+
+
+def test_main_reports_site_down_but_keeps_previous_data(monkeypatch, capsys):
+    class A:
+        rows = {"x": 1}
+    monkeypatch.setattr(mc, "load", lambda prev: A())
+    monkeypatch.setattr(mc, "opener", lambda: None)
+    saved = []
+    monkeypatch.setattr(mc, "save", lambda archive, out: saved.append(archive) or {"years": {"2026": {"rows": 1}}})
+    down = {"days_read": 0, "calls": 13, "errors": ["day 2026-12-22: timed out"], "error_count": 13, "rows_total": 1}
+    monkeypatch.setattr(mc, "run", lambda src, archive, today: dict(down))
+    mc.main("out", "prev")
+    r = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert r["source_down"] is True and saved                     # previous rows still written out
+    monkeypatch.setattr(mc, "run", lambda src, archive, today: {**down, "days_read": 3, "error_count": 1})
+    mc.main("out", "prev")
+    assert json.loads(capsys.readouterr().out.strip().splitlines()[-1])["source_down"] is False
