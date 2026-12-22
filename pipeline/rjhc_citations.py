@@ -1,4 +1,4 @@
-"""Rajasthan High Court neutral citations, read from the court's own judgment PDFs.
+"""High Court neutral citations, read from the court's own judgment PDFs (Rajasthan, Allahabad).
 
 hcraj.nic.in's citation search sits behind a captcha, so it is not used. Since 2023 the
 court prints the neutral citation at the top of every page of its judgments, e.g.
@@ -16,6 +16,10 @@ Output (in <out_dir>):
   rjhc_cit_checked.json.gz    PDF file names already read (with or without a citation)
   rjhc_cit_index.json         counts per year for the app
 
+Allahabad High Court (pipeline.ahc_citations) works the same way: its PDFs open with
+"Neutral Citation No. - 2023:AHC:232249" (Lucknow bench: AHC-LKO, Division Bench: -DB) and
+the files are named ahc_cit_*.
+
 Usage: python -m pipeline.rjhc_citations <data_dir> <out_dir> [<previous_dir>]
 """
 import datetime as dt
@@ -28,20 +32,46 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 import fitz
 
-COURT = "8_9"
-FIRST_YEAR = 2023
 BUCKET = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/"
-BENCH_CODE = {"jaipur": "JP", "rhcjodh240618": "JD"}
-CITATION = re.compile(r"\[\s*(20\d{2})\s*:\s*RJ-(JP|JD)\s*:\s*(\d{1,6})\s*\]")
-FILE = re.compile(r"^RJHC\d{12}_\d{1,4}_\d{4}-\d{2}-\d{2}\.pdf$")
+
+
+@dataclass(frozen=True)
+class Court:
+    code: str            # eCourts open-data court code
+    prefix: str          # output file prefix, e.g. rjhc_cit
+    first_year: int
+    last_year: int       # newest year whose PDFs carry the citation as text
+    bench_code: dict     # eCourts bench -> code printed in the citation
+    cit: re.Pattern      # groups: year, code, number[, DB]
+    file: re.Pattern
+    cnr: re.Pattern
+    head: int            # characters at the top of page 1 that are read
+    source: str
+    code_prefix: str = ""  # printed before the bench code, e.g. "RJ-"
+
+    def fmt(self, year, code, no, db=None):
+        return f"{year}:{self.code_prefix}{code}:{int(no)}{'-DB' if db else ''}"
+
+
+RJ = Court("8_9", "rjhc_cit", 2023, 2100, {"jaipur": "JP", "rhcjodh240618": "JD"},
+           re.compile(r"\[\s*(20\d{2})\s*:\s*RJ-(JP|JD)\s*:\s*(\d{1,6})\s*\]"),
+           re.compile(r"^RJHC\d{12}_\d{1,4}_\d{4}-\d{2}-\d{2}\.pdf$"), re.compile(r"RJHC\d{12}"), 800,
+           "Neutral citation printed on Rajasthan High Court judgment PDFs (eCourts open data copy)", "RJ-")
+# Allahabad: 2023 PDFs nearly all carry it as text, 2024 about half; 2025-26 PDFs in the open-data
+# copy have no citation text (checked 22-12-2026 on 78 random orders), so they are not read.
+AHC = Court("9_13", "ahc_cit", 2023, 2024, {"cisdb_16012018": "AHC", "cishclko": "AHC-LKO"},
+            re.compile(r"Neutral\s+Citation\s+No\.?\s*-?\s*(20\d{2})\s*:\s*(AHC(?:-LKO)?)\s*:\s*(\d{1,7})(?:\s*-\s*(DB)\b)?"),
+            re.compile(r"^(?:UPHC\d{12}_\d{1,4}_\d{4}-\d{2}-\d{2}|orders_20\d{2}_\d{15}_\d{1,3})\.pdf$"), re.compile(r"UPHC\d{12}"), 400,
+            "Neutral citation printed on Allahabad High Court judgment PDFs (eCourts open data copy)")
 COLS = ["cnr", "citation", "file"]
 MAX_PDF = 40 * 1024 * 1024
-BUDGET = float(os.environ.get("RJHC_SECONDS", str(40 * 60)))
-WORKERS = int(os.environ.get("RJHC_WORKERS", "16"))
+BUDGET = float(os.environ.get("CIT_SECONDS", os.environ.get("RJHC_SECONDS", str(40 * 60))))
+WORKERS = int(os.environ.get("CIT_WORKERS", os.environ.get("RJHC_WORKERS", "16")))
 UA = {"User-Agent": "Mozilla/5.0 (compatible; open-legal-archive)"}
 
 
@@ -53,36 +83,39 @@ def write_gz(path, data):
     Path(path).write_bytes(gzip.compress(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0))
 
 
-def jobs(data_dir):
-    """(year, cnr, bench, date, file) for every order of 2023 or later, newest first."""
+def jobs(data_dir, cfg=RJ):
+    """(year, cnr, bench, date, file) for every order in the court's citation years, newest first."""
     out = []
-    for p in sorted(Path(data_dir).glob(f"hc_{COURT}_20[2-9][0-9]_*.json.gz"), reverse=True):
+    for p in sorted(Path(data_dir).glob(f"hc_{cfg.code}_20[2-9][0-9]_*.json.gz"), reverse=True):
         d = gz_json(p)
         c = {k: i for i, k in enumerate(d["cols"])}
         for r in d["rows"]:
             cnr, bench, date, file, year = r[c["cnr"]], r[c["bench"]], r[c["date"]], r[c["file"]], r[c["year"]]
-            if (isinstance(year, int) and year >= FIRST_YEAR and bench in BENCH_CODE and FILE.match(str(file))
-                    and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(date)) and re.fullmatch(r"RJHC\d{12}", str(cnr))):
+            if (isinstance(year, int) and cfg.first_year <= year <= cfg.last_year and bench in cfg.bench_code
+                    and cfg.file.match(str(file)) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(date))
+                    and cfg.cnr.fullmatch(str(cnr))):
                 out.append((year, cnr, bench, date, file))
     out.sort(key=lambda j: j[3], reverse=True)
     return out
 
 
-def citation_of(text, bench, date):
+def citation_of(text, bench, date, cfg=RJ):
     """The citation printed on the page, or "" when it is missing or does not fit the order."""
-    found = {m.groups() for m in CITATION.finditer(text[:800])}
+    found = {cfg.fmt(*m.groups()) for m in cfg.cit.finditer(text[:cfg.head])}
     if len(found) != 1:
         return ""
-    year, code, no = found.pop()
-    if code != BENCH_CODE[bench] or year != date[:4] or int(no) < 1:
+    cit = found.pop()
+    year, code, no = cit.split(":")
+    code = code[len(cfg.code_prefix):]
+    if code != cfg.bench_code[bench] or year != date[:4] or int(no.split("-")[0]) < 1:
         return ""
-    return f"{year}:RJ-{code}:{int(no)}"
+    return cit
 
 
-def read_pdf(job):
+def read_pdf(job, cfg=RJ):
     """(job, citation or "", ok) — ok is False when the PDF could not be read (retry later)."""
     year, cnr, bench, date, file = job
-    url = f"{BUCKET}year={year}/court={COURT}/bench={bench}/{file}"
+    url = f"{BUCKET}year={year}/court={cfg.code}/bench={bench}/{file}"
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
@@ -91,7 +124,7 @@ def read_pdf(job):
                 return job, "", True
             with fitz.open(stream=raw, filetype="pdf") as doc:
                 text = doc[0].get_text() if doc.page_count else ""
-            return job, citation_of(text, bench, date), True
+            return job, citation_of(text, bench, date, cfg), True
         except urllib.error.HTTPError as e:
             if e.code in (403, 404):
                 return job, "", True
@@ -101,25 +134,25 @@ def read_pdf(job):
     return job, "", False
 
 
-def main(data_dir, out_dir, prev_dir=None):
+def main(data_dir, out_dir, prev_dir=None, cfg=RJ):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     prev = Path(prev_dir) if prev_dir else None
     by_year, checked = {}, set()
     if prev:
-        for p in prev.glob("rjhc_cit_20*.json.gz"):
+        for p in prev.glob(f"{cfg.prefix}_20*.json.gz"):
             d = gz_json(p)
             if d.get("cols") == COLS:
-                by_year[int(p.name[9:13])] = {r[2]: r for r in d["rows"]}
-        if (prev / "rjhc_cit_checked.json.gz").exists():
-            checked = set(gz_json(prev / "rjhc_cit_checked.json.gz"))
-    todo = [j for j in jobs(data_dir) if j[4] not in checked]
+                by_year[int(p.name[len(cfg.prefix) + 1:][:4])] = {r[2]: r for r in d["rows"]}
+        if (prev / f"{cfg.prefix}_checked.json.gz").exists():
+            checked = set(gz_json(prev / f"{cfg.prefix}_checked.json.gz"))
+    todo = [j for j in jobs(data_dir, cfg) if j[4] not in checked]
     start, read, found, failed = time.time(), 0, 0, 0
     with ThreadPoolExecutor(WORKERS) as pool:
         for k in range(0, len(todo), WORKERS * 8):
             if time.time() - start > BUDGET:
                 break
-            for (year, cnr, bench, date, file), cit, ok in pool.map(read_pdf, todo[k:k + WORKERS * 8]):
+            for (year, cnr, bench, date, file), cit, ok in pool.map(read_pdf, todo[k:k + WORKERS * 8], [cfg] * len(todo[k:k + WORKERS * 8])):
                 if not ok:
                     failed += 1
                     continue
@@ -129,15 +162,15 @@ def main(data_dir, out_dir, prev_dir=None):
                     by_year.setdefault(year, {})[file] = [cnr, cit, file]
                     found += 1
     index = {"years": {}, "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-             "source": "Neutral citation printed on Rajasthan High Court judgment PDFs (eCourts open data copy)"}
+             "source": cfg.source}
     for year, rows in sorted(by_year.items()):
-        name = f"rjhc_cit_{year}.json.gz"
+        name = f"{cfg.prefix}_{year}.json.gz"
         write_gz(out_dir / name, {"cols": COLS, "rows": sorted(rows.values(), key=lambda r: r[2])})
         index["years"][str(year)] = {"file": name, "rows": len(rows)}
-    write_gz(out_dir / "rjhc_cit_checked.json.gz", sorted(checked))
+    write_gz(out_dir / f"{cfg.prefix}_checked.json.gz", sorted(checked))
     index["checked"] = len(checked)
     index["pending"] = len(todo) - read
-    (out_dir / "rjhc_cit_index.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
+    (out_dir / f"{cfg.prefix}_index.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
     report = {"read": read, "found": found, "failed": failed, "pending": index["pending"],
               "checked_total": len(checked), "rows_total": sum(len(v) for v in by_year.values())}
     print(json.dumps(report))

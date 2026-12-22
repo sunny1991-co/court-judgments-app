@@ -334,7 +334,7 @@ async function showJournal() {
       for(const file of files){
         if(!root.isConnected)return;
         busy("Citation खोज: "+(loaded+1)+"/"+files.length);
-        const data=await fillRjCitations(c,await getJSON(file));
+        const data=await fillHcCitations(c,await getJSON(file));
         if(!root.isConnected)return;
         const ci=data.cols.indexOf("citation");
         if(ci>=0)for(const r of data.rows){
@@ -448,7 +448,7 @@ function hcItem(r, court) {
   const [title, judge, cnr, date, disp, desc, bench, file, year, citation] = r;
   return {
     id: "hc:" + (cnr || file) + ":" + date, court: court.name, title, date, disposal: disp, judge, desc,
-    extra: [cnr, bench, citation && RJ_CIT.test(citation) ? "Neutral Citation: " + citation : citation].filter(Boolean).join(" · "),
+    extra: [cnr, bench, citation && isPdfCit(citation) ? "Neutral Citation: " + citation : citation].filter(Boolean).join(" · "),
     cnr: cnr || "", bench: bench || "",
     pdf: file ? `${HC_PDF}year=${year}/court=${court.code}/bench=${bench}/${file}` : "",
     fileName: `${court.code}_${date}_${cnr || file}`,
@@ -547,25 +547,32 @@ function addRjhc(list, rows, court, ok) {
   return attached + added;
 }
 
-// Rajasthan High Court neutral citations, read daily from the citation the court prints on its own
-// judgment PDFs (rjhc_cit_<year>.json.gz, keyed by PDF file). Filled into the shard's empty citation column.
+// Rajasthan and Allahabad High Court neutral citations, read from the citation each court prints on
+// its own judgment PDFs (<prefix>_<year>.json.gz, keyed by PDF file). Filled into the shard's empty citation column.
 const RJ_CIT = /^20\d{2}:RJ-(JP|JD):\d+$/;
-async function fillRjCitations(c, data) {
-  if (!isRJHC(c) || !Array.isArray(data?.rows) || data._rjCit) return data;
+const AHC_CIT = /^20\d{2}:AHC(-LKO)?:\d+(-DB)?$/;
+const PDF_CIT = [
+  { is: isRJHC, index: "rjhc_cit_index.json", file: /^rjhc_cit_\d{4}\.json\.gz$/, ok: RJ_CIT },
+  { is: c => !!c && c.code === "9_13", index: "ahc_cit_index.json", file: /^ahc_cit_\d{4}\.json\.gz$/, ok: AHC_CIT },
+];
+const isPdfCit = cit => RJ_CIT.test(cit || "") || AHC_CIT.test(cit || "");
+async function fillHcCitations(c, data) {
+  const src = PDF_CIT.find(s => s.is(c));
+  if (!src || !Array.isArray(data?.rows) || data._pdfCit) return data;
   const ci = data.cols.indexOf("citation"), fi = data.cols.indexOf("file"), yi = data.cols.indexOf("year");
   if (ci < 0 || fi < 0 || yi < 0) return data;
   let index;
-  try { index = await getJSON("rjhc_cit_index.json"); } catch (_) { return data; }
+  try { index = await getJSON(src.index); } catch (_) { return data; }
   const map = new Map();
   for (const y of new Set(data.rows.map(r => r[yi]))) {
     const f = index?.years?.[String(y)]?.file;
-    if (!f || !/^rjhc_cit_\d{4}\.json\.gz$/.test(f)) continue;
+    if (!f || !src.file.test(f)) continue;
     let d;
     try { d = await getJSON(f); } catch (_) { continue; }
-    if (Array.isArray(d?.rows)) for (const [, cit, file] of d.rows) if (RJ_CIT.test(cit || "")) map.set(file, cit);
+    if (Array.isArray(d?.rows)) for (const [, cit, file] of d.rows) if (src.ok.test(cit || "")) map.set(file, cit);
   }
   for (const r of data.rows) if (!r[ci] && map.has(r[fi])) r[ci] = map.get(r[fi]);
-  data._rjCit = true;
+  data._pdfCit = true;
   return data;
 }
 
@@ -604,7 +611,7 @@ async function showHC() {
       for (let k = 0; k < s.files.length; k++) {
         busy(`${esc(c.name)} — ${esc(label)} · ${esc(s.label)} (${i + 1}/${shards.length})${s.files.length > 1 ? ` hissa ${k + 1}/${s.files.length}` : ""}…`);
         let data;
-        try { data = await fillRjCitations(c, await getJSON(s.files[k])); } catch (e) { status("❌ Data download nahi hua. Internet check karo."); return false; }
+        try { data = await fillHcCitations(c, await getJSON(s.files[k])); } catch (e) { status("❌ Data download nahi hua. Internet check karo."); return false; }
         learn(c, data.rows);
         for (const r of data.rows) { const it = hcItem(r, c); if (ok(it)) results.push(it); }
         if (s.files.length > 1 || shards.length > 1) delete cache[s.files[k]];
@@ -654,7 +661,7 @@ async function showHC() {
     for (let k = 0; k < s.files.length; k++) {
       if (s.files.length > 1) busy(`${esc(c.name)} ${esc(s.label)} — hissa ${k + 1}/${s.files.length}…`);
       let data;
-      try { data = await fillRjCitations(c, await getJSON(s.files[k])); } catch (e) { status("❌ Data download nahi hua. Internet check karo."); return; }
+      try { data = await fillHcCitations(c, await getJSON(s.files[k])); } catch (e) { status("❌ Data download nahi hua. Internet check karo."); return; }
       for (const r of data.rows) { const it = hcItem(r, c); if (ok(it)) results.push(it); }
       if (s.files.length > 1) delete cache[s.files[k]];
     }
@@ -680,7 +687,7 @@ async function showHC() {
     if(!s?.files?.length){status("इस कोर्ट का डेटा उपलब्ध नहीं है।");return;}
     busy("नवीनतम उपलब्ध फैसले खोल रहे हैं…");
     try{
-      const data=await fillRjCitations(c,await getJSON(s.files[0]));
+      const data=await fillHcCitations(c,await getJSON(s.files[0]));
       if(!root.isConnected)return;
       results=data.rows.slice(0,50).map(r=>hcItem(r,c));
       const now=new Date().getFullYear(), official=await mphcItems(c,[now,now-1]);

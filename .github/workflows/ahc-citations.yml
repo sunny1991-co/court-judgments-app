@@ -1,0 +1,61 @@
+name: Allahabad High Court neutral citations (from judgment PDFs)
+# Every 3 hours: read the neutral citation the court prints on its judgment PDFs ("Neutral Citation
+# No. - 2023:AHC:232249"; eCourts open-data copy), keep only citations whose bench and year fit the
+# order, merge with the previous files and publish them in data-latest. 2023-2024 orders only: the
+# 2025-26 PDFs in the open-data copy carry no citation text. Each run reads new PDFs within its time
+# budget, so the first runs fill the backlog newest first.
+on:
+  schedule:
+    - cron: "37 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Time budget for reading PDFs (minutes)"
+        default: "45"
+  push:
+    branches: [main]
+    paths: [".github/workflows/ahc-citations.yml", "pipeline/ahc_citations.py"]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: ahc-citations
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pymupdf
+      - name: Orders list and previous files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data prev
+          gh release download data-latest -p 'hc_9_13_2023_*' -p 'hc_9_13_2024_*' -D data
+          gh release download data-latest -p 'ahc_cit_*' -D prev || echo "No previous files (first run)."
+          ls data prev
+      - name: Read citations from the PDFs
+        env:
+          CIT_SECONDS: ${{ (github.event.inputs.minutes || '45') }}
+          CIT_WORKERS: "32"
+        run: |
+          export CIT_SECONDS=$((CIT_SECONDS * 60))
+          python -W ignore -m pipeline.ahc_citations data out prev | tee report.json
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("report.json")); i = json.load(open("out/ahc_cit_index.json"))
+          print(f"Allahabad HC citations: {r['rows_total']} total; this run read {r['read']} PDFs, found {r['found']}, {r['failed']} failed, {r['pending']} still to read")
+          for y, v in sorted(i["years"].items(), reverse=True):
+              print(f"- {y}: {v['rows']} judgments with neutral citation")
+          PY
+      - name: Publish to data-latest and refresh the website
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload data-latest out/ahc_cit_* --clobber
+          gh workflow run web-data.yml --ref main --repo "$GITHUB_REPOSITORY"
