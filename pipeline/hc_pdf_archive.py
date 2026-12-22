@@ -19,9 +19,11 @@ Index: hc_pdf_archive.json.gz in data-latest
 Usage: python -m pipeline.hc_pdf_archive <work_dir>
 """
 import gzip
+import hashlib
 import json
 import os
 import re
+import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -33,7 +35,7 @@ import threading
 
 import fitz
 
-from pipeline.journal_pdf_archive import store, validate_pdf_bytes
+from pipeline.journal_pdf_archive import ATTRIBUTION as JOURNAL_ATTRIBUTION, validate_pdf_bytes
 from pipeline.mirror_public_assets import download, inventory
 from pipeline.mphc_citations import official_pdf
 from pipeline.rjhc_citations import AFR_COLS, AHC, BUCKET
@@ -43,6 +45,11 @@ MAX_BYTES = int(float(os.environ.get("HC_ARCHIVE_MAX_GB", "20")) * 1024**3)
 RUN_MINUTES = float(os.environ.get("HC_ARCHIVE_MINUTES", "50"))
 MAX_PDF = 24 * 1024**2
 RETRY_AFTER = 86400
+# GitHub allows this repository's workflows 5,000 API requests an hour in all (the first run on
+# 22-12-2026 used them up with 2-3 requests per PDF). Now each saved PDF costs one request (the
+# release list is read once per run) and a run saves at most this many, leaving most for the rest.
+MAX_SAVES = int(os.environ.get("HC_ARCHIVE_MAX_SAVES", "800"))
+STOP_AFTER_STORE_ERRORS = 5
 ATTRIBUTION = ("Original PDFs from the courts' own websites (mphc.gov.in, hcraj.nic.in) and the eCourts "
                "open-data copy of Indian High Court Judgments (Dattam Labs, AWS Open Data Registry, CC BY 4.0); "
                "bytes unchanged.")
@@ -190,16 +197,67 @@ def gather(read_asset, assets):
     return pending
 
 
-def run(state, pending, save, now, deadline, workers=4):
-    """Download and store new PDFs until the time or storage budget ends. Returns last_run."""
+def gh(*args, check=True):
+    return subprocess.run(["gh", *args], check=check, capture_output=True, text=True)
+
+
+class Releases:
+    """The journal-pdfs-xx releases, listed once per run, so saving a PDF costs one API request."""
+
+    def __init__(self, repo, work, runner=gh):
+        self.repo, self.work, self.gh = repo, Path(work), runner
+        self.tags = {}
+        for page in range(1, 50):
+            rows = json.loads(self.gh("api", f"repos/{repo}/releases?per_page=100&page={page}").stdout)
+            for r in rows:
+                if str(r.get("tag_name", "")).startswith("journal-pdfs-"):
+                    self.tags[r["tag_name"]] = {"id": int(r["id"]), "assets": {a["name"]: int(a["size"]) for a in r.get("assets", [])}}
+            if len(rows) < 100:
+                break
+
+    def save(self, raw):
+        digest = hashlib.sha256(raw).hexdigest()
+        tag, name = "journal-pdfs-" + digest[:2], digest + ".pdf"
+        link = f"https://github.com/{self.repo}/releases/download/{tag}/{name}"
+        rel = self.tags.get(tag)
+        if rel is None:
+            out = self.gh("api", "-X", "POST", f"repos/{self.repo}/releases", "-f", f"tag_name={tag}",
+                          "-f", f"name=Open court PDF archive {digest[:2]}", "-f", "make_latest=false",
+                          "-f", "body=" + JOURNAL_ATTRIBUTION).stdout
+            rel = self.tags[tag] = {"id": int(json.loads(out)["id"]), "assets": {}}
+        if name in rel["assets"]:
+            if rel["assets"][name] != len(raw):
+                raise ValueError("existing archive size mismatch")
+            return digest, link                       # same bytes already stored (e.g. by the journal backup)
+        if len(rel["assets"]) >= 900:
+            raise ValueError("archive shard full")
+        p = self.work / name
+        p.write_bytes(raw)
+        try:
+            try:
+                self.gh("api", "-X", "POST", "-H", "Content-Type: application/pdf", "--input", str(p),
+                        f"https://uploads.github.com/repos/{self.repo}/releases/{rel['id']}/assets?name={name}")
+            except subprocess.CalledProcessError as exc:
+                if "rate limit" in str(exc.stderr or "").lower():
+                    raise
+                self.gh("release", "upload", tag, str(p), "--repo", self.repo)   # two requests, same result
+        finally:
+            p.unlink(missing_ok=True)
+        rel["assets"][name] = len(raw)
+        return digest, link
+
+
+def run(state, pending, save, now, deadline, workers=4, max_saves=None):
+    """Download and store new PDFs until the time, storage or request budget ends. Returns last_run."""
+    max_saves = MAX_SAVES if max_saves is None else max_saves
     entries, failures = state["entries"], state["failures"]
     total = sum(int(e["bytes"]) for e in entries.values())
     jobs = select_jobs(pending, entries, failures, now)
-    saved = attempted = deferred = 0
+    saved = attempted = deferred = store_errors = 0
     full = False
     with ThreadPoolExecutor(workers) as pool:
         for k in range(0, len(jobs), workers * 4):
-            if time.monotonic() > deadline or full:
+            if time.monotonic() > deadline or full or saved >= max_saves or store_errors >= STOP_AFTER_STORE_ERRORS:
                 break
             batch = jobs[k:k + workers * 4]
 
@@ -209,6 +267,8 @@ def run(state, pending, save, now, deadline, workers=4):
                 except Exception as exc:
                     return job, None, exc
             for (url, item), got, exc in pool.map(get, batch):
+                if saved >= max_saves or store_errors >= STOP_AFTER_STORE_ERRORS:
+                    break
                 attempted += 1
                 if exc is not None:
                     failures[url] = now
@@ -222,11 +282,12 @@ def run(state, pending, save, now, deadline, workers=4):
                     break
                 try:
                     digest, link = save(raw)
-                except Exception as exc:
-                    failures[url] = now
+                except Exception as exc:              # GitHub side (e.g. request limit): the source is fine
+                    store_errors += 1
                     deferred += 1
-                    print("Store failed", type(exc).__name__, str(exc)[:120], flush=True)
+                    print("Store failed", type(exc).__name__, str(getattr(exc, "stderr", "") or exc)[:160], flush=True)
                     continue
+                store_errors = 0
                 entries[url] = {**item, "sha256": digest, "bytes": len(raw), "pages": pages, "url": link}
                 failures.pop(url, None)
                 total += len(raw)
@@ -253,14 +314,22 @@ def main(work):
     if not all(isinstance(state.get(k), dict) for k in ("entries", "failures")):
         raise ValueError("invalid prior state")
     pending = gather(read_asset, assets)
-    last = run(state, pending, lambda raw: store(raw, work, repo), int(time.time()),
-               time.monotonic() + RUN_MINUTES * 60)
+    last = run(state, pending, Releases(repo, work).save, int(time.time()), time.monotonic() + RUN_MINUTES * 60)
     state.update(attribution=ATTRIBUTION, updated=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                  last_run=last)
-    current = inventory(repo)
-    if current.get(INDEX) != assets.get(INDEX):
-        raise RuntimeError("Archive index changed during run; refusing overwrite")
+    # Write the index first, so the PDFs saved in this run are never lost from it.
     (work / INDEX).write_bytes(gzip.compress(json.dumps(state, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0))
+    for attempt in range(4):
+        try:
+            current = inventory(repo)
+            break
+        except subprocess.CalledProcessError:
+            if attempt == 3:
+                raise
+            time.sleep(120)
+    if current.get(INDEX) != assets.get(INDEX):
+        (work / INDEX).unlink()
+        raise RuntimeError("Archive index changed during run; refusing overwrite")
     print(json.dumps(last), flush=True)
     return last
 

@@ -76,3 +76,63 @@ def test_run_saves_keeps_old_entries_and_stops_at_cap(monkeypatch):
     monkeypatch.setattr(h, "fetch_pdf", lambda url: (b"%PDF-1.4 x %%EOF", 1))
     last2 = h.run(state2, {RJ_HI: pending[RJ_HI]}, lambda raw: ("cd" * 32, "u"), 10**6, time.monotonic() + 60)
     assert last2["saved"] == 0 and RJ_HI not in state2["entries"]
+
+
+class FakeGh:
+    """Records gh calls; two release pages, one journal release with one asset."""
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, *args, check=True):
+        import json as j
+        import types
+        self.calls.append(args)
+        out = ""
+        if args[0] == "api" and "releases?per_page=100&page=1" in args[1]:
+            out = j.dumps([{"tag_name": "journal-pdfs-" + h_digest_prefix, "id": 7,
+                            "assets": [{"name": EXISTING + ".pdf", "size": len(EXISTING_RAW)}]}]
+                          + [{"tag_name": "law-pdfs-1", "id": 8, "assets": []}] * 99)
+        elif args[0] == "api" and "page=2" in args[1]:
+            out = "[]"
+        elif args[:3] == ("api", "-X", "POST") and args[3].startswith("repos/"):
+            out = j.dumps({"id": 99})
+        return types.SimpleNamespace(stdout=out)
+
+
+import hashlib as _hl
+EXISTING_RAW = b"%PDF-1.4 existing %%EOF"
+EXISTING = _hl.sha256(EXISTING_RAW).hexdigest()
+h_digest_prefix = EXISTING[:2]
+
+
+def test_releases_listed_once_and_one_request_per_new_pdf(tmp_path):
+    g = FakeGh()
+    r = h.Releases("o/r", tmp_path, runner=g)
+    assert len(g.calls) == 2                                     # release list: 2 pages, read once
+    d, link = r.save(EXISTING_RAW)                               # already stored: no request
+    assert d == EXISTING and link.endswith(f"/journal-pdfs-{EXISTING[:2]}/{EXISTING}.pdf") and len(g.calls) == 2
+    new = b"%PDF-1.4 new one %%EOF"
+    nd = _hl.sha256(new).hexdigest()
+    r.save(new)
+    ups = [c for c in g.calls if any("uploads.github.com" in str(x) for x in c)]
+    assert len(ups) == 1 and f"assets?name={nd}.pdf" in ups[0][-1]
+    assert len(g.calls) == 3 + (0 if nd[:2] == EXISTING[:2] else 1)   # a missing release is created once
+    r.save(new)                                                  # same bytes again: nothing more
+    assert len([c for c in g.calls if any("uploads.github.com" in str(x) for x in c)]) == 1
+    assert not list(tmp_path.iterdir())                          # temporary files removed
+
+
+def test_run_respects_save_budget_and_stops_on_github_errors(monkeypatch):
+    monkeypatch.setattr(h, "fetch_pdf", lambda url: (b"%PDF-1.4 x %%EOF", 1))
+    pending = {f"https://hcraj.nic.in/jaipur/orders/2025/2052000984{i:04d}_1_H.pdf": {"court": "RJ", "kind": "hindi", "date": "2026-01-01"}
+               for i in range(30)}
+    st = {"entries": {}, "failures": {}}
+    last = h.run(st, pending, lambda raw: ("ab" * 32, "u"), 10**6, time.monotonic() + 60, workers=2, max_saves=5)
+    assert last["saved"] == 5 and len(st["entries"]) == 5
+
+    def boom(raw):
+        raise RuntimeError("API rate limit exceeded")
+    st2 = {"entries": {}, "failures": {}}
+    last2 = h.run(st2, pending, boom, 10**6, time.monotonic() + 60, workers=2)
+    assert last2["saved"] == 0 and last2["attempted"] == h.STOP_AFTER_STORE_ERRORS
+    assert st2["failures"] == {}                                 # GitHub errors do not mark the court's PDF as failed
