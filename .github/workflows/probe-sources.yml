@@ -19,23 +19,25 @@ jobs:
           mkdir -p d
           gh release download data-latest -p 'mphc_cit_2025.json.gz' -p 'mphc_cit_2026.json.gz' -p 'rjhc_hindi.json.gz' -D d
           python -W ignore - <<'PY'
-          import gzip, json, random, time, collections
-          from pathlib import Path
+          import json
+          from urllib.request import Request
           from pipeline import hc_pdf_archive as h
-          ra = lambda n: json.loads(gzip.decompress(Path("d", n).read_bytes()))
-          pend = h.gather(ra, {p.name: 1 for p in Path("d").iterdir()})
-          print("candidates", collections.Counter((x["court"], x["kind"]) for x in pend.values()))
-          up = {"cols": h.AFR_COLS, "rows": [["UPHC016780772024", "2024-12-24", "cisdb_16012018", "UPHC016780772024_1_2024-12-24.pdf", 2024]]}
-          pend.update(h.up_candidates(up))
-          random.seed(1)
-          groups = collections.defaultdict(list)
-          for u, x in pend.items(): groups[(x["court"], x["kind"])].append(u)
-          for g, us in sorted(groups.items()):
-              tot = n = 0; t = time.time()
-              for u in random.sample(us, min(6, len(us))):
+          from pipeline import mphc_citations as m
+          from urllib.request import build_opener, HTTPSHandler
+          op = build_opener(HTTPSHandler(context=h.context("mphc.gov.in")))
+          src = m.Source(op)
+          d = src.get("/datewise-judgement-search", from_date="2025-03-01", to_date="2025-03-05", page=1)
+          rows = d.get("data") or []
+          print("api rows", len(rows), "keys", sorted(rows[0].keys()) if rows else None)
+          for r in rows[:3]:
+              print("RAW", {k: r.get(k) for k in r if "url" in k or "pdf" in k or "path" in k})
+          tests = [rows[i].get("pdf_url") for i in range(min(3, len(rows)))] + ["https://mphc.gov.in/order_translated/1/2019/WP/13864/WP_13864_2019_Order_01-Mar-2025.pdf"]
+          for u in tests:
+              if not u: continue
+              for v in {u, u.replace("%20", " ").replace(" ", "%20"), u.replace("/order_translated/", "/storage/order_translated/"), u.replace("/order_translated/", "/storage/upload/order_translated/"), u.replace("https://mphc.gov.in/", "https://mphc.gov.in/public/")}:
                   try:
-                      raw, p = h.fetch_pdf(u); tot += len(raw); n += 1
+                      with op.open(Request(v, headers={"User-Agent": "Mozilla/5.0"}), timeout=40) as r:
+                          b = r.read(2000); print("OK", r.status, r.headers.get("content-type"), b[:5], v)
                   except Exception as e:
-                      print("ERR", g, type(e).__name__, str(e)[:100])
-              print(g, "ok", n, "avgKB", tot // max(n, 1) // 1024, "sec", round(time.time() - t, 1))
+                      print("NO", str(e)[:60], v)
           PY
