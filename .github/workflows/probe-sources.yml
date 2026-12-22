@@ -26,9 +26,18 @@ jobs:
               calls.append(a[:2]); r = subprocess.run(["gh", *a], check=check, capture_output=True, text=True); return r
           rel = h.Releases(os.environ["GITHUB_REPOSITORY"], Path("."), runner=g)
           print("journal releases", len(rel.tags), "list calls", len(calls))
-          raw, pages = h.fetch_pdf("https://hcraj.nic.in/jaipur/orders/2025/205200008402025_4_H.pdf")
-          d, link = rel.save(raw)
-          print("saved", d, len(raw), pages, link, "calls", calls[-2:])
-          d2, link2 = rel.save(raw); print("second save same link", link2 == link, "calls", len(calls))
+          import json, gzip, urllib.request, random
+          d = json.loads(gzip.decompress(urllib.request.urlopen("https://kaagazkit.pages.dev/rjhc_hindi.json.gz").read()))
+          urls = [r[5] for r in d["rows"]]; random.seed(7); random.shuffle(urls)
+          news = 0
+          for u in urls[:40]:
+              try: raw, pages = h.fetch_pdf(u)
+              except Exception as e: print("fetch fail", str(e)[:60]); continue
+              n0 = len(calls); dg, link = rel.save(raw); used = calls[n0:]
+              print("save", dg[:8], "requests", len(used), [c[0] + " " + str(c[1])[:40] for c in used])
+              if used: news += 1
+              if news >= 2: break
+          import urllib.request as ur
+          print("download back", ur.urlopen(link).status)
           PY
           gh api rate_limit --jq '.resources.core'
