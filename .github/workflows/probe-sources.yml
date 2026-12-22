@@ -2,7 +2,7 @@ name: Kanoon Khoj source probe
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -16,28 +16,19 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p d
-          gh release download data-latest -p 'mphc_cit_2025.json.gz' -p 'mphc_cit_2026.json.gz' -p 'rjhc_hindi.json.gz' -D d
+          gh api rate_limit --jq '.resources.core'
           python -W ignore - <<'PY'
-          import json
-          from urllib.request import Request
+          import os, subprocess
+          from pathlib import Path
           from pipeline import hc_pdf_archive as h
-          from pipeline import mphc_citations as m
-          from urllib.request import build_opener, HTTPSHandler
-          op = build_opener(HTTPSHandler(context=h.context("mphc.gov.in")))
-          src = m.Source(op)
-          d = src.get("/datewise-judgement-search", from_date="2025-03-01", to_date="2025-03-05", page=1)
-          rows = d.get("data") or []
-          print("api rows", len(rows), "keys", sorted(rows[0].keys()) if rows else None)
-          for r in rows[:3]:
-              print("RAW", {k: r.get(k) for k in r if "url" in k or "pdf" in k or "path" in k})
-          tests = [rows[i].get("pdf_url") for i in range(min(3, len(rows)))] + ["https://mphc.gov.in/order_translated/1/2019/WP/13864/WP_13864_2019_Order_01-Mar-2025.pdf"]
-          for u in tests:
-              if not u: continue
-              for v in {u, u.replace("%20", " ").replace(" ", "%20"), u.replace("/order_translated/", "/storage/order_translated/"), u.replace("/order_translated/", "/storage/upload/order_translated/"), u.replace("https://mphc.gov.in/", "https://mphc.gov.in/public/")}:
-                  try:
-                      with op.open(Request(v, headers={"User-Agent": "Mozilla/5.0"}), timeout=40) as r:
-                          b = r.read(2000); print("OK", r.status, r.headers.get("content-type"), b[:5], v)
-                  except Exception as e:
-                      print("NO", str(e)[:60], v)
+          calls = []
+          def g(*a, check=True):
+              calls.append(a[:2]); r = subprocess.run(["gh", *a], check=check, capture_output=True, text=True); return r
+          rel = h.Releases(os.environ["GITHUB_REPOSITORY"], Path("."), runner=g)
+          print("journal releases", len(rel.tags), "list calls", len(calls))
+          raw, pages = h.fetch_pdf("https://hcraj.nic.in/jaipur/orders/2025/205200008402025_4_H.pdf")
+          d, link = rel.save(raw)
+          print("saved", d, len(raw), pages, link, "calls", calls[-2:])
+          d2, link2 = rel.save(raw); print("second save same link", link2 == link, "calls", len(calls))
           PY
+          gh api rate_limit --jq '.resources.core'
