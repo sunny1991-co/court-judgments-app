@@ -45,9 +45,10 @@ MAX_BYTES = int(float(os.environ.get("HC_ARCHIVE_MAX_GB", "20")) * 1024**3)
 RUN_MINUTES = float(os.environ.get("HC_ARCHIVE_MINUTES", "50"))
 MAX_PDF = 24 * 1024**2
 RETRY_AFTER = 86400
-# GitHub allows this repository's workflows 1,000 API requests an hour in all. Each saved PDF costs
-# one request (the release list is read once per run), so a run saves at most this many.
-MAX_SAVES = int(os.environ.get("HC_ARCHIVE_MAX_SAVES", "300"))
+# GitHub allows this repository's workflows 5,000 API requests an hour in all (the first run on
+# 22-12-2026 used them up with 2-3 requests per PDF). Now each saved PDF costs one request (the
+# release list is read once per run) and a run saves at most this many, leaving most for the rest.
+MAX_SAVES = int(os.environ.get("HC_ARCHIVE_MAX_SAVES", "800"))
 STOP_AFTER_STORE_ERRORS = 5
 ATTRIBUTION = ("Original PDFs from the courts' own websites (mphc.gov.in, hcraj.nic.in) and the eCourts "
                "open-data copy of Indian High Court Judgments (Dattam Labs, AWS Open Data Registry, CC BY 4.0); "
