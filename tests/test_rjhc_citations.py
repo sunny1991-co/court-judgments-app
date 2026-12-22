@@ -96,18 +96,44 @@ def test_allahabad_jobs_and_files(tmp_path):
     _shard(tmp_path / "hc_9_13_2025_1.json.gz", [up("UPHC017008852025", "2025-10-22", "UPHC017008852025_1_2025-10-22.pdf")])
     _shard(tmp_path / "hc_8_9_2024_1.json.gz", [row("RJHC020486682024", "2024-05-31")])
     js = rc.jobs(tmp_path, rc.AHC)
-    assert [(j[2], j[4]) for j in js] == [("cisdb_16012018", "orders_2024_202200437822024_1.pdf"),
-                                          ("cishclko", "UPHC017008852024_1_2024-10-22.pdf")]   # 2025 has no text citation
+    assert [(j[2], j[4]) for j in js] == [("cisdb_16012018", "UPHC017008852025_1_2025-10-22.pdf"),   # read for A.F.R.
+                                          ("cisdb_16012018", "orders_2024_202200437822024_1.pdf"),
+                                          ("cishclko", "UPHC017008852024_1_2024-10-22.pdf")]
 
 
 def test_allahabad_main_writes_ahc_files(tmp_path, monkeypatch):
     data = tmp_path / "data"; data.mkdir()
     _shard(data / "hc_9_13_2023_1.json.gz", [["T", "J", "UPHC010000000001", "2023-12-06", "D", "", "cisdb_16012018",
                                              "UPHC010000000001_1_2023-12-06.pdf", 2023, ""]])
-    monkeypatch.setattr(rc, "read_pdf", lambda job, cfg=None: (job, "2023:AHC:232249", True))
+    monkeypatch.setattr(rc, "read_pdf", lambda job, cfg=None: (job, "2023:AHC:232249", True, True))
     rc.main(data, tmp_path / "out", None, rc.AHC)
+    afr = json.loads(gzip.decompress((tmp_path / "out" / "ahc_afr.json.gz").read_bytes()))
+    assert afr == {"cols": rc.AFR_COLS, "rows": [["UPHC010000000001", "2023-12-06", "cisdb_16012018", "UPHC010000000001_1_2023-12-06.pdf", 2023]]}
+    assert (tmp_path / "out" / "ahc_read.json.gz").exists() and not (tmp_path / "out" / "ahc_cit_checked.json.gz").exists()
     rows = json.loads(gzip.decompress((tmp_path / "out" / "ahc_cit_2023.json.gz").read_bytes()))["rows"]
     assert rows == [["UPHC010000000001", "2023:AHC:232249", "UPHC010000000001_1_2023-12-06.pdf"]]
     idx = json.loads((tmp_path / "out" / "ahc_cit_index.json").read_text())
     assert idx["years"]["2023"]["rows"] == 1 and "Allahabad" in idx["source"]
     assert not (tmp_path / "out" / "rjhc_cit_index.json").exists()
+
+
+def test_allahabad_afr_mark():
+    A = rc.AHC
+    assert rc.is_afr("A.F.R.\nHIGH COURT OF JUDICATURE AT ALLAHABAD", A)
+    assert rc.is_afr("AFR\nReserved on 01.02.2024", A) and rc.is_afr("  A F R\nCourt No. - 5", A)
+    assert not rc.is_afr("Non-A.F.R.\nHIGH COURT", A) and not rc.is_afr("N.A.F.R.\nHIGH COURT", A)
+    assert not rc.is_afr("the A.F.R. list mentions", A)
+    assert not rc.is_afr("x" * 500 + "\nAFR\n", A)        # only the top of page 1
+    assert not rc.is_afr("AFR\n", rc.RJ)                  # Rajasthan: no mark is read
+
+
+def test_allahabad_afr_rows_survive_later_runs(tmp_path, monkeypatch):
+    data, prev = tmp_path / "data", tmp_path / "prev"; data.mkdir(); prev.mkdir()
+    old = ["UPHC010000000009", "2024-01-01", "cishclko", "UPHC010000000009_1_2024-01-01.pdf", 2024]
+    (prev / "ahc_afr.json.gz").write_bytes(gzip.compress(json.dumps({"cols": rc.AFR_COLS, "rows": [old]}).encode()))
+    _shard(data / "hc_9_13_2025_1.json.gz", [["T", "J", "UPHC010000000002", "2025-03-04", "D", "", "cishclko",
+                                             "UPHC010000000002_1_2025-03-04.pdf", 2025, ""]])
+    monkeypatch.setattr(rc, "read_pdf", lambda job, cfg=None: (job, "", True, False))
+    rep = rc.main(data, tmp_path / "out", prev, rc.AHC)
+    afr = json.loads(gzip.decompress((tmp_path / "out" / "ahc_afr.json.gz").read_bytes()))["rows"]
+    assert afr == [old] and rep["afr_total"] == 1
