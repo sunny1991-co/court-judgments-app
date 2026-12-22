@@ -136,3 +136,23 @@ def test_run_respects_save_budget_and_stops_on_github_errors(monkeypatch):
     last2 = h.run(st2, pending, boom, 10**6, time.monotonic() + 60, workers=2)
     assert last2["saved"] == 0 and last2["attempted"] == h.STOP_AFTER_STORE_ERRORS
     assert st2["failures"] == {}                                 # GitHub errors do not mark the court's PDF as failed
+
+
+def test_source_that_stops_answering_is_skipped_not_marked_failed(monkeypatch):
+    mp = {f"https://mphc.gov.in/storage/upload/jabalpur/MPHCJB/2024/WA/{i}/WA_{i}_2024_FinalOrder_14-02-2025.pdf":
+          {"court": "MP", "kind": "afr", "date": f"2025-02-{10 + i % 9:02d}"} for i in range(40)}
+    rj = {f"https://hcraj.nic.in/jaipur/orders/2025/2052000984{i:04d}_1_H.pdf": {"court": "RJ", "kind": "hindi", "date": "2026-01-01"}
+          for i in range(20)}
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        if "mphc" in url:
+            raise OSError("timed out")
+        return b"%PDF-1.4 x %%EOF", 1
+    monkeypatch.setattr(h, "fetch_pdf", fetch)
+    st = {"entries": {}, "failures": {}}
+    last = h.run(st, {**mp, **rj}, lambda raw: ("ab" * 32, "u"), 10**6, time.monotonic() + 60, workers=1)
+    assert last["sources_down"] == ["mphc.gov.in"] and len(st["entries"]) == 20       # Rajasthan still saved
+    assert len(st["failures"]) == h.HOST_DOWN_AFTER - 1                                 # the rest stay ready for tomorrow's runs
+    assert sum(1 for u in calls if "mphc" in u) <= h.HOST_DOWN_AFTER + 4                # at most one batch after it went quiet

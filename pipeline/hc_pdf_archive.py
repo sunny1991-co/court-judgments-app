@@ -50,6 +50,9 @@ RETRY_AFTER = 86400
 # release list is read once per run) and a run saves at most this many, leaving most for the rest.
 MAX_SAVES = int(os.environ.get("HC_ARCHIVE_MAX_SAVES", "800"))
 STOP_AFTER_STORE_ERRORS = 5
+# A court site that fails this many times in a row is left alone for the rest of the run (e.g.
+# mphc.gov.in timed out for every request on 22-12-2026); its PDFs are not marked as failed.
+HOST_DOWN_AFTER = 8
 ATTRIBUTION = ("Original PDFs from the courts' own websites (mphc.gov.in, hcraj.nic.in) and the eCourts "
                "open-data copy of Indian High Court Judgments (Dattam Labs, AWS Open Data Registry, CC BY 4.0); "
                "bytes unchanged.")
@@ -255,11 +258,13 @@ def run(state, pending, save, now, deadline, workers=4, max_saves=None):
     jobs = select_jobs(pending, entries, failures, now)
     saved = attempted = deferred = store_errors = 0
     full = False
+    streak, down = {}, set()
+    host = lambda u: urlsplit(u).netloc
     with ThreadPoolExecutor(workers) as pool:
         for k in range(0, len(jobs), workers * 4):
             if time.monotonic() > deadline or full or saved >= max_saves or store_errors >= STOP_AFTER_STORE_ERRORS:
                 break
-            batch = jobs[k:k + workers * 4]
+            batch = [j for j in jobs[k:k + workers * 4] if host(j[0]) not in down]
 
             def get(job):
                 try:
@@ -269,12 +274,20 @@ def run(state, pending, save, now, deadline, workers=4, max_saves=None):
             for (url, item), got, exc in pool.map(get, batch):
                 if saved >= max_saves or store_errors >= STOP_AFTER_STORE_ERRORS:
                     break
+                if host(url) in down:
+                    continue
                 attempted += 1
                 if exc is not None:
-                    failures[url] = now
                     deferred += 1
+                    streak[host(url)] = streak.get(host(url), 0) + 1
+                    if streak[host(url)] >= HOST_DOWN_AFTER:
+                        down.add(host(url))
+                        print("Source not answering, skipped for this run:", host(url), flush=True)
+                    else:
+                        failures[url] = now
                     print("Deferred", item["court"], type(exc).__name__, str(exc)[:120], flush=True)
                     continue
+                streak[host(url)] = 0
                 raw, pages = got
                 if total + len(raw) > MAX_BYTES:
                     print("Backup storage limit reached", flush=True)
@@ -298,7 +311,7 @@ def run(state, pending, save, now, deadline, workers=4, max_saves=None):
         k = f'{e["court"]}_{e["kind"]}'
         by[k] = by.get(k, 0) + 1
     return {"attempted": attempted, "saved": saved, "deferred": deferred, "total": len(entries),
-            "by_court": by, "pending": left, "bytes": total, "storage_limit": MAX_BYTES}
+            "by_court": by, "pending": left, "bytes": total, "storage_limit": MAX_BYTES, "sources_down": sorted(down)}
 
 
 def main(work):
