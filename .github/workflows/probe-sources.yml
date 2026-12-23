@@ -17,22 +17,8 @@ jobs:
           import re, json
           from pipeline import state_legal_catalogue as s
           seed = json.load(open(s.SEEDS["up"])); hosts = s.seed_hosts(seed)
-          from html.parser import HTMLParser
           html = s.read("https://www.allahabadhighcourt.in/publications.html", hosts, 3*1024*1024).decode("utf-8","replace")
-          class P(HTMLParser):
-              def __init__(self): super().__init__(convert_charrefs=True); self.a=None; self.txt=[]
-              def handle_starttag(self, t, at):
-                  if t=="a": self.a=[dict(at).get("href"),[]]
-                  if t in ("tr","li","p","br","h3","h4","td"): self.flush()
-              def flush(self):
-                  t=" ".join(" ".join(self.txt).split())
-                  if t: print("T", t[:200])
-                  self.txt=[]
-              def handle_data(self, d):
-                  if self.a: self.a[1].append(d)
-                  else: self.txt.append(d)
-              def handle_endtag(self, t):
-                  if t=="a" and self.a:
-                      self.flush(); print("A", self.a[0], "|", " ".join(" ".join(self.a[1]).split())[:150]); self.a=None
-          P().feed(html)
+          i = html.find("The Allahabad High Court Rules, 1952"); j = html.find("Annual Report", i)
+          for line in html[i-300:j].splitlines(): print("H", line.strip()[:400])
+          for m in re.findall(r'<script[^>]*src="([^"]+)"', html): print("S", m)
           PY
