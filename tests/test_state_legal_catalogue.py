@@ -271,3 +271,6 @@ def test_doc_key_joins_hcraj_addresses_only():
     b = "https://hcraj.nic.in/hcraj/hcraj_admin/uploadfile/rule/x y.pdf"
     assert slc.doc_key(a) == slc.doc_key(b)
     assert slc.doc_key("https://mphc.gov.in/a/x.pdf") != slc.doc_key("https://mphc.gov.in/b/x.pdf")
+
+def test_rules_page_documents_may_be_large_scans():
+    assert slc.doc_limit({"source": "rules"}) == slc.DOC_MAX

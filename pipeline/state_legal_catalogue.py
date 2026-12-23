@@ -122,7 +122,11 @@ def failed(d, e, now, gone_status):
 
 
 def doc_limit(d):
-    """Seed documents may declare a larger official PDF (e.g. a full code); capped at DOC_MAX."""
+    """Seed documents may declare a larger official PDF (e.g. a full code); capped at DOC_MAX.
+    A court's own rules page may hold large scanned rule books (RJ creche guidelines, 2026), so those
+    may be read up to DOC_MAX too."""
+    if d.get("source") == "rules":
+        return DOC_MAX
     try:
         return min(DOC_MAX, max(MAX, int(d.get("max_bytes", 0))))
     except (TypeError, ValueError):
