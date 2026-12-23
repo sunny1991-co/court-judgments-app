@@ -2,43 +2,27 @@ name: Kanoon Khoj source probe
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pymupdf
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api rate_limit --jq '.resources.core'
+      - run: |
           python -W ignore - <<'PY'
-          import os, subprocess
-          from pathlib import Path
-          from pipeline import hc_pdf_archive as h
-          calls = []
-          def g(*a, check=True):
-              calls.append(a[:2]); r = subprocess.run(["gh", *a], check=check, capture_output=True, text=True); return r
-          rel = h.Releases(os.environ["GITHUB_REPOSITORY"], Path("."), runner=g)
-          print("journal releases", len(rel.tags), "list calls", len(calls))
-          import json, gzip, urllib.request, random
-          subprocess.run(["gh", "release", "download", "data-latest", "-p", "rjhc_hindi.json.gz", "-D", "dd"], check=True)
-          d = json.loads(gzip.decompress(Path("dd/rjhc_hindi.json.gz").read_bytes()))
-          urls = [r[5] for r in d["rows"]]; random.seed(7); random.shuffle(urls)
-          news = 0
-          for u in urls[:40]:
-              try: raw, pages = h.fetch_pdf(u)
-              except Exception as e: print("fetch fail", str(e)[:60]); continue
-              n0 = len(calls); dg, link = rel.save(raw); used = calls[n0:]
-              print("save", dg[:8], "requests", len(used), [c[0] + " " + str(c[1])[:40] for c in used])
-              if used: news += 1
-              if news >= 2: break
-          import urllib.request as ur
-          print("download back", ur.urlopen(link).status)
+          import re, json
+          from pipeline import state_legal_catalogue as s
+          seed = json.load(open(s.SEEDS["rj"])); hosts = s.seed_hosts(seed)
+          html = s.read("https://hcraj.nic.in/hcraj/rules.php", hosts, 3*1024*1024).decode("utf-8","replace")
+          i = html.lower().find("<table"); j = html.lower().rfind("</table>")
+          body = re.sub(r"\s+", " ", html[i:j+8])
+          for tr in re.findall(r"<tr.*?</tr>", body, re.I):
+              txt = re.sub(r"<[^>]+>", " | ", tr); txt = re.sub(r"(\s*\|\s*)+", " | ", txt)
+              hrefs = re.findall(r'href="([^"]+)"', tr)
+              print("ROW", txt[:300]); [print("   HREF", h) for h in hrefs]
+          print("LEN", len(html))
           PY
-          gh api rate_limit --jq '.resources.core'
