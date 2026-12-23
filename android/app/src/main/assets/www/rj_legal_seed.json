@@ -13,6 +13,7 @@
       "title": "राजस्थान उच्च न्यायालय के नियम",
       "url": "https://hcraj.nic.in/hcraj/rules.php",
       "mode": "rules",
+      "link_pattern": "file_path=rule/|/uploadfile/rule/",
       "state": "rj"
     },
     {
