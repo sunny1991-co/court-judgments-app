@@ -15,12 +15,12 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download state-legal-data -p 'up_legal.json' -p 'rj_legal.json' -D prev
-          for s in up rj; do
-            python -W ignore -m pipeline.state_legal_catalogue $s out prev/${s}_legal.json
-            S=$s python - <<'PY'
-          import json, os
-          d = json.load(open(f"out/{os.environ['S']}_legal.json"))
-          for x in d["documents"]: print("DOC", os.environ["S"], x.get("listed"), x["status"], x.get("bytes"), x["title"][:90], "|", x["url"].split("/")[-1])
+          python - <<'PY'
+          import json
+          from pipeline import state_legal_catalogue as s
+          seed = json.load(open(s.SEEDS["up"])); hosts = s.seed_hosts(seed)
+          html = s.read("https://www.allahabadhighcourt.in/publications.html", hosts, 3*1024*1024).decode("utf-8","replace")
+          i = html.find("Circular Letters"); j = html.find("Judgments passed", i)
+          for line in html[i-600:j].splitlines():
+              if line.strip(): print("H", line.strip()[:300])
           PY
-          done
