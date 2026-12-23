@@ -153,7 +153,9 @@ class Links(HTMLParser):
         self.base = base
         self.hosts = hosts
         self.pattern = re.compile(pattern) if pattern else None
-        self.heading = ""      # last heading that is not itself a link ("The Allahabad High Court Rules, 1952")
+        self.heading = ""      # last heading that is not itself a link ("Volume I")
+        self.section = ""      # last such heading in a cell spanning rows ("Circular Letters / Orders (upto Mar 31, 2011)")
+        self.spans = False
         self.in_heading = None
         self.current = None
         self.current_tag = None
@@ -164,6 +166,8 @@ class Links(HTMLParser):
         if tag == "tr":
             self.row = {"text": [], "links": []}
         a = dict(attrs)
+        if tag == "td":
+            self.spans = "rowspan" in a
         # allahabadhighcourt.in opens its rule books from headings: onClick="location.href='/rules/x.pdf'"
         go = re.search(r"location\.href\s*=\s*['\"]([^'\"]+)['\"]", a.get("onclick") or "")
         if tag == "a" or go:
@@ -181,10 +185,13 @@ class Links(HTMLParser):
             self.row["text"].append(data)       # the row's own words, not its link labels ("ODT PDF DOC")
 
     def add(self, url, title):
-        if re.fullmatch(r"(?:Part|Volume|Vol\.?)\s+[IVX\d]+", title or "", re.I) and self.heading:
-            title = self.heading + " — " + title            # "Part III" under "The Allahabad High Court Rules, 1952"
+        own = title
+        if title and len(title) <= 25 and not RULE_WORDS.search(title) and self.heading:
+            # A short label ("Part III", "Index") is named by the headings it sits under on the page;
+            # whether it is a rule document is still judged by its own words or its address.
+            title = " — ".join(dict.fromkeys(x for x in (self.section, self.heading, title) if x))
         if allowed(url, self.hosts) and re.search(r"\.pdf(?:[?#]|$)", url, re.I) and title and len(title) <= 500:
-            if RULE_WORDS.search(title) or (self.pattern and self.pattern.search(url)):
+            if RULE_WORDS.search(own) or (self.pattern and self.pattern.search(url)):
                 self.rows.append({"id": hashlib.sha256(url.encode()).hexdigest(), "title": title, "source": "rules", "url": url, "status": "source_link"})
 
     def handle_endtag(self, tag):
@@ -192,6 +199,8 @@ class Links(HTMLParser):
             text = " ".join(" ".join(self.in_heading).split())
             if text:
                 self.heading = text
+                if self.spans:
+                    self.section = text
             self.in_heading = None
         if self.current and tag == self.current_tag:
             url, parts = self.current

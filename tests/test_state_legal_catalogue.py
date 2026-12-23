@@ -277,6 +277,11 @@ def test_rules_page_documents_may_be_large_scans():
 
 
 UP_PAGE = b'''<table><tr>
+<td ROWSPAN="2"><H4 CLASS="subheading">Circular Letters / Orders<BR>(upto Mar 31, 2011)</H4></td>
+<td><H4 CLASS="subheading" STYLE="cursor: pointer">Volume I</H4></td>
+<td><H5 STYLE="cursor: pointer" onClick="location.href='/rules/cl_31-03-2011_volI_index.pdf'"><font>Index</font></H5>
+<H5 STYLE="cursor: pointer" onClick="location.href='/rules/cl_31-03-2011_volI_letters.pdf'"><font>Letters/Orders</font></H5></td></tr>
+<tr>
 <td rowspan="13"><H4 CLASS="subheading">Rules</H4></td>
 <td rowspan="3"><h4 CLASS="subheading">The Allahabad High Court Rules, 1952</h4></td>
 <td><H5 STYLE="cursor: pointer" onClick="location.href='/rules/hcrulespartI.html'"><font color="#0000FF">Part I</font></H5></td></tr>
@@ -303,3 +308,5 @@ def test_up_rule_books_opened_from_headings_are_found():
     assert got["category_code_05-04-23.pdf"] == "The Allahabad High Court Rules, 1952 — Part III"
     assert got["general_rules_civil_15-12-2026.pdf"] == "General Rules Civil, 1957"
     assert got["KrishnaAG-VisheshwarGHRules.pdf"] == "Krishna Atithi Grih, Mathura and Visheshwar Guest House, Varanasi Rules, 2007"
+    assert got["cl_31-03-2011_volI_index.pdf"] == "Circular Letters / Orders (upto Mar 31, 2011) — Volume I — Index"
+    assert got["cl_31-03-2011_volI_letters.pdf"] == "Circular Letters / Orders (upto Mar 31, 2011) — Volume I — Letters/Orders"
