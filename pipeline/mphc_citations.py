@@ -408,6 +408,9 @@ def main(out, prev=None):
     report = run(Source(opener()), archive, dt.date.today())
     if report["days_read"] == 0 and before == 0:
         raise SystemExit("MPHC: nothing could be read; " + "; ".join(report["errors"][:3]))
+    # The site answered nothing this run (e.g. 22-12-2026: every request timed out). The previous
+    # files are kept as they are; the workflow shows the run as failed so the daily review sees it.
+    report["source_down"] = report["days_read"] == 0 and report["error_count"] > 0
     index = save(archive, out)
     report["years"] = {y: v["rows"] for y, v in index["years"].items()}
     print(json.dumps(report, ensure_ascii=False))

@@ -48,11 +48,22 @@ jobs:
           for y, v in sorted(i["years"].items(), reverse=True):
               print(f"- {y}: {v['rows']} judgments, {v['citations']} with neutral citation, {v['afr']} AFR, {v['hindi']} with Hindi PDF")
           PY
+      - name: Did mphc.gov.in answer?
+        id: site
+        run: |
+          down=$(python -c "import json;print('1' if json.load(open('report.json')).get('source_down') else '0')")
+          echo "down=$down" >> "$GITHUB_OUTPUT"
+          if [ "$down" = 1 ]; then echo "mphc.gov.in did not answer this run; previous files kept, nothing published." | tee -a "$GITHUB_STEP_SUMMARY"; fi
       - name: Publish to data-latest and refresh the website
         # Test runs on other branches read the site but never replace the live files.
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.site.outputs.down == '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload data-latest out/mphc_cit_* --clobber
           gh workflow run web-data.yml --ref main --repo "$GITHUB_REPOSITORY"
+      - name: Mark the run failed when mphc.gov.in did not answer
+        if: steps.site.outputs.down == '1'
+        run: |
+          echo "::error::mphc.gov.in did not answer (0 days read). Previous data is unchanged and still live."
+          exit 1
