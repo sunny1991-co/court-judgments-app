@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 
@@ -122,18 +122,37 @@ def failed(d, e, now, gone_status):
 
 
 def doc_limit(d):
-    """Seed documents may declare a larger official PDF (e.g. a full code); capped at DOC_MAX."""
+    """Seed documents may declare a larger official PDF (e.g. a full code); capped at DOC_MAX.
+    A court's own rules page may hold large scanned rule books (RJ creche guidelines, 2026), so those
+    may be read up to DOC_MAX too."""
+    if d.get("source") == "rules":
+        return DOC_MAX
     try:
         return min(DOC_MAX, max(MAX, int(d.get("max_bytes", 0))))
     except (TypeError, ValueError):
         return MAX
 
 
+def doc_key(url):
+    """One key for the two addresses hcraj.nic.in gives the same file
+    (view.php?file_path=rule/X.pdf and hcraj_admin/uploadfile/rule/X.pdf)."""
+    p = urlsplit(url)
+    m = re.search(r"(?:^|&)file_path=([^&]+)", p.query)
+    if m:
+        return p.hostname + ":" + unquote(m.group(1)).lstrip("/")
+    if "/uploadfile/" in p.path:
+        return p.hostname + ":" + unquote(p.path.split("/uploadfile/", 1)[1])
+    return url
+
+
 class Links(HTMLParser):
-    def __init__(self, base, hosts):
+    # pattern: the seed may say which links on its rules page are the page's own documents
+    # (e.g. RJ "file_path=rule/"); those are kept whatever their title says.
+    def __init__(self, base, hosts, pattern=None):
         super().__init__(convert_charrefs=True)
         self.base = base
         self.hosts = hosts
+        self.pattern = re.compile(pattern) if pattern else None
         self.current = None
         self.row = None
         self.rows = []
@@ -152,7 +171,7 @@ class Links(HTMLParser):
 
     def add(self, url, title):
         if allowed(url, self.hosts) and re.search(r"\.pdf(?:[?#]|$)", url, re.I) and title and len(title) <= 500:
-            if RULE_WORDS.search(title):
+            if RULE_WORDS.search(title) or (self.pattern and self.pattern.search(url)):
                 self.rows.append({"id": hashlib.sha256(url.encode()).hexdigest(), "title": title, "source": "rules", "url": url, "status": "source_link"})
 
     def handle_endtag(self, tag):
@@ -260,7 +279,7 @@ def main(state, out, previous=None):
     if seed.get("state") != state:
         raise ValueError("seed/state mismatch")
     hosts = seed_hosts(seed)
-    docs = {d["url"]: d for d in seed["documents"]}
+    docs = {doc_key(d["url"]): d for d in seed["documents"]}
     old = {}
     if previous and Path(previous).is_file():
         old = json.loads(Path(previous).read_text())
@@ -268,17 +287,27 @@ def main(state, out, previous=None):
             raise ValueError("not " + state + " catalogue")
         for d in old.get("documents", []):
             if allowed(d["url"], hosts) and d.get("source") in ("rules", "stamp"):
-                docs[d["url"]] = d
+                docs.setdefault(doc_key(d["url"]), d)   # the same file under two addresses is kept once
     failures = []
     # Each state declares its own rules page(s); nothing state-specific is hardcoded here.
-    pages = list(dict.fromkeys(s["url"] for s in seed["sources"] if s["mode"] == "rules"))
-    for page in pages:
+    pages = list(dict.fromkeys((s["url"], s.get("link_pattern")) for s in seed["sources"] if s["mode"] == "rules"))
+    for page, pattern in pages:
         try:
-            p = Links(page, hosts)
+            p = Links(page, hosts, pattern)
             p.feed(read(page, hosts, 3 * 1024 * 1024).decode("utf-8", "replace"))
+            on_page = {}
             for d in p.rows:
-                docs.setdefault(d["url"], d)
-            print("Official rule links discovered:", len(p.rows), flush=True)
+                on_page.setdefault(doc_key(d["url"]), d)
+            for k, d in on_page.items():
+                known = docs.setdefault(k, d)
+                # The official page's own title and address win; earlier checks of the same file stay.
+                known.update(title=d["title"], url=d["url"], listed=True)
+            if on_page:
+                # A file the official page no longer lists (a replaced edition) is kept, marked as older.
+                for k, d in docs.items():
+                    if d.get("source") == "rules" and k not in on_page:
+                        d["listed"] = False
+            print("Official rule links discovered:", len(on_page), flush=True)
             if p.rows:
                 break
         except Exception as e:
@@ -301,7 +330,7 @@ def main(state, out, previous=None):
             print("PDF verification unavailable:", d["id"], type(e).__name__, str(e)[:180], flush=True)
         time.sleep(1)
     judgments = collect_judgments(seed, hosts, old.get("judgments", []), failures, now)
-    seed.update(documents=sorted(docs.values(), key=lambda d: d["title"]), judgments=judgments, updated_at=now, failures=failures)
+    seed.update(documents=sorted(docs.values(), key=lambda d: (d.get("listed") is False, d["title"])), judgments=judgments, updated_at=now, failures=failures)
     (out / (state + "_legal.json")).write_text(json.dumps(seed, ensure_ascii=False, indent=2), encoding="utf-8")
     print(state.upper(), "catalogue:", len(docs), "document references;",
           sum(d["status"] == "verified_pdf" for d in docs.values()), "verified source PDFs;",

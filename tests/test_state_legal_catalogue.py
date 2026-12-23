@@ -227,3 +227,50 @@ def test_unverified_pdfs_are_checked_first(monkeypatch, tmp_path):
     (tmp_path / "prev.json").write_text(json.dumps({"state": "rj", "documents": docs}))
     slc.main("rj", tmp_path / "out", tmp_path / "prev.json")
     assert seen[0] == host + "19.pdf"
+
+
+RJ_PAGE = b'''<ul>
+<li><a href="view.php?file_path=rule/RHC1952amended2026179767742368.pdf">RULES OF THE HIGH COURT OF JUDICATURE FOR RAJASTHAN,1952 (As amended upto 03 October, 2023)</a></li>
+<li><a href="view.php?file_path=rule/Guidelines175308825147.pdf">Guidelines For Recording Of Evidence Of Vulnerable Witnesses, 2024</a></li>
+<li><a href="view.php?file_path=rule/jurisdiction-16052016-jaipur171256326895.pdf">Pecuniary Jurisdiction of different Courts</a></li>
+<li><a href="Allfiles/AnnualReport2022.pdf">Annual Report 2022</a></li>
+</ul>'''
+
+
+def test_rj_rules_page_documents_kept_once_and_old_editions_marked(monkeypatch, tmp_path):
+    def fake_read(url, hosts, limit=slc.MAX, check=True, post=None):
+        if url.endswith("rules.php"):
+            return RJ_PAGE
+        return b"%PDF-1.7 test"
+    monkeypatch.setattr(slc, "read", fake_read)
+    monkeypatch.setattr(slc.time, "sleep", lambda n: None)
+    up = "https://hcraj.nic.in/hcraj/hcraj_admin/uploadfile/rule/"
+    view = "https://hcraj.nic.in/hcraj/view.php?file_path=rule/"
+    title = "RULES OF THE HIGH COURT OF JUDICATURE FOR RAJASTHAN,1952 (As amended upto 03 October, 2023)"
+    prev = [{"id": "a", "title": title, "source": "rules", "url": up + "Rules_of_the_High_Court_Of_Judicature_for_Rajasthan_1952176163387168.pdf",
+             "status": "verified_pdf", "sha256": "x", "checked_at": "2026-12-22T00:00:00+00:00"},
+            {"id": "b", "title": title, "source": "rules", "url": view + "Rules_of_the_High_Court_Of_Judicature_for_Rajasthan_1952176163387168.pdf",
+             "status": "verified_pdf", "sha256": "x", "checked_at": "2026-12-20T00:00:00+00:00"},
+            {"id": "c", "title": title, "source": "rules", "url": up + "RHC1952amended2026179767742368.pdf",
+             "status": "verified_pdf", "sha256": "y", "checked_at": "2026-12-20T00:00:00+00:00"}]
+    (tmp_path / "prev.json").write_text(json.dumps({"state": "rj", "documents": prev}))
+    slc.main("rj", tmp_path / "out", tmp_path / "prev.json")
+    docs = json.loads((tmp_path / "out" / "rj_legal.json").read_text())["documents"]
+    keys = [slc.doc_key(d["url"]) for d in docs]
+    assert len(keys) == len(set(keys)) == 4                       # 2 addresses of one file kept once; annual report left out
+    listed = [d for d in docs if d["listed"]]
+    assert {d["url"].split("/")[-1] for d in listed} == {"RHC1952amended2026179767742368.pdf", "Guidelines175308825147.pdf",
+                                                         "jurisdiction-16052016-jaipur171256326895.pdf"}
+    assert all(d["url"].startswith(view) for d in listed)        # the page's own address
+    old = docs[-1]                                                 # replaced edition kept, last, marked
+    assert old["listed"] is False and "1952176163387168" in old["url"]
+
+
+def test_doc_key_joins_hcraj_addresses_only():
+    a = "https://hcraj.nic.in/hcraj/view.php?file_path=rule/x%20y.pdf"
+    b = "https://hcraj.nic.in/hcraj/hcraj_admin/uploadfile/rule/x y.pdf"
+    assert slc.doc_key(a) == slc.doc_key(b)
+    assert slc.doc_key("https://mphc.gov.in/a/x.pdf") != slc.doc_key("https://mphc.gov.in/b/x.pdf")
+
+def test_rules_page_documents_may_be_large_scans():
+    assert slc.doc_limit({"source": "rules"}) == slc.DOC_MAX
