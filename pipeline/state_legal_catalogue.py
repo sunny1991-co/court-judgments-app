@@ -153,29 +153,56 @@ class Links(HTMLParser):
         self.base = base
         self.hosts = hosts
         self.pattern = re.compile(pattern) if pattern else None
+        self.heading = ""      # last heading that is not itself a link ("Volume I")
+        self.section = ""      # last such heading in a cell spanning rows ("Circular Letters / Orders (upto Mar 31, 2011)")
+        self.spans = False
+        self.in_heading = None
         self.current = None
+        self.current_tag = None
         self.row = None
         self.rows = []
 
     def handle_starttag(self, tag, attrs):
         if tag == "tr":
             self.row = {"text": [], "links": []}
-        if tag == "a":
-            self.current = [urljoin(self.base, dict(attrs).get("href", "")), []]
+        a = dict(attrs)
+        if tag == "td":
+            self.spans = "rowspan" in a
+        # allahabadhighcourt.in opens its rule books from headings: onClick="location.href='/rules/x.pdf'"
+        go = re.search(r"location\.href\s*=\s*['\"]([^'\"]+)['\"]", a.get("onclick") or "")
+        if tag == "a" or go:
+            self.current = [urljoin(self.base, (go.group(1) if go else a.get("href", "")).strip()), []]
+            self.current_tag = tag
+        elif tag in ("h1", "h2", "h3", "h4"):
+            self.in_heading = []
 
     def handle_data(self, data):
         if self.current:
             self.current[1].append(data)
-        if self.row is not None:
-            self.row["text"].append(data)
+        elif self.in_heading is not None:
+            self.in_heading.append(data)
+        if self.row is not None and not self.current:
+            self.row["text"].append(data)       # the row's own words, not its link labels ("ODT PDF DOC")
 
     def add(self, url, title):
+        own = title
+        if title and len(title) <= 25 and not RULE_WORDS.search(title) and self.heading:
+            # A short label ("Part III", "Index") is named by the headings it sits under on the page;
+            # whether it is a rule document is still judged by its own words or its address.
+            title = " — ".join(dict.fromkeys(x for x in (self.section, self.heading, title) if x))
         if allowed(url, self.hosts) and re.search(r"\.pdf(?:[?#]|$)", url, re.I) and title and len(title) <= 500:
-            if RULE_WORDS.search(title) or (self.pattern and self.pattern.search(url)):
+            if RULE_WORDS.search(own) or (self.pattern and self.pattern.search(url)):
                 self.rows.append({"id": hashlib.sha256(url.encode()).hexdigest(), "title": title, "source": "rules", "url": url, "status": "source_link"})
 
     def handle_endtag(self, tag):
-        if tag == "a" and self.current:
+        if self.in_heading is not None and tag in ("h1", "h2", "h3", "h4") and not self.current:
+            text = " ".join(" ".join(self.in_heading).split())
+            if text:
+                self.heading = text
+                if self.spans:
+                    self.section = text
+            self.in_heading = None
+        if self.current and tag == self.current_tag:
             url, parts = self.current
             title = " ".join(" ".join(parts).split())
             if self.row is None:
@@ -186,7 +213,9 @@ class Links(HTMLParser):
         if tag == "tr" and self.row is not None:
             title = " ".join(" ".join(self.row["text"]).split())
             for url, label in self.row["links"]:
-                self.add(url, label if RULE_WORDS.search(label) else title)
+                generic = re.fullmatch(r"(?:pdf|doc|odt|view|download|click here|देखें|डाउनलोड)", label, re.I)
+                # A link's own words name the document; "PDF"/"View" fall back to the row's words.
+                self.add(url, label if label and not generic else (title or label))
             self.row = None
 
 

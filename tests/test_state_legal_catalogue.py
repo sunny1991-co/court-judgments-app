@@ -274,3 +274,39 @@ def test_doc_key_joins_hcraj_addresses_only():
 
 def test_rules_page_documents_may_be_large_scans():
     assert slc.doc_limit({"source": "rules"}) == slc.DOC_MAX
+
+
+UP_PAGE = b'''<table><tr>
+<td ROWSPAN="2"><H4 CLASS="subheading">Circular Letters / Orders<BR>(upto Mar 31, 2011)</H4></td>
+<td><H4 CLASS="subheading" STYLE="cursor: pointer">Volume I</H4></td>
+<td><H5 STYLE="cursor: pointer" onClick="location.href='/rules/cl_31-03-2011_volI_index.pdf'"><font>Index</font></H5>
+<H5 STYLE="cursor: pointer" onClick="location.href='/rules/cl_31-03-2011_volI_letters.pdf'"><font>Letters/Orders</font></H5></td></tr>
+<tr>
+<td rowspan="13"><H4 CLASS="subheading">Rules</H4></td>
+<td rowspan="3"><h4 CLASS="subheading">The Allahabad High Court Rules, 1952</h4></td>
+<td><H5 STYLE="cursor: pointer" onClick="location.href='/rules/hcrulespartI.html'"><font color="#0000FF">Part I</font></H5></td></tr>
+<tr><td><H5 STYLE="cursor: pointer" onClick="location.href='/rules/hcrulesvolume2.htm'"><font>Part II</font></H5></td></tr>
+<tr><td><H5 STYLE="cursor: pointer" onClick="location.href='/rules/category_code_05-04-23.pdf'"><font>Part III</font></H5></td></tr>
+<tr><td colspan="2"><H4 CLASS="subheading">Krishna Atithi Grih, Mathura and Visheshwar Guest House, Varanasi Rules, 2007&nbsp; <a href="/rules/KrishnaAG-VisheshwarGHRules.odt"><B>ODT</a>&nbsp;<a href="/rules/KrishnaAG-VisheshwarGHRules.pdf">PDF</a></H4></td></tr>
+<tr><td colspan="2"><H4 CLASS="subheading" STYLE="cursor: pointer" onClick="location.href='/rules/BNSSRules2024_09-07-2026.pdf'" ALIGN="left">BNSS Rules, 2024</H4></td></tr>
+<tr><td colspan="2"><H4 CLASS="subheading" onClick="location.href='/rules/general_rules_civil_15-12-2026.pdf '" ALIGN="left">General Rules Civil, 1957</H4></td></tr>
+</table>
+<a href="/rules/court_manager_10-12-14.pdf">The Guidelines for Recruitment, Conditions of Service &amp; Functions of Court Managers, 2012</a>
+<a href="/misc/AHC-Newsletter-2024-25-English.pdf">PDF (English)</a>
+<a href="/event/event_1.pdf">Publication of Revised Rules 2026</a>'''
+
+
+def test_up_rule_books_opened_from_headings_are_found():
+    hosts = {"www.allahabadhighcourt.in"}
+    p = slc.Links("https://www.allahabadhighcourt.in/publications.html", hosts, r"allahabadhighcourt\.in/rules/[^/]+\.pdf")
+    p.feed(UP_PAGE.decode())
+    got = {r["url"].rsplit("/", 1)[1]: r["title"] for r in p.rows}
+    assert "AHC-Newsletter-2024-25-English.pdf" not in got
+    for name in ("category_code_05-04-23.pdf", "BNSSRules2024_09-07-2026.pdf", "general_rules_civil_15-12-2026.pdf",
+                 "court_manager_10-12-14.pdf", "KrishnaAG-VisheshwarGHRules.pdf"):
+        assert name in got
+    assert got["category_code_05-04-23.pdf"] == "The Allahabad High Court Rules, 1952 — Part III"
+    assert got["general_rules_civil_15-12-2026.pdf"] == "General Rules Civil, 1957"
+    assert got["KrishnaAG-VisheshwarGHRules.pdf"] == "Krishna Atithi Grih, Mathura and Visheshwar Guest House, Varanasi Rules, 2007"
+    assert got["cl_31-03-2011_volI_index.pdf"] == "Circular Letters / Orders (upto Mar 31, 2011) — Volume I — Index"
+    assert got["cl_31-03-2011_volI_letters.pdf"] == "Circular Letters / Orders (upto Mar 31, 2011) — Volume I — Letters/Orders"
