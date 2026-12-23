@@ -12,13 +12,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download state-legal-data -p rj_legal.json -D prev
-          python -W ignore -m pipeline.state_legal_catalogue rj out prev/rj_legal.json
-          python - <<'PY'
-          import json
-          d = json.load(open("out/rj_legal.json"))
-          for x in d["documents"]: print("DOC", x.get("listed"), x["status"], x["title"][:80], "|", x["url"].split("/")[-1])
+      - run: |
+          python -W ignore - <<'PY'
+          import re, json
+          from pipeline import state_legal_catalogue as s
+          seed = json.load(open(s.SEEDS["up"])); hosts = s.seed_hosts(seed)
+          for page in ["https://www.allahabadhighcourt.in/publications.html", "https://www.allahabadhighcourt.in/rules.html", "https://www.allahabadhighcourt.in/"]:
+              try: html = s.read(page, hosts, 3*1024*1024).decode("utf-8","replace")
+              except Exception as e: print("PAGE", page, "ERR", e); continue
+              body = re.sub(r"\s+", " ", html); print("PAGE", page, len(html))
+              for m in re.finditer(r'href="([^"#]+)"[^>]*>(.*?)</a>', body, re.I):
+                  t = re.sub(r"<[^>]+>", "", m.group(2)).strip()
+                  print("A", m.group(1), "|", t[:150])
           PY
