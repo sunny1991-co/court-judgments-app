@@ -18,7 +18,13 @@ jobs:
           from pipeline import state_legal_catalogue as s
           seed = json.load(open(s.SEEDS["up"])); hosts = s.seed_hosts(seed)
           html = s.read("https://www.allahabadhighcourt.in/publications.html", hosts, 3*1024*1024).decode("utf-8","replace")
-          i = html.find("The Allahabad High Court Rules, 1952"); j = html.find("Annual Report", i)
-          for line in html[i-300:j].splitlines(): print("H", line.strip()[:400])
-          for m in re.findall(r'<script[^>]*src="([^"]+)"', html): print("S", m)
+          i = html.find("E-Sakshya Management Rules"); j = html.find("Annual Report", i)
+          for line in html[i:j].splitlines(): print("H", line.strip()[:400])
+          base = "https://www.allahabadhighcourt.in"
+          for sub in ["/rules/hcrulespartI.html", "/rules/hcrulesvolume2.htm", "/rules/dc_rules.html"]:
+              try: h = s.read(base + sub, hosts, 3*1024*1024).decode("utf-8","replace")
+              except Exception as e: print("SUB", sub, "ERR", e); continue
+              links = re.findall(r"""(?:href=["']|location\.href=['"])([^"']+)""", h, re.I)
+              print("SUB", sub, len(h), "links", len(links)); [print("L", sub, l) for l in links[:200]]
+              t = re.sub(r"<[^>]+>", " ", h); print("TXT", " ".join(t.split())[:1500])
           PY
