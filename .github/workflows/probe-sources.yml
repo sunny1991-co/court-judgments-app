@@ -18,11 +18,9 @@ jobs:
           from pipeline import state_legal_catalogue as s
           seed = json.load(open(s.SEEDS["rj"])); hosts = s.seed_hosts(seed)
           html = s.read("https://hcraj.nic.in/hcraj/rules.php", hosts, 3*1024*1024).decode("utf-8","replace")
-          i = html.lower().find("<table"); j = html.lower().rfind("</table>")
-          body = re.sub(r"\s+", " ", html[i:j+8])
-          for tr in re.findall(r"<tr.*?</tr>", body, re.I):
-              txt = re.sub(r"<[^>]+>", " | ", tr); txt = re.sub(r"(\s*\|\s*)+", " | ", txt)
-              hrefs = re.findall(r'href="([^"]+)"', tr)
-              print("ROW", txt[:300]); [print("   HREF", h) for h in hrefs]
+          body = re.sub(r"\s+", " ", html)
+          for m in re.finditer(r'href="([^"]*\.pdf[^"]*)"', body, re.I):
+              ctx = re.sub(r"<[^>]+>", " | ", body[max(0, m.start()-500):m.end()+200]); ctx = re.sub(r"(\s*\|\s*)+", " | ", ctx)
+              print("HREF", m.group(1)); print("   CTX", ctx[-420:])
           print("LEN", len(html))
           PY
