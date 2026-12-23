@@ -17,11 +17,22 @@ jobs:
           import re, json
           from pipeline import state_legal_catalogue as s
           seed = json.load(open(s.SEEDS["up"])); hosts = s.seed_hosts(seed)
-          for page in ["https://www.allahabadhighcourt.in/publications.html", "https://www.allahabadhighcourt.in/rules.html", "https://www.allahabadhighcourt.in/"]:
-              try: html = s.read(page, hosts, 3*1024*1024).decode("utf-8","replace")
-              except Exception as e: print("PAGE", page, "ERR", e); continue
-              body = re.sub(r"\s+", " ", html); print("PAGE", page, len(html))
-              for m in re.finditer(r'href="([^"#]+)"[^>]*>(.*?)</a>', body, re.I):
-                  t = re.sub(r"<[^>]+>", "", m.group(2)).strip()
-                  print("A", m.group(1), "|", t[:150])
+          from html.parser import HTMLParser
+          html = s.read("https://www.allahabadhighcourt.in/publications.html", hosts, 3*1024*1024).decode("utf-8","replace")
+          class P(HTMLParser):
+              def __init__(self): super().__init__(convert_charrefs=True); self.a=None; self.txt=[]
+              def handle_starttag(self, t, at):
+                  if t=="a": self.a=[dict(at).get("href"),[]]
+                  if t in ("tr","li","p","br","h3","h4","td"): self.flush()
+              def flush(self):
+                  t=" ".join(" ".join(self.txt).split())
+                  if t: print("T", t[:200])
+                  self.txt=[]
+              def handle_data(self, d):
+                  if self.a: self.a[1].append(d)
+                  else: self.txt.append(d)
+              def handle_endtag(self, t):
+                  if t=="a" and self.a:
+                      self.flush(); print("A", self.a[0], "|", " ".join(" ".join(self.a[1]).split())[:150]); self.a=None
+          P().feed(html)
           PY
