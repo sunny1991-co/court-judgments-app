@@ -157,7 +157,13 @@ def main(work):
         download(work,(name,assets[name]))
         p=work/name
         return json.loads(gzip.decompress(p.read_bytes()) if name.endswith(".gz") else p.read_bytes())
-    state = read_asset(INDEX) if INDEX in assets else {"entries":{}, "failures":{}, "pending":{}, "cursor":0}
+    if INDEX in assets:
+        state = read_asset(INDEX)
+    elif os.environ.get("JOURNAL_ARCHIVE_FIRST_RUN") == "1":
+        state = {"entries":{}, "failures":{}, "pending":{}, "cursor":0}
+    else:
+        # Never start an empty index by accident: it would replace the real one (35,685 PDFs) at upload.
+        raise RuntimeError(INDEX + " missing from data-latest; set JOURNAL_ARCHIVE_FIRST_RUN=1 only for a first run")
     if not all(isinstance(state.get(k),dict) for k in ("entries","failures","pending")):
         raise ValueError("invalid prior state")
     entries,failures,pending = (state[k] for k in ("entries","failures","pending"))

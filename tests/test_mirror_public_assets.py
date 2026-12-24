@@ -80,3 +80,36 @@ def test_main_does_not_retry_integrity_failure_when_release_is_unchanged(tmp_pat
     with pytest.raises(ValueError, match="asset size or hash mismatch"):
         m.main(tmp_path)
     assert len(calls) == 2
+
+
+def _asset(name, i):
+    return {"name": name, "browser_download_url": f"https://github.com/o/r/releases/download/data-latest/{name}",
+            "state": "uploaded", "size": 1, "id": i}
+
+
+def _fake_gh(total, short_listing=False):
+    import json as _json
+    names = ["manifest.json"] + [f"f{i}.json" for i in range(total - 1)]
+    def check_output(cmd):
+        url = cmd[-1]
+        if url.endswith("/releases/tags/data-latest"):
+            return _json.dumps({"id": 7, "assets": [{"name": n} for n in names]}).encode()
+        n = int(url.rsplit("page=", 1)[1])
+        if short_listing and n > 1:
+            return b"[]"                         # what a silently stopped listing looks like
+        return _json.dumps([_asset(x, i) for i, x in enumerate(names[(n - 1) * 100:n * 100])]).encode()
+    return check_output
+
+
+def test_inventory_reads_every_page(monkeypatch):
+    import pipeline.mirror_public_assets as mpa
+    monkeypatch.setattr(mpa.subprocess, "check_output", _fake_gh(250))
+    assert len(mpa.inventory("o/r")) == 250
+
+
+def test_inventory_refuses_a_short_listing(monkeypatch):
+    import pytest as _pytest
+    import pipeline.mirror_public_assets as mpa
+    monkeypatch.setattr(mpa.subprocess, "check_output", _fake_gh(250, short_listing=True))
+    with _pytest.raises(ValueError, match="incomplete release inventory"):
+        mpa.inventory("o/r")
