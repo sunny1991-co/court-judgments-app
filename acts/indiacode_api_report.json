@@ -17,11 +17,11 @@
  },
  "up": {
   "state": "OK",
-  "total": 424,
-  "acts": 424,
+  "total": 425,
+  "acts": 425,
   "skipped_repealed_or_invalid": 0,
   "with_pdf": 358,
-  "pdf_lookups": 0
+  "pdf_lookups": 1
  },
  "central": {
   "state": "OK",
