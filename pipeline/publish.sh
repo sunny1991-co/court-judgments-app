@@ -42,6 +42,9 @@ if [ "$old_n" -gt 0 ] && [ $((new_n * 100)) -lt $((old_n * 90)) ]; then
   echo "new build has $new_n files vs $old_n published: keeping old files"; exit 0
 fi
 gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r a; do
-  case "$a" in hc_*.json.gz|sc.json.gz) [ -f "out/$a" ] || { gh release delete-asset "$TAG" "$a" -y; sleep 2; } ;; esac
+  # Only this build's own court files (hc_<court>_<bench>_*.json.gz, sc.json.gz). Other workflows keep
+  # files here too: the old pattern hc_*.json.gz also matched hc_pdf_archive.json.gz (the PDF backup
+  # index) and deleted it on 23-12 and 24-12-2026.
+  case "$a" in hc_[0-9]*_[0-9]*_*.json.gz|sc.json.gz) [ -f "out/$a" ] || { gh release delete-asset "$TAG" "$a" -y; sleep 2; } ;; esac
 done
 echo "published $(ls out | wc -l) files"
