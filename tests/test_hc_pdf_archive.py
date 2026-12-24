@@ -1,3 +1,4 @@
+import pytest
 import time
 
 from pipeline import hc_pdf_archive as h
@@ -156,3 +157,11 @@ def test_source_that_stops_answering_is_skipped_not_marked_failed(monkeypatch):
     assert last["sources_down"] == ["mphc.gov.in"] and len(st["entries"]) == 20       # Rajasthan still saved
     assert len(st["failures"]) == h.HOST_DOWN_AFTER - 1                                 # the rest stay ready for tomorrow's runs
     assert sum(1 for u in calls if "mphc" in u) <= h.HOST_DOWN_AFTER + 4                # at most one batch after it went quiet
+
+
+def test_missing_index_is_not_replaced_by_an_empty_one(monkeypatch, tmp_path):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.delenv("HC_ARCHIVE_FIRST_RUN", raising=False)
+    monkeypatch.setattr(h, "inventory", lambda repo: {"manifest.json": ("u", 1, "", 1)})
+    with pytest.raises(RuntimeError, match="missing from data-latest"):
+        h.main(tmp_path)

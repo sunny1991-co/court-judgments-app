@@ -36,6 +36,7 @@ def _run_main(monkeypatch, tmp_path, n, clock, max_bytes=None):
         raw = json.dumps(files[name]).encode()
         (work / name).write_bytes(gzip.compress(raw) if name.endswith(".gz") else raw)
     monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setenv("JOURNAL_ARCHIVE_FIRST_RUN", "1")          # these runs start the index
     monkeypatch.setattr(jpa, "inventory", lambda repo: {k: k for k in files})
     monkeypatch.setattr(jpa, "download", download)
     monkeypatch.setattr(jpa, "fetch_pdf", lambda url: (b"%PDF-" + url.encode(), 1))
@@ -106,3 +107,14 @@ def test_pdf_preflight_reports_size_and_truncation_separately(monkeypatch):
 
     good = b"%PDF-1.4\n%%EOF"
     assert jpa.validate_pdf_bytes(good) == good
+
+
+def test_missing_index_is_not_replaced_by_an_empty_one(monkeypatch, tmp_path):
+    import pytest
+    import pipeline.journal_pdf_archive as jpa
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.delenv("JOURNAL_ARCHIVE_FIRST_RUN", raising=False)
+    monkeypatch.setattr(jpa, "inventory", lambda repo: {"manifest.json": "m"})
+    monkeypatch.setattr(jpa, "download", lambda work, item: (work / item[0]).write_text('{"sc": {"file": "sc.json.gz"}, "hc": []}'))
+    with pytest.raises(RuntimeError, match="missing from data-latest"):
+        jpa.main(tmp_path)

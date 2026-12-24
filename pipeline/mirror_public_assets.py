@@ -17,8 +17,18 @@ def inventory(repo):
         raise ValueError("invalid repository")
     release = json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/releases/tags/data-latest"]))
     rid = int(release["id"])
-    pages = json.loads(subprocess.check_output(["gh","api","--paginate","--slurp",f"repos/{repo}/releases/{rid}/assets?per_page=100"]))
-    assets = [a for page in pages for a in page]
+    # Page by hand: `gh api --paginate` can stop after the first page without an error. A short
+    # listing once made a run miss hc_pdf_archive.json.gz, start a fresh index and overwrite the
+    # real one (23-12-2026). The listing must hold every asset the release itself reports.
+    assets = []
+    for n in range(1, 101):
+        page = json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/releases/{rid}/assets?per_page=100&page={n}"]))
+        assets += page
+        if len(page) < 100:
+            break
+    expected_count = len(release.get("assets") or [])
+    if len(assets) < expected_count:
+        raise ValueError(f"incomplete release inventory: listed {len(assets)} of {expected_count} assets")
     out = {}
     for a in assets:
         name = a["name"]
