@@ -15,9 +15,15 @@ from urllib.parse import urljoin, urlsplit, quote, unquote
 from urllib.request import Request, urlopen, HTTPRedirectHandler, HTTPSHandler, build_opener
 from urllib.robotparser import RobotFileParser
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pipeline import indiacode_state_rules  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 SEED = ROOT / "android/app/src/main/assets/www/mp_legal_seed.json"
-HOSTS = {"www.mphc.gov.in", "mphc.gov.in", "portal.mphc.gov.in", "upload.indiacode.nic.in"}
+HOSTS = {"www.mphc.gov.in", "mphc.gov.in", "portal.mphc.gov.in", "upload.indiacode.nic.in", "indiacode.gov.in"}
+# India Code's public REST API answers robots.txt with HTTP 500; its API and bitstream addresses
+# are read without the robots step (as in pipeline.indiacode_acts and law_archive).
+API_HOSTS = {"indiacode.gov.in"}
 AGENT = "AdvocateLegalCatalogue/1.0"
 MAX = 15 * 1024 * 1024
 # Full rule books (e.g. MP HC Services Rules 2017, as amended to 05.07.2024) exceed 15 MB.
@@ -278,7 +284,7 @@ def check_pdf(url):
         if b"%PDF-" not in head[:1024]:
             raise ValueError("not a PDF")
         return int(total) if total.isdigit() else 0, ""
-    data = read(url, PDF_MAX)
+    data = read(url, PDF_MAX, check=False) if urlsplit(url).hostname in API_HOSTS else read(url, PDF_MAX)
     if b"%PDF-" not in data[:1024]:
         raise ValueError("not a PDF")
     return len(data), hashlib.sha256(data).hexdigest()
@@ -294,7 +300,7 @@ def main(out, previous=None):
         if old.get("state") != "mp":
             raise ValueError("not MP catalogue")
         for d in old.get("documents", []):
-            if allowed(d["url"]) and d.get("source") in ("rules", "stamp", "ilr") and "/ilr/assets/" not in d["url"]:
+            if allowed(d["url"]) and d.get("source") in ("rules", "stamp", "ilr", indiacode_state_rules.SOURCE) and "/ilr/assets/" not in d["url"]:
                 docs[d["url"]] = d
     failures = []
     # Official legacy and current public rule catalogues; each respects its own robots policy.
@@ -320,6 +326,13 @@ def main(out, previous=None):
     except Exception as e:
         failures.append({"source": ILR_BASE + "index.html", "reason": str(e)[:200]})
         print("ILR list unavailable:", type(e).__name__, str(e)[:180], flush=True)
+    try:
+        found = indiacode_state_rules.documents("mp", lambda url, limit: (read(url, limit, check=False), url))
+        print("India Code rules/notifications under BNS/BNSS/BSA:", len(found), "found,",
+              indiacode_state_rules.merge(docs, found, lambda u: u), "new", flush=True)
+    except Exception as e:
+        failures.append({"source": indiacode_state_rules.API, "reason": str(e)[:200]})
+        print("India Code unavailable:", type(e).__name__, str(e)[:180], flush=True)
     # Metadata-first: no automatic republishing of uncertain copyright / privacy material.
     # Keep verified PDFs on their official servers and record actual HTTP verification.
     # Limit each run, then rotate unverified links first.

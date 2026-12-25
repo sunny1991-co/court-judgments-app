@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/mp_legal_catalogue.py', '.github/workflows/mp-legal.yml', 'android/app/src/main/assets/www/mp_legal_seed.json']
+    paths: ['pipeline/mp_legal_catalogue.py', 'pipeline/indiacode_state_rules.py', '.github/workflows/mp-legal.yml', 'android/app/src/main/assets/www/mp_legal_seed.json']
   schedule:
     - cron: '35 1 * * *'
 permissions:

@@ -6,6 +6,7 @@ on:
     paths:
       - 'pipeline/state_legal_catalogue.py'
       - 'pipeline/tls_repair.py'
+      - 'pipeline/indiacode_state_rules.py'
       - '.github/workflows/state-legal.yml'
       - 'android/app/src/main/assets/www/rj_legal_seed.json'
       - 'android/app/src/main/assets/www/up_legal_seed.json'

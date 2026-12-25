@@ -329,3 +329,30 @@ def test_non_network_errors_do_not_stop_checking(monkeypatch, tmp_path):
     monkeypatch.setattr(mp.time, "sleep", lambda n: None)
     mp.main(tmp_path)
     assert len(calls) > 3
+
+
+def test_india_code_rules_are_added_kept_and_verified_without_robots(monkeypatch, tmp_path):
+    from pipeline import indiacode_state_rules as ic
+    url = ic.API + "core/bitstreams/abc/content"
+    found = [{"id": "ic-abc", "title": "MP Rules under BNSS", "source": ic.SOURCE, "url": url,
+              "status": "source_link", "act": "The Bharatiya Nagarik Suraksha Sanhita, 2023", "kind": "RULE", "date": "2025-01-01"}]
+    calls = []
+    def read(url, *args, **kw):
+        calls.append((url, kw.get("check", True)))
+        if url.endswith("/rules"):
+            raise OSError("down")
+        return b"%PDF-1.7 test"
+    monkeypatch.setattr(mp, "read", read)
+    monkeypatch.setattr(mp.time, "sleep", lambda n: None)
+    monkeypatch.setattr(ic, "documents", lambda state, fetch: found if state == "mp" else [])
+    mp.main(tmp_path)
+    data = json.loads((tmp_path / "mp_legal.json").read_text())
+    doc = next(d for d in data["documents"] if d["url"] == url)
+    assert doc["status"] == "verified_pdf" and (url, False) in calls
+    # the next run keeps it even if India Code does not answer
+    monkeypatch.setattr(ic, "documents", lambda state, fetch: (_ for _ in ()).throw(OSError("India Code down")))
+    out2 = tmp_path / "next"
+    mp.main(out2, tmp_path / "mp_legal.json")
+    data = json.loads((out2 / "mp_legal.json").read_text())
+    assert any(d["url"] == url for d in data["documents"])
+    assert any(f["source"] == ic.API for f in data["failures"])

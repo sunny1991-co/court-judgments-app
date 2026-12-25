@@ -9,6 +9,8 @@ import re
 import ssl
 import sys
 import time
+
+from pipeline import indiacode_state_rules
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -38,6 +40,7 @@ def seed_hosts(seed):
     hosts = {urlsplit(s["url"]).hostname for s in seed.get("sources", [])}
     hosts |= {urlsplit(d["url"]).hostname for d in seed.get("documents", [])}
     hosts.add("upload.indiacode.nic.in")
+    hosts.add("indiacode.gov.in")   # state rules under BNS/BNSS/BSA (pipeline.indiacode_state_rules)
     return {h for h in hosts if h}
 
 
@@ -299,6 +302,15 @@ def collect_judgments(seed, hosts, previous_items, failures, now):
     return sorted(items.values(), key=lambda x: (x.get("date", ""), x["url"]), reverse=True)
 
 
+# India Code's public REST API (also used by pipeline.indiacode_acts and law_archive) answers
+# robots.txt with HTTP 500; its API and bitstream addresses are read without the robots step.
+API_HOSTS = {indiacode_state_rules.HOST}
+
+
+def _ic_fetch(url, hosts, limit):
+    return read(url, hosts, limit, check=False), url
+
+
 def main(state, out, previous=None):
     if state not in SEEDS:
         raise ValueError("unknown state: " + state)
@@ -315,7 +327,7 @@ def main(state, out, previous=None):
         if old.get("state") != state:
             raise ValueError("not " + state + " catalogue")
         for d in old.get("documents", []):
-            if allowed(d["url"], hosts) and d.get("source") in ("rules", "stamp"):
+            if allowed(d["url"], hosts) and d.get("source") in ("rules", "stamp", indiacode_state_rules.SOURCE):
                 docs.setdefault(doc_key(d["url"]), d)   # the same file under two addresses is kept once
     failures = []
     # Each state declares its own rules page(s); nothing state-specific is hardcoded here.
@@ -342,6 +354,13 @@ def main(state, out, previous=None):
         except Exception as e:
             failures.append({"source": page, "reason": str(e)[:200]})
             print("Rule source unavailable:", page, type(e).__name__, str(e)[:180], flush=True)
+    try:
+        found = indiacode_state_rules.documents(state, lambda url, limit: _ic_fetch(url, hosts, limit))
+        print("India Code rules/notifications under BNS/BNSS/BSA:", len(found), "found,",
+              indiacode_state_rules.merge(docs, found, doc_key), "new", flush=True)
+    except Exception as e:
+        failures.append({"source": indiacode_state_rules.API, "reason": str(e)[:200]})
+        print("India Code unavailable:", type(e).__name__, str(e)[:180], flush=True)
     # Metadata-first: no automatic republishing of uncertain copyright / privacy material.
     # Keep verified PDFs on their official servers and record actual HTTP verification.
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -349,7 +368,8 @@ def main(state, out, previous=None):
     candidates = sorted(docs.values(), key=lambda d: (d.get("status") == "verified_pdf", d.get("checked_at", ""), d["url"]))
     for d in candidates[:12]:
         try:
-            data = read(d["url"], hosts, doc_limit(d))
+            api = urlsplit(d["url"]).hostname in API_HOSTS
+            data = read(d["url"], hosts, doc_limit(d), check=False) if api else read(d["url"], hosts, doc_limit(d))
             if b"%PDF-" not in data[:1024]:
                 raise ValueError("not a PDF")
             d.update(status="verified_pdf", bytes=len(data), sha256=hashlib.sha256(data).hexdigest(), checked_at=now)
