@@ -134,3 +134,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 #klinks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}#klinks .btn{display:flex;width:100%;min-width:0;min-height:44px;align-items:center;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;line-height:1.5}#kresults .actions a.btn{display:inline-flex;align-items:center;white-space:normal;line-height:1.4}
 
 #law-news-sources,#law-news-list{display:grid;gap:8px}#law-news .btn.wide{display:flex;align-items:center;min-height:44px;white-space:normal;box-sizing:border-box}#law-news-list .card{margin:0}
+
+/* Icons: colour emoji fonts first (Windows otherwise draws some as thin outlines), and bigger on laptops and desktops */
+.tile span,.tabs a span,.brand>span{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif;line-height:1.15}
+@media (min-width:900px){
+  .tile span{font-size:44px}
+  .tile b{font-size:19px}
+  .tile small{font-size:14px}
+  .tiles .tile{min-height:150px;gap:8px}
+  #view .tiles .tile{min-height:120px}
+  .home-fir.tile{min-height:96px}.home-fir.tile span{font-size:36px}.home-fir.tile b{font-size:21px}
+  .fir-quick .tile{min-height:130px}.fir-quick .tile b{font-size:18px}
+  .tabs a{font-size:14px}.tabs a span{font-size:26px}
+}
