@@ -27,14 +27,14 @@
     <a class="tile" href="#sc"><span>🏛️</span><b>कोर्ट के फैसले</b></a>
     <a class="tile" href="#journal"><span>📖</span><b>जर्नल / Citation खोज</b></a>
     <a class="tile" href="#dhara"><span>⚖️</span><b>धारा खोजें</b></a>
-    <a class="tile" href="#mapping"><span>⇄</span><b>पुरानी → नई धारा</b><small>IPC / CrPC / IEA</small></a>
+    <a class="tile" href="#mapping"><span>🔄</span><b>पुरानी → नई धारा</b><small>IPC / CrPC / IEA</small></a>
     <a class="tile" href="#kanoon"><span>📚</span><b>कानून की किताबें</b></a>
     <a class="tile" href="#kanoon" data-state="1"><span>📍</span><b>राज्य के कानून</b></a>
     <a class="tile" href="#kanoon" data-updates="1"><span>🔔</span><b>कानूनी अपडेट</b></a>
     <a class="tile" href="#draft"><span>✍️</span><b>सेव ड्राफ्ट</b></a>
-    <a class="tile" href="#anuvad"><span>⇄</span><b>अनुवाद</b></a>
+    <a class="tile" href="#anuvad"><span>🌐</span><b>अनुवाद</b></a>
     <a class="tile" href="#pdf"><span>📑</span><b>PDF टूल्स</b></a>
-    <a class="tile" href="#case-analysis"><span aria-hidden="true">⚖️</span><b>धाराओं का विश्लेषण</b></a>
+    <a class="tile" href="#case-analysis"><span aria-hidden="true">🧾</span><b>धाराओं का विश्लेषण</b></a>
     <a class="tile" id="suggest-tile" href="#home" target="_blank" rel="noopener"><span aria-hidden="true">💡</span><b>सुझाव</b></a>
   </div>
   <div class="tiles"><a class="tile" href="#saved"><span>⭐</span><b>सेव किए फैसले</b></a><a class="tile" href="#settings"><span>⚙️</span><b>सेटिंग</b></a></div>
@@ -79,7 +79,7 @@
 </template>
 
 <template id="tpl-mapping">
-  <section class="panel"><h1>⇄ पुरानी से नई धारा</h1><p class="hint">पुराने कानून की धारा का नए कानून में उपलब्ध मिलान देखें।</p>
+  <section class="panel"><h1>🔄 पुरानी से नई धारा</h1><p class="hint">पुराने कानून की धारा का नए कानून में उपलब्ध मिलान देखें।</p>
     <label for="map-law">1. पुराना कानून चुनें</label><select id="map-law"><option value="IPC">IPC → BNS (अपराध और सजा)</option><option value="CRPC">CrPC → BNSS (प्रक्रिया)</option><option value="IEA">IEA → BSA (साक्ष्य)</option></select>
     <label for="map-no">2. पुरानी धारा का नंबर</label><input id="map-no" class="search" autocomplete="off" type="search" placeholder="जैसे 302">
     <div id="map-examples" class="chips"></div><button id="map-go" class="btn primary wide">नई धारा का मिलान देखें →</button><button id="map-reset" class="btn wide">नई खोज</button><p class="hint" id="map-status" role="status"></p>
@@ -87,7 +87,7 @@
 </template>
 
 <template id="tpl-case-analysis">
-<section class="panel"><h1>⚖️ संयुक्त मुकदमा विश्लेषण</h1><p class="hint">एक मुकदमे में लगी कई धाराओं की सजा, जमानत और अदालत का संयुक्त सार देखें। नाम या FIR नंबर न लिखें।</p><label for="case-law">1. बिना कानून के लिखे नंबर किस कानून के हैं?</label><select id="case-law"><option value="">कानून चुनें</option><option value="BNS">BNS</option><option value="BNSS">BNSS</option><option value="IPC">IPC (पुराना मिलान)</option><option value="CRPC">CrPC (पुराना मिलान)</option><option value="BSA">BSA</option><option value="IEA">IEA (पुराना मिलान)</option></select><label for="case-input">2. मुकदमे की सभी धाराएँ लिखें</label><p class="hint">कॉमा या नई लाइन से अलग करें। अलग कानून के साथ उसका नाम भी लिखें।</p><textarea id="case-input" class="search" rows="5" placeholder="BNS 115(2), 352, 351(2)&#10;POCSO 8&#10;IT 66D"></textarea><button id="case-go" class="btn primary wide">मुकदमे का संयुक्त सार देखें</button><p class="hint" id="case-status" role="status"></p></section>
+<section class="panel"><h1>🧾 संयुक्त मुकदमा विश्लेषण</h1><p class="hint">एक मुकदमे में लगी कई धाराओं की सजा, जमानत और अदालत का संयुक्त सार देखें। नाम या FIR नंबर न लिखें।</p><label for="case-law">1. बिना कानून के लिखे नंबर किस कानून के हैं?</label><select id="case-law"><option value="">कानून चुनें</option><option value="BNS">BNS</option><option value="BNSS">BNSS</option><option value="IPC">IPC (पुराना मिलान)</option><option value="CRPC">CrPC (पुराना मिलान)</option><option value="BSA">BSA</option><option value="IEA">IEA (पुराना मिलान)</option></select><label for="case-input">2. मुकदमे की सभी धाराएँ लिखें</label><p class="hint">कॉमा या नई लाइन से अलग करें। अलग कानून के साथ उसका नाम भी लिखें।</p><textarea id="case-input" class="search" rows="5" placeholder="BNS 115(2), 352, 351(2)&#10;POCSO 8&#10;IT 66D"></textarea><button id="case-go" class="btn primary wide">मुकदमे का संयुक्त सार देखें</button><p class="hint" id="case-status" role="status"></p></section>
 <details class="panel compact-detail"><summary>⚖️ विशेष कानून खोजें</summary><select id="special-act" aria-label="विशेष कानून"></select><input id="special-no" class="search" placeholder="धारा नंबर (जैसे 66D)" aria-label="धारा नंबर"><div id="special-examples" class="chips"></div><button id="special-go" class="btn wide">विशेष कानून की धारा देखें</button><p class="hint">चुने हुए रिकॉर्ड ऑफलाइन; अन्य धाराओं के लिए मूल कानून।</p></details><div id="case-results" class="case-results"></div>
 
 </template>
