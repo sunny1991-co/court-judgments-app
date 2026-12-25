@@ -56,7 +56,7 @@ const PdfTools = (() => {
   async function handOver(files, mode) {
     if (N().shareFiles) {
       const r = await ncall("shareFiles", JSON.stringify(files.map(f => ({ name: f.name, mime: f.mime, b64: toB64(f.bytes) }))), mode);
-      if (!r.ok) throw new Error(r.error === "noapp" ? "इसे खोलने वाला कोई ऐप फोन में नहीं है" : "नहीं हुआ" + (r.error ? ": " + r.error : ""));
+      if (!r.ok) throw new Error(r.error === "noapp" ? "इसे खोलने वाला कोई ऐप नहीं मिला" : "नहीं हुआ" + (r.error ? ": " + r.error : ""));
       return;
     }
     const blobs = files.map(f => new File([f.bytes], f.name, { type: f.mime }));
@@ -285,7 +285,7 @@ const PdfTools = (() => {
         if (b.dataset.a === "save") {
           let where = "";
           for (let i = 0; i < files.length; i++) { msg.textContent = files.length > 1 ? `⏳ सेव ${i + 1}/${files.length}…` : "⏳ सेव…"; where = await save(files[i].name, files[i].mime, files[i].bytes); }
-          msg.textContent = "✅ फोन में सेव: " + (files.length > 1 ? where.replace(/[^/]+$/, "") + ` (${files.length} फाइल)` : where);
+          msg.textContent = (N().saveB64 ? "✅ फोन में सेव: " : "✅ डाउनलोड हुआ: ") + (files.length > 1 ? (where.includes("/") ? where.replace(/[^/]+$/, "") + " " : "") + `(${files.length} फाइल)` : where);
           b.textContent = "✅ सेव हो गया"; return;
         }
         msg.textContent = "";

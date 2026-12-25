@@ -33,9 +33,10 @@ def test_kanoon_tiles_open_different_sections():
     assert 'if(focus==="updates"){root.open=true;' in JS and "v.prepend(changes)" in JS
 
 
-def test_web_fallback_messages_differ_for_pdf_tools_and_drafts():
+def test_website_runs_pdf_tools_and_drafts_itself():
+    # laptops use the same screens; no "Android only" page replaces them
     build = (ROOT / "pipeline/build_web.py").read_text()
-    assert "📑 PDF टूल्स" in build and "✍️ ड्राफ्ट" in build
+    assert "Android ऐप में" not in build and '["draft","pdf"]' not in build
 
 
 def test_home_is_short_one_footer_line_and_suggestion_tile():
