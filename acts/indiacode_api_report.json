@@ -21,7 +21,7 @@
   "acts": 425,
   "skipped_repealed_or_invalid": 0,
   "with_pdf": 358,
-  "pdf_lookups": 1
+  "pdf_lookups": 0
  },
  "central": {
   "state": "OK",
@@ -29,6 +29,6 @@
   "acts": 848,
   "skipped_repealed_or_invalid": 0,
   "with_pdf": 848,
-  "pdf_lookups": 2
+  "pdf_lookups": 3
  }
 }
