@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "45 2,5,8,11,14,17,20,23 * * *"
   workflow_dispatch:
+    inputs:
+      first_run:
+        description: "Start a new index (only when hc_pdf_archive.json.gz is missing from data-latest)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["pipeline/hc_pdf_archive.py", ".github/workflows/hc-pdf-archive.yml"]
@@ -30,6 +35,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          HC_ARCHIVE_FIRST_RUN: ${{ github.event.inputs.first_run == 'true' && '1' || '' }}
         run: |
           python -W ignore -m pipeline.hc_pdf_archive hc-work | tee run.log
           gh release upload data-latest hc-work/hc_pdf_archive.json.gz --clobber
