@@ -48,3 +48,16 @@ def test_home_is_short_one_footer_line_and_suggestion_tile():
     assert "CC-BY-4.0" in settings and 'id="refresh"' in settings   # attribution kept, in सेटिंग
     # suggestion box is switched off for now: empty link removes the tile, no form link shipped
     assert 'const SUGGEST_FORM = "";' in JS and "docs.google.com/forms" not in JS
+
+
+def test_website_build_ships_every_library_the_pages_load(tmp_path):
+    # PDF tools on the website loaded lib/pdf-lib.min.js etc. that the build had not copied (25-12-2026)
+    import subprocess, sys
+    out = tmp_path / "advocate"
+    subprocess.run([sys.executable, "pipeline/build_web.py", str(out)], cwd=ROOT, check=True, capture_output=True)
+    used = set()
+    for js in out.glob("*.js"):
+        used |= set(re.findall(r'["\'](lib/[A-Za-z0-9_.-]+\.js)["\']', js.read_text()))
+    assert {"lib/pdf-lib.min.js", "lib/xlsx.full.min.js", "lib/mammoth.browser.min.js", "lib/pdf.min.js"} <= used
+    missing = sorted(u for u in used if not (out / u).is_file())
+    assert not missing, missing

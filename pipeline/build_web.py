@@ -9,10 +9,12 @@ out.mkdir(parents=True, exist_ok=True)
 for p in src.iterdir():
     if p.is_file() and p.suffix in {".js", ".html", ".css", ".json"}:
         shutil.copy2(p, out / p.name)
-# PDF.js (Apache-2.0) reads PDF text in the browser for translation; nothing is uploaded.
+# Libraries the browser runs itself (nothing is uploaded), each with its licence: PDF.js (Apache-2.0)
+# for translation and PDF tools, pdf-lib (MIT), mammoth (BSD-2) and SheetJS (Apache-2.0) for PDF tools.
 (out / "lib").mkdir(exist_ok=True)
-for name in ("pdf.min.js", "pdf.worker.min.js", "pdfjs-LICENSE.txt"):
-    shutil.copy2(src / "lib" / name, out / "lib" / name)
+for p in (src / "lib").iterdir():
+    if p.is_file():
+        shutil.copy2(p, out / "lib" / p.name)
 html = (out / "index.html").read_text()
 html = html.replace('<script src="app.js"></script>', '').replace('</body>', '<script src="app.js"></script>\n</body>')
 # Optional web-only analytics; never transmit legal inputs or document contents.
