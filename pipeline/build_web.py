@@ -81,17 +81,9 @@ app = app.replace(old, old + '''
   cache[name] = data;
   return data;
 ''', 1)
-# Judgment translation and separate paid summary use the shared UI; unsupported browsers show Android fallback.
-old_route = '  if (tab === "hc") showHC();'
-assert old_route in app
-app = app.replace(old_route, '''  // Translation works in the browser; PDF tools and drafts are Android only.
-  if (["draft","pdf"].includes(tab)) {
-    const what = tab === "pdf" ? ["📑 PDF टूल्स", "JPG / Word / Excel से PDF, PDF छोटी करना, PDF से Word / Excel / JPG — ये फोन पर Android ऐप में चलते हैं।"]
-      : ["✍️ ड्राफ्ट", "हिंदी और अंग्रेज़ी ड्राफ्ट लिखना, सेव करना और PDF बनाना — Android ऐप में। AI ड्राफ्ट की पेड सदस्यता अभी बंद है।"];
-    $("#view").innerHTML = '<section class="panel"><h1>' + what[0] + ' — Android ऐप में</h1><p>' + what[1] + '</p><a class="btn primary wide fir-action" href="https://github.com/sunny1991-co/court-judgments-app/releases/download/app-latest/CourtJudgments.apk">Android ऐप डाउनलोड करें</a><a class="btn wide fir-action" href="#home">होम</a></section>';
-    return;
-  }
-''' + old_route)
+# Translation, PDF tools and drafts use the same screens as the Android app; each falls back to
+# browser download / print / share when the Android bridge is absent.
+
 app = app.replace('share: () => {}', 'share: t => { if (navigator.share) navigator.share({text:t}).catch(()=>{}); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>alert("कॉपी हो गया")).catch(()=>alert("कॉपी नहीं हुआ")); }')
 (out / "app.js").write_text(app)
 with (out / "style.css").open("a") as f:

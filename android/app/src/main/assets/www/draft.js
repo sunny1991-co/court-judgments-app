@@ -46,7 +46,7 @@ const Draft = (() => {
         <textarea class="search dtext" data-i="${i}" rows="16">${esc(v.text)}</textarea>
         <div class="row2"><button class="btn" data-copy="${i}">📋 Copy</button><button class="btn" data-share="${i}">📤 Share</button></div>`).join("")}
       <div class="row2"><button class="btn primary" id="dword">📄 Word file${versions.length > 1 ? " (dono)" : ""}</button><button class="btn" id="dtxt">💾 Text file</button></div>
-      <button class="btn wide" id="dpdf">📄 PDF सेव / प्रिंट</button><button class="btn wide" id="dsaveedit">💾 एडिट की हुई कॉपी फोन में रखें</button><p class="hint">⚖️ इस्तेमाल से पहले वकील से जाँच कराएँ।</p>
+      <button class="btn wide" id="dpdf">📄 PDF सेव / प्रिंट</button><button class="btn wide" id="dsaveedit">💾 एडिट की हुई कॉपी यहीं सेव रखें</button><p class="hint">⚖️ इस्तेमाल से पहले वकील से जाँच कराएँ।</p>
     </section>`;
     out.scrollIntoView({ behavior: "smooth", block: "start" });
     const cur = () => [...document.querySelectorAll(".dtext")].map((t, i) => ({ lang: versions[i].lang, text: t.value }));
@@ -81,7 +81,7 @@ const Draft = (() => {
     const list = saved(), box = $("#dsaved");
     if (!box) return;
     box.hidden = !list.length;
-    box.innerHTML = "<b>🗂️ फोन में सेव ड्राफ्ट</b>" + list.map((d, i) => `<div class="row2" style="align-items:center"><span class="hint">${esc(d.at)} · ${esc(d.type)}</span><div class="actions"><button class="btn" data-open="${i}">खोलें</button><button class="btn" data-remove="${i}">हटाएँ</button></div></div>`).join("");
+    box.innerHTML = "<b>🗂️ सेव ड्राफ्ट</b>" + list.map((d, i) => `<div class="row2" style="align-items:center"><span class="hint">${esc(d.at)} · ${esc(d.type)}</span><div class="actions"><button class="btn" data-open="${i}">खोलें</button><button class="btn" data-remove="${i}">हटाएँ</button></div></div>`).join("");
     box.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{if(!confirm("यह सेव ड्राफ्ट हटाएँ?"))return;list.splice(+b.dataset.remove,1);ls.set("drafts",JSON.stringify(list));showSaved();});
     box.querySelectorAll("[data-open]").forEach(b => b.onclick = async () => { const d = list[+b.dataset.open]; const vs = d.versions || [{ lang: "", text: d.text }]; show(vs, await check(vs.map(x => x.text).join("\n")), d.type); window.scrollTo(0, 0); });
   }
