@@ -8,19 +8,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download state-legal-data -p 'up_legal.json' -p 'rj_legal.json' -D prev
-          for s in up rj; do
-            python -W ignore -m pipeline.state_legal_catalogue $s out prev/${s}_legal.json
-            S=$s python - <<'PY'
-          import json, os
-          d = json.load(open(f"out/{os.environ['S']}_legal.json"))
-          for x in d["documents"]: print("DOC", os.environ["S"], x.get("listed"), x["status"], x["title"][:110], "|", x["url"].split("/")[-1])
-          PY
-          done
+      - run: |
+          get() { echo "=== $1"; curl -sS -L --max-time 40 -A "AdvocateLegalCatalogue/1.0" -o /tmp/p -w "HTTP %{http_code} %{content_type} %{size_download}B final=%{url_effective}\n" "$1" || echo FAIL; head -c 6000 /tmp/p | tr -s ' \t\r\n' ' ' | sed 's/<script[^>]*>[^<]*<\/script>//g' | cut -c1-3500; echo; }
+          for u in https://mphc.gov.in/robots.txt https://mphc.gov.in/ilr/ https://mphc.gov.in/ilrs https://mphc.gov.in/ilr/journal.html "https://mphc.gov.in/ilr/ilr.monthlyissue.php" https://mphc.gov.in/ilr/old_pub.html https://mphc.gov.in/ilr/disclaimer.html \
+                   https://www2.allahabadhighcourt.in/robots.txt https://www2.allahabadhighcourt.in/ilr/ https://www2.allahabadhighcourt.in/ilr/launch.jsp https://www2.allahabadhighcourt.in/ilr/hindi.jsp https://www.allahabadhighcourt.in/robots.txt; do get "$u"; done
+          echo "=== links on ILR pages"
+          for u in https://mphc.gov.in/ilr/ https://mphc.gov.in/ilrs https://www2.allahabadhighcourt.in/ilr/ https://www2.allahabadhighcourt.in/ilr/launch.jsp; do echo "--- $u"; curl -sS -L --max-time 40 -A "AdvocateLegalCatalogue/1.0" "$u" | grep -oiE '(href|src|action)="[^"]+"' | sort -u | head -80; done
