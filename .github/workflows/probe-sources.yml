@@ -8,23 +8,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - run: pip install -q pymupdf
       - run: |
-          B=https://www2.allahabadhighcourt.in
           A="AdvocateLegalCatalogue/1.0"
-          curl -sS -L --max-time 60 -A "$A" $B/ilr/hindi.jsp -o h.html
-          python3 - <<'PY'
+          links() { echo "=== $1"; curl -sS -L --max-time 60 -A "$A" -o /tmp/p -w "HTTP %{http_code} %{content_type} %{size_download}B final=%{url_effective}\n" "$1"; python3 - <<'PY'
           import re
-          s=open("h.html",encoding="latin-1").read()
-          for m in re.finditer(r"<a[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", s, re.S):
+          s=open("/tmp/p",encoding="utf-8",errors="replace").read()
+          for m in re.finditer(r"<a[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", s, re.S|re.I):
               t=re.sub(r"\s+"," ",re.sub(r"<[^>]+>","",m.group(2))).strip()
-              print("A", m.group(1), "|", t[:80])
+              print("A", m.group(1), "|", t[:70])
+          for m in re.findall(r"<script[^>]*>(.*?)</script>", s, re.S):
+              if re.search(r"ajax|fetch\(|\.json|\.jsp|\.php", m): print("SCRIPT", re.sub(r"\s+"," ",m)[:1500])
+          print("TEXT", re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",re.sub(r"<(script|style).*?</\1>","",s,flags=re.S|re.I)))[:800])
           PY
-          for u in launch.jsp "" index.jsp english.jsp ilrEnglish.jsp; do echo "=== $B/ilr/$u"; curl -sS -L --max-time 40 -A "$A" -o /tmp/p -w "HTTP %{http_code} %{size_download}B\n" "$B/ilr/$u"; done
-          echo "=== wayback list"; curl -sS --max-time 60 "https://web.archive.org/cdx/search/cdx?url=www2.allahabadhighcourt.in/ilr/pdf/*&output=txt&fl=original&collapse=urlkey&limit=400" | sed 's/:80//' | sort -u | head -400
-          echo "=== wayback launch"; curl -sS -L --max-time 60 "https://web.archive.org/web/2026id_/https://www2.allahabadhighcourt.in/ilr/launch.jsp" -o l.html -w "HTTP %{http_code} %{size_download}B\n"; grep -oiE 'href="[^"]+"' l.html | sort -u | head -150
-          curl -sS -L --max-time 60 -A "$A" $B/ilr/pdf/ilr_hindi/jun2025_hindi.pdf -o j.pdf
-          python3 -c "
-          import pymupdf;d=pymupdf.open('j.pdf')
-          for i in range(4,10): print('--- page',i+1); print(d[i].get_text()[:2500])
-          print('--- page 20'); print(d[19].get_text()[:1500])"
+          }
+          links https://www2.allahabadhighcourt.in/misc/suvas/index.html
+          links https://www.allahabadhighcourt.in/ILR/newlaw2024.html
+          links https://www2.allahabadhighcourt.in/newlaunch.html
+          links https://www.allahabadhighcourt.in/ILR/
+          for p in ilr_english/jun2025.pdf ilr_english/jun2025_english.pdf jun2025.pdf 2025/jun2025.pdf ilr/jun2025.pdf; do curl -sS -L --max-time 30 -A "$A" -o /dev/null -w "$p HTTP %{http_code} %{content_type} %{size_download}B\n" "https://www2.allahabadhighcourt.in/ilr/pdf/$p"; done
