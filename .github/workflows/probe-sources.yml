@@ -9,8 +9,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - run: |
-          get() { echo "=== $1"; curl -sS -L --max-time 40 -A "AdvocateLegalCatalogue/1.0" -o /tmp/p -w "HTTP %{http_code} %{content_type} %{size_download}B final=%{url_effective}\n" "$1" || echo FAIL; head -c 6000 /tmp/p | tr -s ' \t\r\n' ' ' | sed 's/<script[^>]*>[^<]*<\/script>//g' | cut -c1-3500; echo; }
-          for u in https://mphc.gov.in/robots.txt https://mphc.gov.in/ilr/ https://mphc.gov.in/ilrs https://mphc.gov.in/ilr/journal.html "https://mphc.gov.in/ilr/ilr.monthlyissue.php" https://mphc.gov.in/ilr/old_pub.html https://mphc.gov.in/ilr/disclaimer.html \
-                   https://www2.allahabadhighcourt.in/robots.txt https://www2.allahabadhighcourt.in/ilr/ https://www2.allahabadhighcourt.in/ilr/launch.jsp https://www2.allahabadhighcourt.in/ilr/hindi.jsp https://www.allahabadhighcourt.in/robots.txt; do get "$u"; done
-          echo "=== links on ILR pages"
-          for u in https://mphc.gov.in/ilr/ https://mphc.gov.in/ilrs https://www2.allahabadhighcourt.in/ilr/ https://www2.allahabadhighcourt.in/ilr/launch.jsp; do echo "--- $u"; curl -sS -L --max-time 40 -A "AdvocateLegalCatalogue/1.0" "$u" | grep -oiE '(href|src|action)="[^"]+"' | sort -u | head -80; done
+          curl -sS -L --max-time 40 -A "AdvocateLegalCatalogue/1.0" https://www2.allahabadhighcourt.in/ilr/hindi.jsp -o h.html
+          echo "=== links"; grep -oiE '(href|src|action|url)\s*[:=]\s*["'"'"'][^"'"'"']+' h.html | sort -u
+          echo "=== scripts"; python3 - <<'PY'
+          import re
+          s=open("h.html",encoding="latin-1").read()
+          for m in re.findall(r"<script[^>]*>(.*?)</script>", s, re.S):
+              m=m.strip()
+              if m: print("----\n"+m[:4000])
+          i=s.find("<body"); print("=== body text"); print(re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",s[i:]))[:3000])
+          PY
