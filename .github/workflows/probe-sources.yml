@@ -6,19 +6,36 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
       - run: pip install -q pymupdf
       - run: |
-          A="AdvocateLegalCatalogue/1.0"; B=https://www.allahabadhighcourt.in/ILR
-          for f in SC_3564_2020_SC_29-Oct-2020.pdf ilr-2026/Sep2026.pdf ilr-2010/Jan2010.pdf; do curl -sS -L --max-time 120 -A "$A" -o "$(basename $f)" -w "$f HTTP %{http_code} %{content_type} %{size_download}B\n" "$B/$f"; done
-          python3 - <<'PY'
-          import pymupdf
-          d=pymupdf.open("SC_3564_2020_SC_29-Oct-2020.pdf"); print("SC pages",len(d))
-          print("\n".join(p.get_text() for p in d)[:5000])
-          for f in ("Sep2026.pdf","Jan2010.pdf"):
-              d=pymupdf.open(f); print("=====",f,"pages",len(d))
-              for i in list(range(0,8))+[20]:
-                  if i<len(d): print("--- page",i+1); print(d[i].get_text()[:2200])
+          python - <<'PY'
+          import json, tempfile, time, fitz
+          from pipeline import ilr_allahabad as I
+          en=I.issues_from_list(I.read(I.ENGLISH_LIST).decode("utf-8","replace"),I.ENGLISH_LIST,"en")
+          hi=I.issues_from_list(I.read(I.HINDI_LIST).decode("utf-8","replace"),I.HINDI_LIST,"hi")
+          print("LISTED en",len(en),"hi",len(hi))
+          want={"Vol-1-1999.pdf","Jan2001.pdf","Mar2005.pdf","Jan2008.pdf","Jun2012.pdf","Mar2016.pdf","june2020.pdf","June2020.pdf","Jan2022.pdf","Jul2024.pdf","Sep2026.pdf","jun2025_hindi.pdf","Oct2023_hindi.pdf"}
+          for it in en+hi:
+              name=it["url"].rsplit("/",1)[-1]
+              if name not in want: continue
+              want.discard(name)
+              t=time.time()
+              try:
+                  data=I.read(it["url"],I.MAX_PDF)
+                  with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+                      f.write(data);f.flush()
+                      entries,stats=I.parse_issue(f.name,it)
+                      if not entries:
+                          d=fitz.open(f.name)
+                          for i in range(min(8,len(d))): print("   RAW p",i+1,repr(d[i].get_text()[:400]))
+              except Exception as e:
+                  print("ERR",name,e);continue
+              print("ISSUE",name,len(data)//1024,"KB",stats,"cit",sum(1 for e in entries if e.get("citation")),"date",sum(1 for e in entries if e.get("date")),"judges",sum(1 for e in entries if e.get("judges")),"case",sum(1 for e in entries if e.get("case_no")),round(time.time()-t,1),"s")
+              for e in entries[:3]: print("   ",json.dumps(e,ensure_ascii=False)[:600])
+          print("NOT FOUND",want)
           PY
-          echo "=== eahcr"; curl -sS -L --max-time 60 -A "$A" https://eahcr.allahabadhighcourt.in/homepage -o e.html -w "HTTP %{http_code} %{size_download}B\n"; grep -oiE '(href|src|action|url)\s*[:=]\s*["'"'"'][^"'"'"']+' e.html | sort -u | head -60
