@@ -8,8 +8,9 @@ where the issue prints one, the citation such as "(2026) 9 ILRA 722". The title 
 alphabetical index (when the party name is found again on the judgment's page) or from the running header
 of the following pages (when it matches the parties printed in the head). A judgment whose title cannot be
 confirmed either way is left out; nothing is inferred. Hindi issues are listed whole, without entries,
-because their PDF text breaks Devanagari conjuncts. The PDFs stay on the court's site; each entry gives the
-PDF page where the judgment starts.
+because their PDF text breaks Devanagari conjuncts. Each entry gives the PDF page where the judgment starts.
+With ILR_BACKUP_DIR set, every issue PDF (English and Hindi) is also written there unchanged, named by its
+SHA-256, for release ilr-pdfs: the app then still opens the issue when the court's site is down.
 
 Usage: python -m pipeline.ilr_allahabad OUT_DIR [PREVIOUS_JSON]
 """
@@ -33,7 +34,8 @@ MAX_PDF = 80_000_000
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 SCHEMA = 1
-DONE = ("ok", "no_entries", "listed")  # an issue in one of these states is not fetched again
+DONE = ("ok", "no_entries", "listed")
+BACKUP = "https://github.com/sunny1991-co/court-judgments-app/releases/download/ilr-pdfs/"  # an issue in one of these states is not fetched again
 MAX_ISSUES_PER_RUN = int(os.environ.get("ILR_MAX_ISSUES", "400"))
 TIME_BUDGET = int(os.environ.get("ILR_TIME_BUDGET", str(5 * 3600)))
 
@@ -275,32 +277,55 @@ def main(out_dir, previous=None):
     if len(listed) < 50:
         raise RuntimeError(f"only {len(listed)} ILR issues listed; refusing to publish a short index")
     issues = dict(issues_prev)
+    backup_dir = os.environ.get("ILR_BACKUP_DIR")
+    if backup_dir:
+        os.makedirs(backup_dir, exist_ok=True)
+
+    def complete(old, it):
+        return (bool(old) and old.get("url") == it["url"] and old.get("status") in DONE
+                and (not backup_dir or bool(old.get("backup"))))
+
     started, done, failed = time.time(), 0, []
     for it in listed:
         old = issues.get(it["key"])
-        if old and old.get("url") == it["url"] and old.get("status") in DONE:
+        if complete(old, it):
             continue
         if done >= MAX_ISSUES_PER_RUN or time.time() - started > TIME_BUDGET:
             break
-        if it["lang"] != "en":
-            # Hindi issues are listed as whole issues: their PDF text breaks conjuncts, so names would be wrong.
+        if it["lang"] != "en" and not backup_dir:
+            # Hindi issues are listed whole: their PDF text breaks conjuncts, so names would be wrong.
             issues[it["key"]] = dict(it, status="listed", entries=[])
             continue
         try:
             data = read(it["url"], MAX_PDF)
-            with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
-                f.write(data)
-                f.flush()
-                entries, stats = parse_issue(f.name, it)
-            issues[it["key"]] = dict(it, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data),
-                                     status="ok" if entries else "no_entries", entries=entries, **stats)
+            if not data.startswith(b"%PDF"):
+                raise ValueError("not a PDF")
+            sha = hashlib.sha256(data).hexdigest()
+            if (old and old.get("url") == it["url"] and old.get("status") in DONE
+                    and old.get("sha256", sha) == sha):
+                rec = dict(old)  # already indexed from these very bytes: only the backup is added
+            elif it["lang"] != "en":
+                rec = dict(it, status="listed", entries=[])
+            else:
+                with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+                    f.write(data)
+                    f.flush()
+                    entries, stats = parse_issue(f.name, it)
+                rec = dict(it, status="ok" if entries else "no_entries", entries=entries, **stats)
+            rec.update(sha256=sha, bytes=len(data))
+            if backup_dir:
+                # The issue exactly as the court publishes it, kept so the app still opens it if the site is down.
+                with open(os.path.join(backup_dir, sha + ".pdf"), "wb") as f:
+                    f.write(data)
+                rec["backup"] = BACKUP + sha + ".pdf"
+            issues[it["key"]] = rec
         except Exception as e:  # keep the previous copy of this issue, if any
             failed.append(it["key"])
             print("ILR issue failed:", it["url"], type(e).__name__, str(e)[:200], file=sys.stderr)
         done += 1
     if failed and len(failed) == done:
         raise RuntimeError(f"all {done} ILR issues fetched in this run failed; refusing to publish")
-    pending = [it["key"] for it in listed if issues.get(it["key"], {}).get("status") not in DONE]
+    pending = [it["key"] for it in listed if not complete(issues.get(it["key"]), it)]
     total = sum(len(v.get("entries", [])) for v in issues.values())
     out = {"schema": SCHEMA, "source": [ENGLISH_LIST, HINDI_LIST],
            "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
