@@ -70,8 +70,8 @@ def issues_from_list(html, base, lang):
     html = re.sub(r"<!--.*?-->", "", html, flags=re.S)  # commented-out (unpublished) months
     for href, text in re.findall(r"<a[^>]*href=[\"']([^\"']+\.pdf)[\"'][^>]*>(.*?)</a>", html, re.S | re.I):
         url = urljoin(base, href.strip())
-        if urlsplit(url).hostname not in HOSTS:
-            continue
+        if urlsplit(url).hostname not in HOSTS or not re.search(r"/(?:ilr-(?:19|20)\d{2}|ilr_hindi)/[^/]+$", url):
+            continue  # only monthly issues (the list page also links court orders)
         name = url.rsplit("/", 1)[-1]
         y = re.search(r"((?:19|20)\d{2})", name) or re.search(r"ilr-((?:19|20)\d{2})/", url)
         m = re.match(r"([a-z]{3})", name.lower())
@@ -257,7 +257,7 @@ def parse_issue(path, issue):
                 if int(y) == issue["year"] and int(pg) == p:
                     e["citation"] = f"({int(y)}) {int(v)} ILRA {int(pg)}"
             entries.append(e)
-    stats["entries"] = len(entries)
+    stats["found"] = len(entries)
     return entries, stats
 
 
@@ -298,6 +298,8 @@ def main(out_dir, previous=None):
             failed.append(it["key"])
             print("ILR issue failed:", it["url"], type(e).__name__, str(e)[:200], file=sys.stderr)
         done += 1
+    if failed and len(failed) == done:
+        raise RuntimeError(f"all {done} ILR issues fetched in this run failed; refusing to publish")
     pending = [it["key"] for it in listed if issues.get(it["key"], {}).get("status") not in DONE]
     total = sum(len(v.get("entries", [])) for v in issues.values())
     out = {"schema": SCHEMA, "source": [ENGLISH_LIST, HINDI_LIST],

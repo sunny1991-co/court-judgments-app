@@ -6,10 +6,9 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 300
     env:
       ILR_FIRST_RUN: '1'
-      ILR_MAX_ISSUES: '30'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,12 +16,14 @@ jobs:
       - run: pip install -q pymupdf
       - run: python -W ignore -m pipeline.ilr_allahabad out
       - run: |
-          ls -la out
+          gzip -k out/ilr_allahabad.json; ls -la out
           python - <<'PY'
           import json
           d=json.load(open("out/ilr_allahabad.json"))
           from collections import Counter
-          c=Counter(v["status"] for v in d["issues"].values()); print("STATUS",dict(c))
-          for k,v in list(d["issues"].items())[:40]:
-              e=v.get("entries",[]); print("ISS",k,v["status"],len(e),sum(1 for x in e if x.get("citation")),v.get("starts"))
+          print("STATUS",dict(Counter(v["status"] for v in d["issues"].values())))
+          by={}
+          for k,v in d["issues"].items():
+              e=v.get("entries",[]); y=v["year"]; a=by.setdefault(y,[0,0,0,0]); a[0]+=1; a[1]+=len(e); a[2]+=sum(1 for x in e if x.get("citation")); a[3]+=v.get("starts") or 0
+          for y in sorted(by): print("YEAR",y,"issues",by[y][0],"entries",by[y][1],"citations",by[y][2],"heads",by[y][3])
           PY
