@@ -62,7 +62,8 @@ def make_pdf(path, pages):
 def test_issue_list_reads_only_published_court_pdfs():
     html = ('<a href="ilr-2026/Aug2026.pdf">Aug</a><a href="ilr-2026/Sep2026.pdf">Sep</a>'
             '<!-- <a href="ilr-2026/Oct2026.pdf">Oct</a> -->'
-            '<a href="https://example.com/ilr-2026/Nov2026.pdf">Nov</a><a href="ilr-2026/Aug2026.pdf">Aug</a>')
+            '<a href="https://example.com/ilr-2026/Nov2026.pdf">Nov</a><a href="ilr-2026/Aug2026.pdf">Aug</a>'
+            '<a href="SC_3564_2020_SC_29-Oct-2020.pdf">Order dated 29th October 2020</a>')
     got = I.issues_from_list(html, I.ENGLISH_LIST, "en")
     assert [x["url"] for x in got] == ["https://www.allahabadhighcourt.in/ILR/ilr-2026/Aug2026.pdf",
                                        "https://www.allahabadhighcourt.in/ILR/ilr-2026/Sep2026.pdf"]
@@ -74,7 +75,7 @@ def test_judgments_are_read_from_their_printed_head(tmp_path):
     # The index is on the first PDF page; printed page 1 is PDF page 2.
     make_pdf(str(pdf), [INDEX, FIRST, SECOND, THIRD])
     entries, stats = I.parse_issue(str(pdf), ISSUE)
-    assert stats["starts"] == 2
+    assert stats["starts"] == 2 and stats["found"] == 2
     first, second = entries
     assert first == {"title": "Aashi Bhardwaj Vs. Shri Akshay Kaushik", "page": 1, "pdf_page": 2,
                      "date": "2026-09-28", "bench": "Allahabad",
@@ -165,7 +166,7 @@ def test_a_short_listing_is_refused(tmp_path, monkeypatch):
 def test_unchanged_index_is_published_byte_for_byte(tmp_path, monkeypatch):
     listed = "".join(f'<a href="ilr-2020/Jan{2000 + n}.pdf">Jan</a>' for n in range(60))
     monkeypatch.setattr(I, "read", lambda url, limit=0: listed.encode() if url == I.ENGLISH_LIST else b"")
-    monkeypatch.setattr(I, "parse_issue", lambda path, it: ([], {"pdf_pages": 1, "index_rows": 0, "starts": 0}))
+    monkeypatch.setattr(I, "parse_issue", lambda path, it: ([], {"pdf_pages": 1, "index_rows": 0, "starts": 0, "found": 0}))
     monkeypatch.setattr(I, "MAX_PDF", 10)
     monkeypatch.setenv("ILR_FIRST_RUN", "1")
     I.main(str(tmp_path / "a"))
@@ -184,3 +185,17 @@ def test_app_links_only_to_the_courts_own_ilr_pdfs():
     assert 'if(iss.lang!=="en"||!ILR_PDF.test(iss.url||""))continue;' in app
     web = Path(".github/workflows/web-data.yml").read_text()
     assert '"ILR Allahabad index"' in web and "gh release download ilr-data -p ilr_allahabad.json -D web" in web
+
+
+def test_a_run_where_every_issue_fails_is_not_published(tmp_path, monkeypatch):
+    listed = "".join(f'<a href="ilr-2020/Jan{2000 + n}.pdf">Jan</a>' for n in range(60))
+
+    def fake_read(url, limit=0):
+        if url in (I.ENGLISH_LIST, I.HINDI_LIST):
+            return listed.encode() if url == I.ENGLISH_LIST else b""
+        raise OSError("site down")
+    monkeypatch.setattr(I, "read", fake_read)
+    monkeypatch.setenv("ILR_FIRST_RUN", "1")
+    with pytest.raises(RuntimeError, match="refusing to publish"):
+        I.main(str(tmp_path / "out"))
+    assert not (tmp_path / "out" / "ilr_allahabad.json").exists()
