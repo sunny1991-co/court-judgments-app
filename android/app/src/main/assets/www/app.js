@@ -16,7 +16,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 async function getJSON(name) {
   if (cache[name] && !fresh) return cache[name];
   let j = null, last = null;
-  const own = { "mp_legal.json": "mp-legal-data", "rj_legal.json": "state-legal-data", "up_legal.json": "state-legal-data", "ilr_allahabad.json": "ilr-data" }[name];
+  const own = { "mp_legal.json": "mp-legal-data", "rj_legal.json": "state-legal-data", "up_legal.json": "state-legal-data", "ilr_allahabad.json": "ilr-data", "mp_patrika.json.gz": "patrika-data" }[name];
   for (const base of [MIRROR, own ? `https://github.com/sunny1991-co/court-judgments-app/releases/download/${own}/` : DATA]) {
     try {
       const r = await fetch("/data?u=" + encodeURIComponent(base + name) + (fresh ? "&fresh=1" : ""));
@@ -341,6 +341,7 @@ async function showJournal() {
     const j=$("#jjournal").value,y=$("#jyear").value.trim(),p=$("#jpage").value.trim(),q=$("#jq").value.trim();
     if((y&&!/^(19|20)\d{2}$/.test(y))||(p&&!/^\d+$/.test(p))){status("सही Citation वर्ष और पृष्ठ/क्रमांक लिखें।");return;}
     if(j==="ILRA"){go.disabled=true;try{await showIlr(root,y,p,q);}finally{go.disabled=false;}return;}
+    if(j==="PATRIKA"){go.disabled=true;try{await showPatrika(root,y,p,q);}finally{go.disabled=false;}return;}
     const c=court.value==="sc"?null:m.hc[+court.value], files=c?c.shards[+shard.value]?.files||[]:[m.sc.file];
     if(!files.length){status("इस न्यायालय का डेटा उपलब्ध नहीं।");return;}
     const matches=[], seen=new Set(), ok=q?matcher(q):()=>true;
@@ -447,6 +448,54 @@ async function showIlr(root,y,p,q){
   }).join("")+(hindi.length?'<article class="card"><b>ILR इलाहाबाद — हिंदी अंक</b><p class="hint">पूरे अंक की मूल PDF (हिंदी अंकों में अलग-अलग फैसलों की सूची नहीं बनाई गई)। "बैकअप" हमारी रखी हुई वही PDF है, कोर्ट की site बंद हो तब काम आती है।</p>'+
     hindi.map(x=>'<a class="btn" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(ilrIssueName(x))+' ↗</a>'+
       (ilrBackup(x)?' <a class="btn" href="'+esc(ilrBackup(x))+'" target="_blank" rel="noopener">'+esc(ilrIssueName(x))+' बैकअप ↗</a>':'')).join(" ")+'</article>':"");
+}
+
+// KaagazKit फ़ैसला पत्रिका (MP): the High Court's own AFR judgments with the laws, sections and citations
+// each judgment prints, read from its PDF by fixed rules (pipeline/mp_patrika.py). No summaries.
+const PATRIKA_PDF=/^https:\/\/mphc\.gov\.in\/(?:storage\/upload|upload)\/[^?#\s]+\.pdf$/;
+const PATRIKA_BACKUP=/^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/journal-pdfs-[0-9a-f]{2}\/[0-9a-f]{64}\.pdf$/;
+function patrikaItems(data){
+  const c=data?.cols||[], at=k=>c.indexOf(k);
+  if(data?.schema!==1||at("citation")!==0||at("cites")<0)return [];
+  const cited={};
+  const rows=(data.rows||[]).map(r=>Object.fromEntries(c.map((k,i)=>[k,r[i]]))).filter(r=>PATRIKA_PDF.test(r.pdf||""));
+  for(const r of rows)for(const x of r.cites||[])cited[x]=(cited[x]||0)+1;
+  return rows.map(r=>{
+    const acts=(r.acts||[]).filter(a=>Array.isArray(a)&&typeof a[0]==="string");
+    const actText=acts.map(([n,s])=>(s||[]).map(x=>n+" "+x+" section "+x+" article "+x).join(" ")+" "+n).join(" ");
+    return {r,acts,citedBy:r.citation?cited[r.citation]||0:0,year:+String(r.date).slice(0,4),
+      text:norm([r.citation,r.case,r.date,r.pet,r.res,r.judge,r.pet_adv,r.res_adv,actText,(r.cites||[]).join(" ")].join(" "))};
+  });
+}
+function patrikaCite(q){
+  const s=String(q||"").toUpperCase().replace(/\s+/g,"");
+  return /^(\((19|20)\d{2}\)\d{1,3}SCC\d{1,4}|(19|20)\d{2}SCCONLINE(SC|MP)\d{1,6}|AIR(19|20)\d{2}(SC|MP)\d{1,5}|(19|20)\d{2}:MPHC-(JBP|IND|GWL):\d{1,7}|(19|20)\d{2}INSC\d{1,5}|\((19|20)\d{2}\)\d{1,2}SCR\d{1,4}|(19|20)\d{2}\(\d\)MPLJ\d{1,4})$/.test(s)?s:"";
+}
+async function showPatrika(root,y,p,q){
+  busy("फ़ैसला पत्रिका खोल रहे हैं…");
+  let data;
+  try{data=await getJSON("mp_patrika.json.gz");}catch(_){if(root.isConnected)status("पत्रिका नहीं मिली; इंटरनेट जाँचकर फिर खोजें।");return;}
+  if(!root.isConnected)return;
+  const all=patrikaItems(data), cq=patrikaCite(q);
+  // A citation typed whole, e.g. "(2017) 9 SCC 1": only judgments that cite exactly that (or are that) one.
+  const qq=q.replace(/धारा|दफ़ा|दफा/g," section ").replace(/अनुच्छेद/g," article ").trim();
+  const ok=cq?(x=>patrikaCite(x.r.citation)===cq||(x.r.cites||[]).some(c=>patrikaCite(c)===cq)):qq?matcher(qq):()=>true;
+  const hits=all.filter(x=>(!y||x.year===+y||String(x.r.citation).startsWith(y+":"))&&(!p||String(x.r.citation).endsWith(":"+p))&&ok(x));
+  const shown=hits.slice(0,150);
+  status(hits.length.toLocaleString("en-IN")+" फैसले मिले · पत्रिका में कुल "+all.length.toLocaleString("en-IN")+" फैसले (MP हाई कोर्ट के AFR"+(data.pending?"; "+Number(data.pending).toLocaleString("en-IN")+" और जुड़ रहे हैं":"")+")"+(hits.length>shown.length?" · पहले "+shown.length+" दिखाए":"")+"। कानून और हवाले फ़ैसले के text से नियमों द्वारा निकाले गए हैं — मूल PDF से पुष्टि करें।");
+  root.innerHTML=shown.map(({r,acts,citedBy})=>{
+    const meta=["KaagazKit फ़ैसला पत्रिका · MP हाई कोर्ट (AFR)",r.date?"निर्णय: "+r.date:""].filter(Boolean).join(" · ");
+    const law=acts.map(([n,sec])=>'<span class="tag">'+esc(n)+(sec&&sec.length?" — "+esc(sec.join(", ")):"")+'</span>').join(" ");
+    const cit=(r.cites||[]).slice(0,25);
+    return '<article class="card"><b>'+esc([r.pet,r.res].filter(Boolean).join(" Vs. ")||r.case)+'</b><p class="hint">'+esc(meta)+'</p>'+
+      (r.citation?'<p class="hint">Neutral Citation: <b>'+esc(r.citation)+'</b>'+(citedBy?' · पत्रिका के '+citedBy+' अन्य फ़ैसलों में उल्लेख':'')+'</p>':'')+
+      (r.case?'<p class="hint">'+esc(r.case)+'</p>':'')+(r.judge?'<p class="hint">'+esc(r.judge)+'</p>':'')+
+      ((r.pet_adv||r.res_adv)?'<p class="hint">अधिवक्ता: '+esc([r.pet_adv,r.res_adv].filter(Boolean).join(" / "))+'</p>':'')+
+      (law?'<p class="hint">फ़ैसले में उल्लेखित कानून:</p><div>'+law+'</div>':'')+
+      (cit.length?'<p class="hint">फ़ैसले में उद्धृत: '+esc(cit.join("; "))+((r.cites||[]).length>cit.length?" …":"")+'</p>':'')+
+      '<a class="btn" href="'+esc(r.pdf)+'" target="_blank" rel="noopener">मूल PDF (MP हाई कोर्ट) ↗</a>'+
+      (PATRIKA_BACKUP.test(r.backup||"")?' <a class="btn" href="'+esc(r.backup)+'" target="_blank" rel="noopener">बैकअप PDF ↗</a>':'')+'</article>';
+  }).join("");
 }
 
 async function showSC() {
