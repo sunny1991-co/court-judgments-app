@@ -19,7 +19,7 @@ jobs:
           en=I.issues_from_list(I.read(I.ENGLISH_LIST).decode("utf-8","replace"),I.ENGLISH_LIST,"en")
           hi=I.issues_from_list(I.read(I.HINDI_LIST).decode("utf-8","replace"),I.HINDI_LIST,"hi")
           print("LISTED en",len(en),"hi",len(hi))
-          want={"Vol-2-1999.pdf","Feb2001.pdf","Jun2003.pdf","Jul2006.pdf","May2008.pdf","Sep2009.pdf","Nov2011.pdf","Jun2012.pdf","Apr2014.pdf","Mar2016.pdf","Oct2019.pdf","June2020.pdf","Jan2022.pdf","Sep2026.pdf"}
+          want={"Vol-3-1999.pdf","Feb2001.pdf","Mar2002.pdf","Apr2004.pdf","Mar2005.pdf","Sep2007.pdf","Jan2008.pdf","Sep2009.pdf","Jun2012.pdf","Mar2016.pdf","Jan2022.pdf","Jul2024.pdf","Sep2026.pdf"}
           for it in en+hi:
               name=it["url"].rsplit("/",1)[-1]
               if name not in want: continue

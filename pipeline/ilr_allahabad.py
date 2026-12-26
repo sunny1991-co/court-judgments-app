@@ -104,6 +104,32 @@ def _tokens(title):
     return words[:3]
 
 
+SHIFTED_DATED = "'$7('"
+
+
+def _vowels(s):
+    letters = [c for c in s.lower() if "a" <= c <= "z"]
+    return sum(c in "aeiou" for c in letters) / len(letters) if len(letters) >= 3 else 0.0
+
+
+def unshift(text):
+    """Some 1999-2001 issues use a font whose text is stored shifted by 29 code points ("'$7('" = "DATED").
+    Decode only on such pages, and only lines that are clearly shifted; keep everything else as printed."""
+    if SHIFTED_DATED not in text:
+        return text
+    out, last = [], None
+    for l in text.split("\n"):  # not splitlines(): the shifted ":" is stored as \x1d, a line separator
+        if not re.search(r"[a-z]", l):
+            d = "".join(chr(ord(c) + 29) if 0 < ord(c) < 0x5E and c not in " \t\r" else c for c in l)
+            if _vowels(d) > _vowels(l) + 0.1:
+                l = d.replace("\u00bd", "...")
+        l = l.replace("\u2556", "\u2019")
+        if l != last:
+            out.append(l)
+        last = l
+    return "\n".join(out)
+
+
 def printed_page(text):
     """Printed page number in a page's running header."""
     for l in [l.strip() for l in text.splitlines() if l.strip()][:4]:
@@ -127,7 +153,7 @@ def parse_index(pages):
     """{printed page: title} from the issue's alphabetical index, when the issue has one."""
     out = {}
     for t in pages:
-        if "INDEX" not in t.upper():
+        if len(INDEX_EN.findall(t)) < 3:
             continue
         for m in INDEX_EN.finditer(t):
             title = re.sub(r"\s+", " ", m.group("title")).strip(" .-")
@@ -154,8 +180,14 @@ def block_details(block):
     judges, i = [], 0
     if lines and re.fullmatch(r"BEFORE", lines[0], re.I):
         i = 1
-        while i < vs and re.search(r"\bHON", lines[i], re.I) and len(lines[i]) < 120:
-            judges.append(lines[i])
+        while i < vs and len(lines[i]) < 120:
+            if re.search(r"\bHON", lines[i], re.I):
+                if not judges or lines[i] != judges[-1]:
+                    judges.append(lines[i])
+            elif judges and not re.search(r"\bJ\.?,?$", judges[-1]) and not re.search(r"\bNo\b", lines[i], re.I) and len(lines[i]) < 60:
+                judges[-1] += " " + lines[i]
+            else:
+                break
             i += 1
     if judges:
         d["judges"] = judges
@@ -173,9 +205,6 @@ def block_details(block):
     res = PARTY_END.sub("", " ".join(tail)).strip(" .")
     if pet and res:
         d["_parties"] = f"{pet} Vs. {res}"
-    c = CITATION.search(block[:m.start()] + block[m.end():m.end() + 400])
-    if c:
-        d["_citation"] = (int(c.group(1)), int(c.group(2)), int(c.group(3)))
     return d
 
 
@@ -184,7 +213,7 @@ def parse_issue(path, issue):
     import fitz  # PyMuPDF
     fitz.TOOLS.mupdf_display_errors(False)
     doc = fitz.open(path)
-    pages = [p.get_text() for p in doc]
+    pages = [unshift(p.get_text()) for p in doc]
     n = len(pages)
     index = parse_index(pages[:40])
     stats = {"pdf_pages": n, "index_rows": len(index), "starts": 0}
@@ -194,6 +223,7 @@ def parse_issue(path, issue):
             stats["starts"] += 1
             block = t[m.start():] + "\n" + (pages[i + 1] if i + 1 < n else "")
             d = block_details(block)
+            above = CITATION.findall(t[max(0, m.start() - 400):m.start()])
             p = printed_page(t)
             # The judgment's own page: the printed page of the page it starts on.
             title = index.get(p) if p else None
@@ -220,9 +250,9 @@ def parse_issue(path, issue):
             for k in ("date", "bench", "case_no", "judges"):
                 if k in d:
                     e[k] = d[k]
-            c = d.get("_citation")
-            if c and c[0] == issue["year"] and c[2] == p:
-                e["citation"] = f"({c[0]}) {c[1]} ILRA {c[2]}"
+            for y, v, pg in above[-1:]:
+                if int(y) == issue["year"] and int(pg) == p:
+                    e["citation"] = f"({int(y)}) {int(v)} ILRA {int(pg)}"
             e["id"] = hashlib.sha1(f"{issue['key']}:{p}:{title}".encode()).hexdigest()[:16]
             entries.append(e)
     stats["entries"] = len(entries)
