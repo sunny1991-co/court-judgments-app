@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import fitz
+fitz.TOOLS.mupdf_display_errors(False)   # broken embedded fonts are common; the text is still read
 
 BUCKET = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/"
 
