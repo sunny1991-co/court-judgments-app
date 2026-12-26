@@ -2,11 +2,14 @@
 
 The High Court publishes every monthly issue as a free PDF: English issues are listed at
 https://www.allahabadhighcourt.in/ILR/ and Hindi issues at https://www2.allahabadhighcourt.in/ilr/hindi.jsp.
-For each issue we read its alphabetical index (party names and printed page numbers) and the first page of
-each reported judgment (date, bench, case number, judges and, where the issue prints it, the citation such as
-"(2025) 6 ILRA 2"). Only what the issue itself prints is recorded; nothing is inferred. An entry is kept only
-when the party names from the index are found again on the judgment's first page. The PDFs stay on the
-court's site: each entry links to the official PDF at the judgment's page.
+For each English issue we find every reported judgment by its printed head ("ORIGINAL JURISDICTION ...
+DATED: ALLAHABAD 12.01.2010") and record what the issue prints there: date, bench, judges, case number and,
+where the issue prints one, the citation such as "(2026) 9 ILRA 722". The title comes from the issue's
+alphabetical index (when the party name is found again on the judgment's page) or from the running header
+of the following pages (when it matches the parties printed in the head). A judgment whose title cannot be
+confirmed either way is left out; nothing is inferred. Hindi issues are listed whole, without entries,
+because their PDF text breaks Devanagari conjuncts. The PDFs stay on the court's site; each entry gives the
+PDF page where the judgment starts.
 
 Usage: python -m pipeline.ilr_allahabad OUT_DIR [PREVIOUS_JSON]
 """
@@ -30,6 +33,7 @@ MAX_PDF = 80_000_000
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 SCHEMA = 1
+DONE = ("ok", "no_entries", "listed")  # an issue in one of these states is not fetched again
 MAX_ISSUES_PER_RUN = int(os.environ.get("ILR_MAX_ISSUES", "400"))
 TIME_BUDGET = int(os.environ.get("ILR_TIME_BUDGET", str(5 * 3600)))
 
@@ -245,15 +249,13 @@ def parse_issue(path, issue):
             if key in seen:
                 continue
             seen.add(key)
-            e = {"title": title, "page": p, "pdf_page": i + 1, "year": issue["year"], "month": issue["month"],
-                 "url": issue["url"]}
+            e = {"title": title, "page": p, "pdf_page": i + 1}
             for k in ("date", "bench", "case_no", "judges"):
                 if k in d:
                     e[k] = d[k]
             for y, v, pg in above[-1:]:
                 if int(y) == issue["year"] and int(pg) == p:
                     e["citation"] = f"({int(y)}) {int(v)} ILRA {int(pg)}"
-            e["id"] = hashlib.sha1(f"{issue['key']}:{p}:{title}".encode()).hexdigest()[:16]
             entries.append(e)
     stats["entries"] = len(entries)
     return entries, stats
@@ -276,7 +278,7 @@ def main(out_dir, previous=None):
     started, done, failed = time.time(), 0, []
     for it in listed:
         old = issues.get(it["key"])
-        if old and old.get("url") == it["url"] and old.get("status") == "ok":
+        if old and old.get("url") == it["url"] and old.get("status") in DONE:
             continue
         if done >= MAX_ISSUES_PER_RUN or time.time() - started > TIME_BUDGET:
             break
@@ -291,12 +293,12 @@ def main(out_dir, previous=None):
                 f.flush()
                 entries, stats = parse_issue(f.name, it)
             issues[it["key"]] = dict(it, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data),
-                                     status="ok" if entries else "no_index", entries=entries, **stats)
+                                     status="ok" if entries else "no_entries", entries=entries, **stats)
         except Exception as e:  # keep the previous copy of this issue, if any
             failed.append(it["key"])
             print("ILR issue failed:", it["url"], type(e).__name__, str(e)[:200], file=sys.stderr)
         done += 1
-    pending = [it["key"] for it in listed if issues.get(it["key"], {}).get("status") not in ("ok", "no_index", "listed")]
+    pending = [it["key"] for it in listed if issues.get(it["key"], {}).get("status") not in DONE]
     total = sum(len(v.get("entries", [])) for v in issues.values())
     out = {"schema": SCHEMA, "source": [ENGLISH_LIST, HINDI_LIST],
            "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -306,6 +308,8 @@ def main(out_dir, previous=None):
                         "with_citation": sum(1 for v in issues.values() for e in v.get("entries", []) if e.get("citation"))}}
     if total < sum(len(v.get("entries", [])) for v in issues_prev.values()):
         raise RuntimeError("ILR index shrank; refusing to publish")
+    if prev and issues == issues_prev and not failed:
+        out = prev  # nothing new: publish the same bytes, so the website is not redeployed
     with open(os.path.join(out_dir, "ilr_allahabad.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print(json.dumps(out["last_run"]))
