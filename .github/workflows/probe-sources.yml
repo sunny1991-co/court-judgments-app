@@ -11,15 +11,20 @@ jobs:
       - run: pip install -q pymupdf
       - run: |
           B=https://www2.allahabadhighcourt.in
-          get() { echo "=== $1"; curl -sS -L --max-time 60 -A "AdvocateLegalCatalogue/1.0" -o /tmp/p -w "HTTP %{http_code} %{content_type} %{size_download}B\n" "$1" || echo FAIL; }
-          for u in $B/ilr/search.jsp $B/ilr/data_analysis/bookSearch.jsp $B/ilr/publications.jsp https://www.allahabadhighcourt.in/publications.html; do get $u; grep -oiE '(href|src|action|url)\s*[:=]\s*["'"'"'][^"'"'"']+' /tmp/p | sort -u | head -60; python3 -c "
-          import re;s=open('/tmp/p',encoding='latin-1').read()
-          for m in re.findall(r'<script[^>]*>(.*?)</script>', s, re.S):
-              if 'ajax' in m or 'fetch' in m or 'url' in m.lower(): print('SCRIPT', m.strip()[:2500])
-          for f in re.findall(r'<form.*?</form>', s, re.S|re.I): print('FORM', re.sub(r'\s+',' ',f)[:1500])
-          print('TEXT', re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',re.sub(r'<(script|style).*?</\1>','',s,flags=re.S)))[:1500])"; done
-          get $B/ilr/pdf/ilr_hindi/jun2025_hindi.pdf; cp /tmp/p j.pdf
+          A="AdvocateLegalCatalogue/1.0"
+          curl -sS -L --max-time 60 -A "$A" $B/ilr/hindi.jsp -o h.html
+          python3 - <<'PY'
+          import re
+          s=open("h.html",encoding="latin-1").read()
+          for m in re.finditer(r"<a[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", s, re.S):
+              t=re.sub(r"\s+"," ",re.sub(r"<[^>]+>","",m.group(2))).strip()
+              print("A", m.group(1), "|", t[:80])
+          PY
+          for u in launch.jsp "" index.jsp english.jsp ilrEnglish.jsp; do echo "=== $B/ilr/$u"; curl -sS -L --max-time 40 -A "$A" -o /tmp/p -w "HTTP %{http_code} %{size_download}B\n" "$B/ilr/$u"; done
+          echo "=== wayback list"; curl -sS --max-time 60 "https://web.archive.org/cdx/search/cdx?url=www2.allahabadhighcourt.in/ilr/pdf/*&output=txt&fl=original&collapse=urlkey&limit=400" | sed 's/:80//' | sort -u | head -400
+          echo "=== wayback launch"; curl -sS -L --max-time 60 "https://web.archive.org/web/2026id_/https://www2.allahabadhighcourt.in/ilr/launch.jsp" -o l.html -w "HTTP %{http_code} %{size_download}B\n"; grep -oiE 'href="[^"]+"' l.html | sort -u | head -150
+          curl -sS -L --max-time 60 -A "$A" $B/ilr/pdf/ilr_hindi/jun2025_hindi.pdf -o j.pdf
           python3 -c "
-          import pymupdf;d=pymupdf.open('j.pdf');print('pages',len(d))
-          for i in (0,1,2,3,10): 
-              if i<len(d): print('--- page',i+1); print(d[i].get_text()[:1800])"
+          import pymupdf;d=pymupdf.open('j.pdf')
+          for i in range(4,10): print('--- page',i+1); print(d[i].get_text()[:2500])
+          print('--- page 20'); print(d[19].get_text()[:1500])"
