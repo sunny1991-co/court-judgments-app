@@ -165,3 +165,42 @@ def test_missing_index_is_not_replaced_by_an_empty_one(monkeypatch, tmp_path):
     monkeypatch.setattr(h, "inventory", lambda repo: {"manifest.json": ("u", 1, "", 1)})
     with pytest.raises(RuntimeError, match="missing from data-latest"):
         h.main(tmp_path)
+
+
+def test_mp_afr_is_taken_from_the_ecourts_copy_only_when_certain():
+    from pipeline import hc_pdf_archive as H
+    src = "https://mphc.gov.in/storage/upload/indore/MPHCIND/1997/CRA/1299/CRA_1299_1997_FinalOrder_22-Jan-2013.pdf"
+    other = "https://mphc.gov.in/storage/upload/jabalpur/MPHCJB/2020/WA/270/WA_270_2020_FinalOrder_19-09-2024_digi.pdf"
+    two = "https://mphc.gov.in/storage/upload/jabalpur/MPHCJB/2011/WP/5/WP_5_2011_FinalOrder_20-Dec-2014.pdf"
+    cols = ["citation", "case", "date", "pet", "res", "pet_adv", "res_adv", "pdf", "hi_pdf", "afr", "judge"]
+    mp = {"cols": cols, "rows": [
+        ["", "CRA 1299/1997", "2013-01-22", "", "", "", "", src, "", 1, ""],
+        ["", "WA 270/2020", "2024-09-19", "", "", "", "", other, "", 1, ""],      # no eCourts order that day
+        ["", "WP 5/2011", "2014-12-20", "", "", "", "", two, "", 1, ""],          # two orders that day: unsure
+        ["", "CRA 1/2013", "2013-01-22", "", "", "", "", src.replace("1299", "1"), "", 0, ""]]}  # not AFR
+    ec = {"cols": H.EC_COLS, "rows": [
+        ["CRA/1299/1997 of DILIP Vs STATE", "", "MPHC020122271997", "2013-01-22", "", "", "mphc_db_ind",
+         "MPHC020122271997_1_2013-01-22.pdf", 2013, ""],
+        ["WA/270/2020 of X Vs Y", "", "MPHC010000012020", "2024-09-18", "", "", "mphc_db_jbp",
+         "MPHC010000012020_1_2024-09-18.pdf", 2024, ""],
+        ["WP/5/2011 of A Vs B", "", "MPHC010000052011", "2014-12-20", "", "", "mphc_db_jbp",
+         "MPHC010000052011_1_2014-12-20.pdf", 2014, ""],
+        ["WP/5/2011 of A Vs B", "", "MPHC010000052011", "2014-12-20", "", "", "mphc_db_jbp",
+         "MPHC010000052011_2_2014-12-20.pdf", 2014, ""],
+        ["CRA/1/2013 of bad Vs bench", "", "MPHC0", "2013-01-22", "", "", "evil", "x.pdf", 2013, ""]]}
+    assets = {"hc_23_23_2013_1.json.gz": ec, "mphc_cit_2013.json.gz": mp}
+    pending = H.gather(lambda n: assets[n], assets)
+    eco = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/year=2013/court=23_23/bench=mphc_db_ind/MPHC020122271997_1_2013-01-22.pdf"
+    assert pending[eco] == {"court": "MP", "kind": "afr", "date": "2013-01-22", "for": src}
+    assert src not in pending                      # kept once, from eCourts
+    assert other in pending and two in pending     # no certain eCourts order: the court's own link
+    assert len(pending) == 3
+    assert not H.allowed(eco.replace("mphc_db_ind", "evil"))
+    assert not H.allowed(eco.replace("MPHC020122271997_1", "../x"))
+    assert H.order_date(other) == "2024-09-19" and H.order_date(src) == "2013-01-22"
+
+
+def test_app_offers_the_ecourts_backup_on_the_mphc_card():
+    from pathlib import Path
+    app = Path("android/app/src/main/assets/www/app.js").read_text()
+    assert 'typeof e.for === "string" && /^https:\\/\\/mphc\\.gov\\.in\\//.test(e.for) && !m.has(e.for)' in app

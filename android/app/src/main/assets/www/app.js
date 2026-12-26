@@ -95,7 +95,11 @@ let hcBackup = null, hcBackupLoad = null;
 function loadHcBackup() {
   if (!hcBackupLoad) hcBackupLoad = getJSON("hc_pdf_archive.json.gz").then(d => {
     const m = new Map();
-    for (const [src, e] of Object.entries(d?.entries || {})) if (HC_BACKUP_URL.test(e?.url || "")) m.set(src, e.url);
+    for (const [src, e] of Object.entries(d?.entries || {})) if (HC_BACKUP_URL.test(e?.url || "")) {
+      m.set(src, e.url);
+      // MP AFR judgment kept from the eCourts copy: also offered on the mphc.gov.in card of the same judgment.
+      if (typeof e.for === "string" && /^https:\/\/mphc\.gov\.in\//.test(e.for) && !m.has(e.for)) m.set(e.for, e.url);
+    }
     hcBackup = m;
   }).catch(() => { hcBackup = new Map(); });
   return hcBackupLoad;
