@@ -81,31 +81,32 @@ def issues_from_list(html, base, lang):
     return out
 
 
-DEV_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 INDEX_EN = re.compile(r"^(?P<title>.+?\S)\s+Page\s*[-–:.]?\s*(?P<page>\d{1,5})\s*$", re.M)
-INDEX_HI = re.compile(r"^(?P<title>.+?\S)\s+पृष्ठ\s*[-–:.]?\s*(?P<page>[\d०-९]{1,5})\s*$", re.M)
 CITATION = re.compile(r"\(\s*((?:19|20)\d{2})\s*\)\s*(\d{1,2})\s*ILRA\s*(\d{1,5})")
-DATED = re.compile(r"(?:DATED|Dated|दिनांक|दिनाांक)\s*[:\-]?\s*(ALLAHABAD|LUCKNOW|Allahabad|Lucknow|इलाहाबाद|लखनऊ|प्रयागराज)?\s*[:\-,]?\s*(\d{1,2})[.\-/](\d{1,2})[.\-/]((?:19|20)\d{2})")
+# The head of every reported judgment: "ORIGINAL JURISDICTION / CIVIL SIDE / DATED: ALLAHABAD 12.01.2010".
+START = re.compile(r"JURISDICTION\s*\n(?:[^\n]*\n){0,3}?\s*DATED\s*[:;]?\s*(ALLAHABAD|LUCKNOW)?\s*[:,]?\s*"
+                   r"(\d{1,2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*((?:19|20)\d{2})", re.I)
+HEADER = re.compile(r"^\s*\d{0,2}\s*All[.\]]*\s+(?P<title>\S.*?\S)\s*(?:\d{1,5})?\s*$")
+PARTY_END = re.compile(r"(?:\.{2,}|…|–|-)+\s*(?:Petitioner|Applicant|Appellant|Revisionist|Plaintiff|Respondent|Opposite|Defendant|Accused)s?\b.*$", re.I)
 
 
 def _norm(s):
     s = unicodedata.normalize("NFKC", s or "").lower()
-    return re.sub(r"[^a-z0-9\u0900-\u097f]+", " ", s).strip()
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
 def _tokens(title):
-    """Distinctive words of the first party's name, used to confirm the judgment's first page."""
-    first = re.split(r"\s+(?:vs?\.?|versus|बनाम)\s+", title, maxsplit=1, flags=re.I)[0]
+    """Distinctive words of the first party's name, used to tie a title to a judgment."""
+    first = re.split(r"\s+(?:vs?\.?|versus)\s+", title, maxsplit=1, flags=re.I)[0]
     stop = {"and", "anr", "ors", "others", "another", "the", "of", "m", "s", "smt", "sri", "shri", "dr", "km",
-            "mr", "mrs", "ms", "state", "u", "p", "up", "एवां", "एवं", "अन्य", "और", "व", "श्री", "श्रीमती"}
+            "mr", "mrs", "ms", "state", "u", "p", "up", "thru", "through", "c", "mohd"}
     words = [w for w in _norm(first).split() if len(w) > 2 and w not in stop and not w.isdigit()]
     return words[:3]
 
 
 def printed_page(text):
-    """Printed page number at the top of a page (the running header's first or last number)."""
-    lines = [l.strip() for l in text.translate(DEV_DIGITS).splitlines() if l.strip()][:3]
-    for l in lines:
+    """Printed page number in a page's running header."""
+    for l in [l.strip() for l in text.splitlines() if l.strip()][:4]:
         if re.fullmatch(r"\d{1,5}", l):
             return int(l)
         m = re.match(r"^(\d{1,5})\s{2,}\S", l) or re.search(r"\S\s{2,}(\d{1,5})$", l)
@@ -114,107 +115,116 @@ def printed_page(text):
     return None
 
 
-def parse_index(pages, lang):
-    """(title, printed page) pairs from the issue's alphabetical index pages."""
-    rx = INDEX_HI if lang == "hi" else INDEX_EN
-    out = []
+def header_title(text):
+    for l in [l for l in text.splitlines() if l.strip()][:4]:
+        m = HEADER.match(l)
+        if m and re.search(r"\s(?:V|Vs|Versus)\.?\s", m.group("title")):
+            return re.sub(r"\s+", " ", m.group("title")).strip(" .")
+    return ""
+
+
+def parse_index(pages):
+    """{printed page: title} from the issue's alphabetical index, when the issue has one."""
+    out = {}
     for t in pages:
-        if not re.search(r"ALPHABETICAL INDEX|वर्णमाला|INDEX", t, re.I) and not rx.search(t):
+        if "INDEX" not in t.upper():
             continue
-        for m in rx.finditer(t.translate(DEV_DIGITS)):
+        for m in INDEX_EN.finditer(t):
             title = re.sub(r"\s+", " ", m.group("title")).strip(" .-")
-            if re.search(r"\b(?:vs?\.?|versus)\b|बनाम", title, re.I):
-                out.append((title, int(m.group("page"))))
+            if re.search(r"\b(?:vs?\.?|versus)\b", title, re.I):
+                out.setdefault(int(m.group("page")), title)
     return out
 
 
-def first_page_details(text, lang):
-    t = text.translate(DEV_DIGITS)
+def block_details(block):
+    """Date, bench, judges, case number and parties printed at the head of one judgment."""
+    m = START.search(block)
     d = {}
-    c = CITATION.search(t)
-    if c:
-        d["citation"] = f"({c.group(1)}) {int(c.group(2))} ILRA {int(c.group(3))}"
-        d["_cit_page"] = int(c.group(3))
-    m = DATED.search(t)
-    if m:
-        dd, mm, yy = int(m.group(2)), int(m.group(3)), int(m.group(4))
-        if 1 <= dd <= 31 and 1 <= mm <= 12:
-            d["date"] = f"{yy:04d}-{mm:02d}-{dd:02d}"
-        place = (m.group(1) or "").lower()
-        d["bench"] = ("Lucknow" if place in ("lucknow", "लखनऊ") else
-                      "Allahabad" if place in ("allahabad", "इलाहाबाद", "प्रयागराज") else "")
-        if not d["bench"]:
-            del d["bench"]
-    lines = [re.sub(r"\s+", " ", l).strip() for l in t.splitlines()]
-    for l in lines:
-        if re.search(r"\b(?:No\.?|Nos\.?)\s*[-–]?\s*\d+.*\bof\s+(?:19|20)\d{2}\b|संख्या\s*[-–]?\s*\d+.*वर्ष\s*(?:19|20)\d{2}", l, re.I):
-            d["case_no"] = l[:160]
-            break
-    judges = []
-    for i, l in enumerate(lines):
-        if re.fullmatch(r"(?:BEFORE|Before|समक्ष)", l):
-            for x in lines[i + 1:i + 6]:
-                if re.search(r"HON|Hon|माननीय|न्यायमूर्ति", x) and len(x) < 120:
-                    judges.append(x)
-                elif judges:
-                    break
-            break
+    dd, mm, yy = int(m.group(2)), int(m.group(3)), int(m.group(4))
+    if 1 <= dd <= 31 and 1 <= mm <= 12:
+        d["date"] = f"{yy:04d}-{mm:02d}-{dd:02d}"
+    if m.group(1):
+        d["bench"] = m.group(1).title()
+    lines = [re.sub(r"\s+", " ", l).strip() for l in block[m.end():].splitlines()]
+    lines = [l for l in lines if l][:60]
+    try:
+        vs = next(i for i, l in enumerate(lines) if re.fullmatch(r"(?:Versus|Vs\.?|V/s)", l, re.I))
+    except StopIteration:
+        return d
+    judges, i = [], 0
+    if lines and re.fullmatch(r"BEFORE", lines[0], re.I):
+        i = 1
+        while i < vs and re.search(r"\bHON", lines[i], re.I) and len(lines[i]) < 120:
+            judges.append(lines[i])
+            i += 1
     if judges:
         d["judges"] = judges
+    head = lines[i:vs]
+    case = next((k for k, l in enumerate(head) if re.search(r"\bNo\b\.?.*\bof\s+(?:19|20)\d{2}\b", l, re.I)), None)
+    if case is not None:
+        d["case_no"] = head[case][:160]
+        head = head[case + 1:]
+    pet = PARTY_END.sub("", " ".join(head)).strip(" .")
+    tail = []
+    for l in lines[vs + 1:vs + 8]:
+        if re.match(r"Counsel\b", l, re.I):
+            break
+        tail.append(l)
+    res = PARTY_END.sub("", " ".join(tail)).strip(" .")
+    if pet and res:
+        d["_parties"] = f"{pet} Vs. {res}"
+    c = CITATION.search(block[:m.start()] + block[m.end():m.end() + 400])
+    if c:
+        d["_citation"] = (int(c.group(1)), int(c.group(2)), int(c.group(3)))
     return d
 
 
 def parse_issue(path, issue):
-    """Entries of one issue PDF. Returns (entries, stats)."""
+    """Entries of one English issue PDF. Returns (entries, stats)."""
     import fitz  # PyMuPDF
     fitz.TOOLS.mupdf_display_errors(False)
     doc = fitz.open(path)
-    n = len(doc)
-    head = [doc[i].get_text() for i in range(min(n, 40))]
-    index = parse_index(head, issue["lang"])
-    stats = {"pdf_pages": n, "index_rows": len(index)}
-    if not index:
-        return [], stats
-    # Offset between printed page numbers and PDF pages, from the running headers.
-    offsets = Counter()
-    step = max(1, n // 60)
-    for i in range(0, n, step):
-        p = printed_page(doc[i].get_text())
-        if p:
-            offsets[i - (p - 1)] += 1
-    if not offsets:
-        return [], stats
-    entries, cache = [], {}
-
-    def text(i):
-        if i not in cache:
-            cache[i] = doc[i].get_text() if 0 <= i < n else ""
-        return cache[i]
-
-    top = [o for o, _ in offsets.most_common(3)]
-    for title, page in index:
-        toks = _tokens(title)
-        found = None
-        for off in top:
-            for delta in (0, -1, 1, -2, 2):
-                i = page - 1 + off + delta
-                body = _norm(text(i)[:2500])
-                if toks and all(w in body for w in toks) and (DATED.search(text(i).translate(DEV_DIGITS)) or
-                                                              CITATION.search(text(i).translate(DEV_DIGITS))):
-                    found = i
-                    break
-            if found is not None:
-                break
-        if found is None:
-            continue
-        d = first_page_details(text(found), issue["lang"])
-        if d.pop("_cit_page", page) != page:
-            d.pop("citation", None)  # a printed citation must name this very page
-        e = {"title": title, "page": page, "pdf_page": found + 1, "year": issue["year"],
-             "month": issue["month"], "lang": issue["lang"], "url": issue["url"]}
-        e.update(d)
-        e["id"] = hashlib.sha1(f"{issue['key']}:{page}:{title}".encode()).hexdigest()[:16]
-        entries.append(e)
+    pages = [p.get_text() for p in doc]
+    n = len(pages)
+    index = parse_index(pages[:40])
+    stats = {"pdf_pages": n, "index_rows": len(index), "starts": 0}
+    entries, seen = [], set()
+    for i, t in enumerate(pages):
+        for m in START.finditer(t):
+            stats["starts"] += 1
+            block = t[m.start():] + "\n" + (pages[i + 1] if i + 1 < n else "")
+            d = block_details(block)
+            p = printed_page(t)
+            # The judgment's own page: the printed page of the page it starts on.
+            title = index.get(p) if p else None
+            if title and _tokens(title) and not all(w in _norm(block[:3000]) for w in _tokens(title)):
+                title = None
+            if not title:
+                parties = d.get("_parties", "")
+                toks = _tokens(parties)
+                if not toks:
+                    continue
+                for j in range(i + 1, min(n, i + 4)):
+                    h = header_title(pages[j])
+                    if h and all(w in _norm(h) for w in toks):
+                        title = h
+                        break
+            if not title or not p:
+                continue
+            key = (p, title)
+            if key in seen:
+                continue
+            seen.add(key)
+            e = {"title": title, "page": p, "pdf_page": i + 1, "year": issue["year"], "month": issue["month"],
+                 "url": issue["url"]}
+            for k in ("date", "bench", "case_no", "judges"):
+                if k in d:
+                    e[k] = d[k]
+            c = d.get("_citation")
+            if c and c[0] == issue["year"] and c[2] == p:
+                e["citation"] = f"({c[0]}) {c[1]} ILRA {c[2]}"
+            e["id"] = hashlib.sha1(f"{issue['key']}:{p}:{title}".encode()).hexdigest()[:16]
+            entries.append(e)
     stats["entries"] = len(entries)
     return entries, stats
 
@@ -240,6 +250,10 @@ def main(out_dir, previous=None):
             continue
         if done >= MAX_ISSUES_PER_RUN or time.time() - started > TIME_BUDGET:
             break
+        if it["lang"] != "en":
+            # Hindi issues are listed as whole issues: their PDF text breaks conjuncts, so names would be wrong.
+            issues[it["key"]] = dict(it, status="listed", entries=[])
+            continue
         try:
             data = read(it["url"], MAX_PDF)
             with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
@@ -252,7 +266,7 @@ def main(out_dir, previous=None):
             failed.append(it["key"])
             print("ILR issue failed:", it["url"], type(e).__name__, str(e)[:200], file=sys.stderr)
         done += 1
-    pending = [it["key"] for it in listed if issues.get(it["key"], {}).get("status") not in ("ok", "no_index")]
+    pending = [it["key"] for it in listed if issues.get(it["key"], {}).get("status") not in ("ok", "no_index", "listed")]
     total = sum(len(v.get("entries", [])) for v in issues.values())
     out = {"schema": SCHEMA, "source": [ENGLISH_LIST, HINDI_LIST],
            "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

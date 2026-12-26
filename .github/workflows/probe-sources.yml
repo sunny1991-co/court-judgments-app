@@ -19,7 +19,7 @@ jobs:
           en=I.issues_from_list(I.read(I.ENGLISH_LIST).decode("utf-8","replace"),I.ENGLISH_LIST,"en")
           hi=I.issues_from_list(I.read(I.HINDI_LIST).decode("utf-8","replace"),I.HINDI_LIST,"hi")
           print("LISTED en",len(en),"hi",len(hi))
-          want={"Vol-1-1999.pdf","Jan2001.pdf","Mar2005.pdf","Jan2008.pdf","Jun2012.pdf","Mar2016.pdf","june2020.pdf","June2020.pdf","Jan2022.pdf","Jul2024.pdf","Sep2026.pdf","jun2025_hindi.pdf","Oct2023_hindi.pdf"}
+          want={"Vol-2-1999.pdf","Feb2001.pdf","Jun2003.pdf","Jul2006.pdf","May2008.pdf","Sep2009.pdf","Nov2011.pdf","Jun2012.pdf","Apr2014.pdf","Mar2016.pdf","Oct2019.pdf","June2020.pdf","Jan2022.pdf","Sep2026.pdf"}
           for it in en+hi:
               name=it["url"].rsplit("/",1)[-1]
               if name not in want: continue
@@ -32,10 +32,11 @@ jobs:
                       entries,stats=I.parse_issue(f.name,it)
                       if not entries:
                           d=fitz.open(f.name)
-                          for i in range(min(8,len(d))): print("   RAW p",i+1,repr(d[i].get_text()[:400]))
+                          for i in range(min(3,len(d))): print("   RAW p",i+1,repr(d[i].get_text()[:300]))
               except Exception as e:
                   print("ERR",name,e);continue
               print("ISSUE",name,len(data)//1024,"KB",stats,"cit",sum(1 for e in entries if e.get("citation")),"date",sum(1 for e in entries if e.get("date")),"judges",sum(1 for e in entries if e.get("judges")),"case",sum(1 for e in entries if e.get("case_no")),round(time.time()-t,1),"s")
-              for e in entries[:3]: print("   ",json.dumps(e,ensure_ascii=False)[:600])
+              import random; random.seed(1)
+              for e in random.sample(entries,min(4,len(entries))): print("   ",json.dumps(e,ensure_ascii=False)[:600])
           print("NOT FOUND",want)
           PY
