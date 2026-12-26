@@ -86,9 +86,20 @@ def documents(state, fetch):
     return docs
 
 
+def same_title(title):
+    """Title key for spotting one rule book listed twice ("The ... Rule 2024" = "... Rules, 2024.")."""
+    t = re.sub(r"\s*\((?:हिंदी|English)\)$", "", title or "").lower()
+    t = re.sub(r"^the\s+", "", t)
+    t = re.sub(r"\brules\b", "rule", t)
+    return re.sub(r"\W+", "", t)
+
+
 def merge(docs, found, key):
-    """Add India Code documents not already listed (same file address, or the same title from another source)."""
-    titles = {re.sub(r"\W+", "", d.get("title", "").lower()) for d in docs.values()}
+    """Add India Code documents not already listed (same file address, or the same rules from another
+    official source). A copy kept from an earlier run that duplicates another source is removed."""
+    others = {same_title(d.get("title")) for d in docs.values() if d.get("source") != SOURCE}
+    for k in [k for k, d in docs.items() if d.get("source") == SOURCE and same_title(d.get("title")) in others]:
+        del docs[k]
     added = 0
     for d in found:
         k = key(d["url"])
@@ -97,8 +108,7 @@ def merge(docs, found, key):
             for f in ("title", "act", "kind", "date"):
                 old[f] = d[f]
             continue
-        t = re.sub(r"\W+", "", re.sub(r"\s*\((?:हिंदी|English)\)$", "", d["title"]).lower())
-        if t in titles:
+        if same_title(d["title"]) in others:
             continue
         docs[k] = d
         added += 1

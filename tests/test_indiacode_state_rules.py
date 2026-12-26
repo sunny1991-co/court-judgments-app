@@ -68,3 +68,18 @@ def test_refuses_addresses_outside_india_code():
     import pytest
     with pytest.raises(ValueError):
         ic._json(fetch, "https://example.com/server/api/x")
+
+
+def test_same_rules_from_the_court_site_are_not_listed_twice():
+    # 26-12-2026: hcraj listed "Rajasthan Electronic Processes (...) Rules, 2024." and India Code
+    # "The Rajasthan Electronic Processes (...) Rule 2024"; both appeared.
+    court = {"title": "Rajasthan Electronic Processes (Issuance, Service and Execution) Rules, 2024.", "source": "rules", "url": "https://hcraj.nic.in/a.pdf"}
+    ic_doc = {"id": "ic-x", "title": "The Rajasthan Electronic Processes (Issuance, Service and Execution) Rule 2024", "source": ic.SOURCE,
+              "url": API + "core/bitstreams/x/content", "status": "verified_pdf", "act": "BNSS", "kind": "RULE", "date": "2024-08-16"}
+    docs = {court["url"]: court}
+    assert ic.merge(docs, [dict(ic_doc)], lambda u: u) == 0 and list(docs) == [court["url"]]
+    # a copy kept from an earlier run is removed
+    docs = {court["url"]: court, ic_doc["url"]: dict(ic_doc)}
+    ic.merge(docs, [], lambda u: u)
+    assert list(docs) == [court["url"]]
+    assert ic.same_title("THE U.P. Rules (हिंदी)") == ic.same_title("U.P. Rule")
