@@ -165,9 +165,9 @@ def test_a_short_listing_is_refused(tmp_path, monkeypatch):
 
 def test_unchanged_index_is_published_byte_for_byte(tmp_path, monkeypatch):
     listed = "".join(f'<a href="ilr-2020/Jan{2000 + n}.pdf">Jan</a>' for n in range(60))
-    monkeypatch.setattr(I, "read", lambda url, limit=0: listed.encode() if url == I.ENGLISH_LIST else b"")
+    monkeypatch.setattr(I, "read", lambda url, limit=0: listed.encode() if url == I.ENGLISH_LIST
+                        else b"" if url == I.HINDI_LIST else b"%PDF-1.4 x")
     monkeypatch.setattr(I, "parse_issue", lambda path, it: ([], {"pdf_pages": 1, "index_rows": 0, "starts": 0, "found": 0}))
-    monkeypatch.setattr(I, "MAX_PDF", 10)
     monkeypatch.setenv("ILR_FIRST_RUN", "1")
     I.main(str(tmp_path / "a"))
     monkeypatch.setattr(I.time, "strftime", lambda *a: "later")
@@ -199,3 +199,48 @@ def test_a_run_where_every_issue_fails_is_not_published(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="refusing to publish"):
         I.main(str(tmp_path / "out"))
     assert not (tmp_path / "out" / "ilr_allahabad.json").exists()
+
+
+def test_issue_pdfs_are_backed_up_unchanged(tmp_path, monkeypatch):
+    listed = "".join(f'<a href="ilr-2020/Jan{2000 + n}.pdf">Jan</a>' for n in range(60))
+    pdf = {f"https://www.allahabadhighcourt.in/ILR/ilr-2020/Jan{2000 + n}.pdf": b"%PDF-1.4 issue " + str(n).encode()
+           for n in range(60)}
+    pdf["https://www2.allahabadhighcourt.in/ilr/pdf/ilr_hindi/jan2023_hindi.pdf"] = b"%PDF-1.4 hindi"
+    prev = {"issues": {"en:Jan2000.pdf": {"url": "https://www.allahabadhighcourt.in/ILR/ilr-2020/Jan2000.pdf",
+                                          "status": "ok", "entries": [{"title": "A Vs. B", "page": 1}]}}}
+    (tmp_path / "prev.json").write_text(json.dumps(prev))
+    parsed = []
+
+    def fake_read(url, limit=0):
+        if url == I.ENGLISH_LIST:
+            return listed.encode()
+        if url == I.HINDI_LIST:
+            return b'<a href="/ilr/pdf/ilr_hindi/jan2023_hindi.pdf">Jan</a>'
+        return pdf[url]
+
+    def fake_parse(path, it):
+        parsed.append(it["key"])
+        return [], {"found": 0}
+    monkeypatch.setattr(I, "read", fake_read)
+    monkeypatch.setattr(I, "parse_issue", fake_parse)
+    monkeypatch.setenv("ILR_BACKUP_DIR", str(tmp_path / "pdfs"))
+    I.main(str(tmp_path / "out"), str(tmp_path / "prev.json"))
+    out = json.loads((tmp_path / "out" / "ilr_allahabad.json").read_text())
+    old = out["issues"]["en:Jan2000.pdf"]
+    assert old["entries"] == [{"title": "A Vs. B", "page": 1}] and "en:Jan2000.pdf" not in parsed
+    for key, url in (("en:Jan2000.pdf", "https://www.allahabadhighcourt.in/ILR/ilr-2020/Jan2000.pdf"),
+                     ("hi:jan2023_hindi.pdf", "https://www2.allahabadhighcourt.in/ilr/pdf/ilr_hindi/jan2023_hindi.pdf")):
+        rec = out["issues"][key]
+        assert rec["backup"] == I.BACKUP + rec["sha256"] + ".pdf"
+        assert (tmp_path / "pdfs" / (rec["sha256"] + ".pdf")).read_bytes() == pdf[url]
+    assert out["last_run"]["pending"] == 0 and len(list((tmp_path / "pdfs").iterdir())) == 61
+
+
+def test_app_shows_a_backup_only_for_our_own_matching_copy():
+    from pathlib import Path
+    app = Path("android/app/src/main/assets/www/app.js").read_text()
+    assert (r'const ILR_BACKUP=/^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/ilr-pdfs\/[0-9a-f]{64}\.pdf$/;'
+            in app)
+    assert 'iss.backup.slice(-68,-4)===iss.sha256' in app
+    wf = Path(".github/workflows/ilr-allahabad.yml").read_text()
+    assert wf.index("gh release upload ilr-pdfs") < wf.index("gh release upload ilr-data")

@@ -408,6 +408,8 @@ async function showJournal() {
 // Only what the issue prints (title, page, date, bench, judges, case number, citation); the PDF stays on the court's site.
 const ILR_PDF=/^https:\/\/www\.allahabadhighcourt\.in\/ILR\/ilr-(?:19|20)\d{2}\/[A-Za-z0-9_-]+\.pdf$/;
 const ILR_HINDI_PDF=/^https:\/\/www2\.allahabadhighcourt\.in\/ilr\/pdf\/ilr_hindi\/[A-Za-z0-9_-]+\.pdf$/;
+const ILR_BACKUP=/^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/ilr-pdfs\/[0-9a-f]{64}\.pdf$/;
+function ilrBackup(iss){return ILR_BACKUP.test(iss.backup||"")&&iss.backup.slice(-68,-4)===iss.sha256?iss.backup:"";}
 const HI_MONTHS=["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"];
 function ilrIssueName(iss){return (iss.month?HI_MONTHS[iss.month-1]+" ":(iss.label?iss.label+" ":""))+iss.year;}
 function ilrItems(data){
@@ -440,9 +442,11 @@ async function showIlr(root,y,p,q){
       (e.citation?'<p class="hint">छपा Citation: <b>'+esc(e.citation)+'</b></p>':'')+
       (e.case_no?'<p class="hint">'+esc(e.case_no)+'</p>':'')+
       ((e.judges||[]).length?'<p class="hint">'+esc(e.judges.join(", "))+'</p>':'')+
-      '<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">मूल ILR PDF (PDF पृष्ठ '+e.pdf_page+') ↗</a></article>';
-  }).join("")+(hindi.length?'<article class="card"><b>ILR इलाहाबाद — हिंदी अंक</b><p class="hint">पूरे अंक की मूल PDF (हिंदी अंकों में अलग-अलग फैसलों की सूची नहीं बनाई गई)।</p>'+
-    hindi.map(x=>'<a class="btn" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(ilrIssueName(x))+' ↗</a>').join(" ")+'</article>':"");
+      '<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">मूल ILR PDF (PDF पृष्ठ '+e.pdf_page+') ↗</a>'+
+      (ilrBackup(iss)?' <a class="btn" href="'+esc(ilrBackup(iss)+"#page="+e.pdf_page)+'" target="_blank" rel="noopener">बैकअप PDF ↗</a>':'')+'</article>';
+  }).join("")+(hindi.length?'<article class="card"><b>ILR इलाहाबाद — हिंदी अंक</b><p class="hint">पूरे अंक की मूल PDF (हिंदी अंकों में अलग-अलग फैसलों की सूची नहीं बनाई गई)। "बैकअप" हमारी रखी हुई वही PDF है, कोर्ट की site बंद हो तब काम आती है।</p>'+
+    hindi.map(x=>'<a class="btn" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(ilrIssueName(x))+' ↗</a>'+
+      (ilrBackup(x)?' <a class="btn" href="'+esc(ilrBackup(x))+'" target="_blank" rel="noopener">'+esc(ilrIssueName(x))+' बैकअप ↗</a>':'')).join(" ")+'</article>':"");
 }
 
 async function showSC() {

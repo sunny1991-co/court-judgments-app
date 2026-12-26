@@ -1,7 +1,8 @@
 name: ILR Allahabad index
 # Index of the Indian Law Reports (Allahabad Series), the High Court's own monthly law report.
 # Each run reads the court's issue lists, indexes only issues not indexed before and keeps every earlier
-# entry. The PDFs stay on the court's site; the index (release ilr-data) points to the official PDF page.
+# entry. The index (release ilr-data) points to the official PDF page; every issue PDF is also kept unchanged
+# in release ilr-pdfs, so the app still opens it when the court's site is down.
 on:
   workflow_dispatch:
     inputs:
@@ -27,6 +28,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       ILR_FIRST_RUN: ${{ github.event.inputs.first_run == 'true' && '1' || '' }}
       ILR_TIME_BUDGET: '18000'
+      ILR_BACKUP_DIR: out/pdfs
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -45,5 +47,11 @@ jobs:
         # Test runs on other branches never replace the live index.
         if: github.ref == 'refs/heads/main'
         run: |
+          # PDFs first: the index names a backup only after its upload succeeded (a failed upload fails the run,
+          # and the next run fetches those issues again).
+          if ls out/pdfs/*.pdf >/dev/null 2>&1; then
+            gh release view ilr-pdfs >/dev/null 2>&1 || gh release create ilr-pdfs --title 'ILR (Allahabad Series) issue PDFs' --notes 'Unchanged copies of the issues the Allahabad High Court publishes free at allahabadhighcourt.in, named by SHA-256. Kept so the app can open an issue when the court site is down.' --latest=false
+            gh release upload ilr-pdfs out/pdfs/*.pdf --clobber
+          fi
           gh release view ilr-data >/dev/null 2>&1 || gh release create ilr-data --title 'ILR (Allahabad Series) index' --notes 'Index of the High Court of Allahabad law report (title, page, date, bench, judges, case number, printed citation). PDFs remain on allahabadhighcourt.in.' --latest=false
           gh release upload ilr-data out/ilr_allahabad.json --clobber
