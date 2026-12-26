@@ -46,7 +46,9 @@ jobs:
           CIT_WORKERS: "32"
         run: |
           export CIT_SECONDS=$((CIT_SECONDS * 60))
-          python -W ignore -m pipeline.ahc_citations data out prev | tee report.json
+          python -W ignore -m pipeline.ahc_citations data out prev | tee run.log
+          # MuPDF writes font warnings to stdout; the report is the run's last line.
+          tail -n 1 run.log > report.json
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json
           r = json.load(open("report.json")); i = json.load(open("out/ahc_cit_index.json"))

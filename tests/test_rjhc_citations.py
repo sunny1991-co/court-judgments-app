@@ -137,3 +137,20 @@ def test_allahabad_afr_rows_survive_later_runs(tmp_path, monkeypatch):
     rep = rc.main(data, tmp_path / "out", prev, rc.AHC)
     afr = json.loads(gzip.decompress((tmp_path / "out" / "ahc_afr.json.gz").read_bytes()))["rows"]
     assert afr == [old] and rep["afr_total"] == 1
+
+
+def test_workflows_read_the_report_from_the_last_line_only():
+    # 25/26-12-2026: a MuPDF font message printed before the JSON report broke json.load(report.json)
+    import subprocess, textwrap
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    for w in ("ahc-citations", "rjhc-citations"):
+        text = (root / ".github/workflows" / f"{w}.yml").read_text()
+        assert "| tee report.json" not in text and "tail -n 1 run.log > report.json" in text
+    out = subprocess.run(["bash", "-c", textwrap.dedent('''
+        cd "$(mktemp -d)"
+        printf 'MuPDF error: library error: FT_New_Memory_Face(X): SFNT font table missing\\n\\n{"pending": 5}\\n' | tee run.log >/dev/null
+        tail -n 1 run.log > report.json
+        python3 -c "import json;print(json.load(open('report.json'))['pending'])"
+    ''')], capture_output=True, text=True, check=True).stdout.strip()
+    assert out == "5"
