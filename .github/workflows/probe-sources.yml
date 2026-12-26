@@ -6,16 +6,20 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
+      - run: pip install -q pymupdf
       - run: |
-          curl -sS -L --max-time 40 -A "AdvocateLegalCatalogue/1.0" https://www2.allahabadhighcourt.in/ilr/hindi.jsp -o h.html
-          echo "=== links"; grep -oiE '(href|src|action|url)\s*[:=]\s*["'"'"'][^"'"'"']+' h.html | sort -u
-          echo "=== scripts"; python3 - <<'PY'
-          import re
-          s=open("h.html",encoding="latin-1").read()
-          for m in re.findall(r"<script[^>]*>(.*?)</script>", s, re.S):
-              m=m.strip()
-              if m: print("----\n"+m[:4000])
-          i=s.find("<body"); print("=== body text"); print(re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",s[i:]))[:3000])
-          PY
+          B=https://www2.allahabadhighcourt.in
+          get() { echo "=== $1"; curl -sS -L --max-time 60 -A "AdvocateLegalCatalogue/1.0" -o /tmp/p -w "HTTP %{http_code} %{content_type} %{size_download}B\n" "$1" || echo FAIL; }
+          for u in $B/ilr/search.jsp $B/ilr/data_analysis/bookSearch.jsp $B/ilr/publications.jsp https://www.allahabadhighcourt.in/publications.html; do get $u; grep -oiE '(href|src|action|url)\s*[:=]\s*["'"'"'][^"'"'"']+' /tmp/p | sort -u | head -60; python3 -c "
+          import re;s=open('/tmp/p',encoding='latin-1').read()
+          for m in re.findall(r'<script[^>]*>(.*?)</script>', s, re.S):
+              if 'ajax' in m or 'fetch' in m or 'url' in m.lower(): print('SCRIPT', m.strip()[:2500])
+          for f in re.findall(r'<form.*?</form>', s, re.S|re.I): print('FORM', re.sub(r'\s+',' ',f)[:1500])
+          print('TEXT', re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',re.sub(r'<(script|style).*?</\1>','',s,flags=re.S)))[:1500])"; done
+          get $B/ilr/pdf/ilr_hindi/jun2025_hindi.pdf; cp /tmp/p j.pdf
+          python3 -c "
+          import pymupdf;d=pymupdf.open('j.pdf');print('pages',len(d))
+          for i in (0,1,2,3,10): 
+              if i<len(d): print('--- page',i+1); print(d[i].get_text()[:1800])"
