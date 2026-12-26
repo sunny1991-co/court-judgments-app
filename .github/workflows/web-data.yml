@@ -4,7 +4,7 @@ name: Mirror judgment data to Cloudflare (for the KaagazKit website)
 # in release data-latest (never a half-built folder), after a changed data build.
 on:
   workflow_run:
-    workflows: ["Build judgment data", "MP legal catalogue", "State legal catalogue (RJ, UP)"]
+    workflows: ["Build judgment data", "MP legal catalogue", "State legal catalogue (RJ, UP)", "ILR Allahabad index"]
     types: [completed]
   workflow_dispatch:
   push:
@@ -50,6 +50,14 @@ jobs:
               echo "Published judgment data already mirrored; no deployment required."
             fi
           fi
+          if [ "${{ github.event_name }}" = workflow_run ] && [ "${{ github.event.workflow_run.name }}" = "ILR Allahabad index" ]; then
+            mkdir -p ilr-check
+            gh release download ilr-data -p ilr_allahabad.json -D ilr-check
+            if curl -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/ilr_allahabad.json?t=$GITHUB_RUN_ID" -o ilr-check/live.json && cmp -s ilr-check/ilr_allahabad.json ilr-check/live.json; then
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              echo "ILR index already mirrored; no deployment required."
+            fi
+          fi
       - name: Download published data
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         env:
@@ -64,6 +72,10 @@ jobs:
           if gh release view state-legal-data >/dev/null 2>&1; then
             gh release download state-legal-data -p rj_legal.json -p up_legal.json -D web
             python3 -c 'import json; assert [json.load(open(f"web/{s}_legal.json"))["state"] for s in ("rj","up")] == ["rj","up"]'
+          fi
+          if gh release view ilr-data >/dev/null 2>&1; then
+            gh release download ilr-data -p ilr_allahabad.json -D web
+            python3 -c 'import json; d = json.load(open("web/ilr_allahabad.json")); assert d["schema"] == 1 and len(d["issues"]) > 50'
           fi
           n=$(ls web | wc -l)
           echo "downloaded $n files"
