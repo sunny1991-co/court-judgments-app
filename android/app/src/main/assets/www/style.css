@@ -19,6 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 .hint{margin:2px 2px 0;color:var(--muted);font-size:12.5px}
 #results{padding:0 12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:9px 0}
+.card>a.btn{display:inline-block;margin-top:8px}
 .card h3{margin:0 0 4px;font-size:15px;line-height:1.35}
 .meta{color:var(--muted);font-size:12.5px;margin:2px 0}
 .desc{font-size:13px;margin:6px 0;color:#d6e0ee}

@@ -1,0 +1,49 @@
+name: ILR Allahabad index
+# Index of the Indian Law Reports (Allahabad Series), the High Court's own monthly law report.
+# Each run reads the court's issue lists, indexes only issues not indexed before and keeps every earlier
+# entry. The PDFs stay on the court's site; the index (release ilr-data) points to the official PDF page.
+on:
+  workflow_dispatch:
+    inputs:
+      first_run:
+        description: 'No previous index exists yet (only for the very first run)'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['pipeline/ilr_allahabad.py', '.github/workflows/ilr-allahabad.yml']
+  schedule:
+    - cron: '17 3 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: ilr-allahabad
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ILR_FIRST_RUN: ${{ github.event.inputs.first_run == 'true' && '1' || '' }}
+      ILR_TIME_BUDGET: '18000'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pymupdf
+      - name: Keep the previous index
+        run: |
+          mkdir -p previous out
+          if gh release view ilr-data >/dev/null 2>&1; then
+            gh release download ilr-data -p ilr_allahabad.json -D previous || true
+          fi
+      - name: Index new ILR issues
+        run: python -W ignore -m pipeline.ilr_allahabad out previous/ilr_allahabad.json
+      - name: Publish index
+        # Test runs on other branches never replace the live index.
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh release view ilr-data >/dev/null 2>&1 || gh release create ilr-data --title 'ILR (Allahabad Series) index' --notes 'Index of the High Court of Allahabad law report (title, page, date, bench, judges, case number, printed citation). PDFs remain on allahabadhighcourt.in.' --latest=false
+          gh release upload ilr-data out/ilr_allahabad.json --clobber

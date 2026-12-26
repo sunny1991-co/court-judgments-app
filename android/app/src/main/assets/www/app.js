@@ -16,7 +16,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 async function getJSON(name) {
   if (cache[name] && !fresh) return cache[name];
   let j = null, last = null;
-  const own = { "mp_legal.json": "mp-legal-data", "rj_legal.json": "state-legal-data", "up_legal.json": "state-legal-data" }[name];
+  const own = { "mp_legal.json": "mp-legal-data", "rj_legal.json": "state-legal-data", "up_legal.json": "state-legal-data", "ilr_allahabad.json": "ilr-data" }[name];
   for (const base of [MIRROR, own ? `https://github.com/sunny1991-co/court-judgments-app/releases/download/${own}/` : DATA]) {
     try {
       const r = await fetch("/data?u=" + encodeURIComponent(base + name) + (fresh ? "&fresh=1" : ""));
@@ -340,6 +340,7 @@ async function showJournal() {
   go.onclick=async()=>{
     const j=$("#jjournal").value,y=$("#jyear").value.trim(),p=$("#jpage").value.trim(),q=$("#jq").value.trim();
     if((y&&!/^(19|20)\d{2}$/.test(y))||(p&&!/^\d+$/.test(p))){status("सही Citation वर्ष और पृष्ठ/क्रमांक लिखें।");return;}
+    if(j==="ILRA"){go.disabled=true;try{await showIlr(root,y,p,q);}finally{go.disabled=false;}return;}
     const c=court.value==="sc"?null:m.hc[+court.value], files=c?c.shards[+shard.value]?.files||[]:[m.sc.file];
     if(!files.length){status("इस न्यायालय का डेटा उपलब्ध नहीं।");return;}
     const matches=[], seen=new Set(), ok=q?matcher(q):()=>true;
@@ -401,6 +402,47 @@ async function showJournal() {
     }catch(_){if(root.isConnected)status("खोज पूरी नहीं हुई; इंटरनेट जाँचकर फिर खोजें।");}
     finally{if(root.isConnected){go.disabled=false;court.disabled=false;shard.disabled=false;}}
   };
+}
+
+// ILR (Allahabad Series): index of the High Court's own monthly law report, read from each official issue.
+// Only what the issue prints (title, page, date, bench, judges, case number, citation); the PDF stays on the court's site.
+const ILR_PDF=/^https:\/\/www\.allahabadhighcourt\.in\/ILR\/ilr-(?:19|20)\d{2}\/[A-Za-z0-9_-]+\.pdf$/;
+const ILR_HINDI_PDF=/^https:\/\/www2\.allahabadhighcourt\.in\/ilr\/pdf\/ilr_hindi\/[A-Za-z0-9_-]+\.pdf$/;
+const HI_MONTHS=["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"];
+function ilrIssueName(iss){return (iss.month?HI_MONTHS[iss.month-1]+" ":(iss.label?iss.label+" ":""))+iss.year;}
+function ilrItems(data){
+  const out=[];
+  for(const iss of Object.values(data?.issues||{})){
+    if(iss.lang!=="en"||!ILR_PDF.test(iss.url||""))continue;
+    for(const e of iss.entries||[]){
+      if(!e.title||!Number.isInteger(e.page)||!Number.isInteger(e.pdf_page))continue;
+      const judges=(e.judges||[]).join(", ");
+      out.push({e,iss,year:iss.year,month:iss.month||0,text:norm([e.title,e.case_no,judges,e.date,e.bench,e.citation].join(" "))});
+    }
+  }
+  return out.sort((a,b)=>b.year-a.year||b.month-a.month||a.e.page-b.e.page);
+}
+async function showIlr(root,y,p,q){
+  busy("ILR (इलाहाबाद) सूचकांक खोल रहे हैं…");
+  let data;
+  try{data=await getJSON("ilr_allahabad.json");}catch(_){if(root.isConnected)status("ILR सूचकांक नहीं मिला; इंटरनेट जाँचकर फिर खोजें।");return;}
+  if(!root.isConnected)return;
+  const all=ilrItems(data), ok=q?matcher(q):()=>true;
+  const hits=all.filter(x=>(!y||x.year===+y)&&(!p||x.e.page===+p)&&ok(x));
+  const issues=Object.values(data.issues||{}), english=issues.filter(x=>x.lang==="en"&&ILR_PDF.test(x.url||""));
+  const hindi=issues.filter(x=>x.lang==="hi"&&ILR_HINDI_PDF.test(x.url||"")&&(!y||x.year===+y)).sort((a,b)=>b.year-a.year||(b.month||0)-(a.month||0));
+  const shown=hits.slice(0,150);
+  status(hits.length.toLocaleString("en-IN")+" फैसले मिले · ILR (इलाहाबाद) सूचकांक में कुल "+all.length.toLocaleString("en-IN")+" फैसले, "+english.length+" अंग्रेज़ी अंक · स्रोत: इलाहाबाद हाई कोर्ट"+(hits.length>shown.length?" · पहले "+shown.length+" दिखाए":"")+"। मूल PDF से पुष्टि करें।");
+  root.innerHTML=shown.map(({e,iss})=>{
+    const url=iss.url+"#page="+e.pdf_page;
+    const meta=["ILR इलाहाबाद · "+ilrIssueName(iss)+" अंक · पृष्ठ "+e.page,e.date?"निर्णय: "+e.date:"",e.bench||""].filter(Boolean).join(" · ");
+    return '<article class="card"><b>'+esc(e.title)+'</b><p class="hint">'+esc(meta)+'</p>'+
+      (e.citation?'<p class="hint">छपा Citation: <b>'+esc(e.citation)+'</b></p>':'')+
+      (e.case_no?'<p class="hint">'+esc(e.case_no)+'</p>':'')+
+      ((e.judges||[]).length?'<p class="hint">'+esc(e.judges.join(", "))+'</p>':'')+
+      '<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">मूल ILR PDF (PDF पृष्ठ '+e.pdf_page+') ↗</a></article>';
+  }).join("")+(hindi.length?'<article class="card"><b>ILR इलाहाबाद — हिंदी अंक</b><p class="hint">पूरे अंक की मूल PDF (हिंदी अंकों में अलग-अलग फैसलों की सूची नहीं बनाई गई)।</p>'+
+    hindi.map(x=>'<a class="btn" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(ilrIssueName(x))+' ↗</a>').join(" ")+'</article>':"");
 }
 
 async function showSC() {
