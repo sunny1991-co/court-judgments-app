@@ -60,8 +60,9 @@ jobs:
           fi
           if [ "${{ github.event_name }}" = workflow_run ] && [ "${{ github.event.workflow_run.name }}" = "MP Patrika" ]; then
             mkdir -p patrika-check
-            gh release download patrika-data -p mp_patrika.json.gz -D patrika-check
-            if curl -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/mp_patrika.json.gz?t=$GITHUB_RUN_ID" -o patrika-check/live.gz && cmp -s patrika-check/mp_patrika.json.gz patrika-check/live.gz; then
+            gh release download patrika-data -p mp_patrika.json.gz -p up_patrika.json.gz -D patrika-check
+            if curl -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/mp_patrika.json.gz?t=$GITHUB_RUN_ID" -o patrika-check/live.gz && cmp -s patrika-check/mp_patrika.json.gz patrika-check/live.gz \
+               && curl -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/up_patrika.json.gz?t=$GITHUB_RUN_ID" -o patrika-check/live-up.gz && cmp -s patrika-check/up_patrika.json.gz patrika-check/live-up.gz; then
               echo "deploy=false" >> "$GITHUB_OUTPUT"
               echo "Patrika already mirrored; no deployment required."
             fi
@@ -88,6 +89,9 @@ jobs:
           if gh release view patrika-data >/dev/null 2>&1; then
             gh release download patrika-data -p mp_patrika.json.gz -D web
             python3 -c 'import gzip,json; d = json.loads(gzip.decompress(open("web/mp_patrika.json.gz","rb").read())); assert d["schema"] == 1 and d["cols"][0] == "citation"'
+            if gh release download patrika-data -p up_patrika.json.gz -D web; then
+              python3 -c 'import gzip,json; d = json.loads(gzip.decompress(open("web/up_patrika.json.gz","rb").read())); assert d["schema"] == 1 and d["cols"][0] == "citation"'
+            fi
           fi
           n=$(ls web | wc -l)
           echo "downloaded $n files"
