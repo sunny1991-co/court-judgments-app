@@ -25,6 +25,7 @@ def setup(tmp_path, n=1100):
     (d / "ahc_afr.json.gz").write_bytes(gzip.compress(json.dumps(afr).encode()))
     (d / "ahc_cit_2026.json.gz").write_bytes(gzip.compress(json.dumps(
         {"cols": ["cnr", "citation", "file"], "rows": [["x", "2026:AHC:1", files[0]]]}).encode()))
+    (d / "ahc_cit_checked.json.gz").write_bytes(gzip.compress(json.dumps(["a.pdf", "b.pdf"]).encode()))  # real: a list
     (d / "hc_9_13_2026_1.json.gz").write_bytes(gzip.compress(json.dumps({"cols": H.EC_COLS, "rows": [
         ["CRLR/1/2025 of A Vs STATE OF U.P.", "J ONE", "x", "2026-01-01", "", "", "cisdb_16012018", files[0], 2026, ""],
         ["WRIT/2/2025 of B Vs C", "J TWO", "y", "2026-01-01", "", "", "cisdb_16012018", files[1], 2026, ""]]}).encode()))
