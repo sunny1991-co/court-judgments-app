@@ -4,7 +4,7 @@ name: Mirror judgment data to Cloudflare (for the KaagazKit website)
 # in release data-latest (never a half-built folder), after a changed data build.
 on:
   workflow_run:
-    workflows: ["Build judgment data", "MP legal catalogue", "State legal catalogue (RJ, UP)", "ILR Allahabad index"]
+    workflows: ["Build judgment data", "MP legal catalogue", "State legal catalogue (RJ, UP)", "ILR Allahabad index", "MP Patrika"]
     types: [completed]
   workflow_dispatch:
   push:
@@ -58,6 +58,14 @@ jobs:
               echo "ILR index already mirrored; no deployment required."
             fi
           fi
+          if [ "${{ github.event_name }}" = workflow_run ] && [ "${{ github.event.workflow_run.name }}" = "MP Patrika" ]; then
+            mkdir -p patrika-check
+            gh release download patrika-data -p mp_patrika.json.gz -D patrika-check
+            if curl -fsS -H 'Cache-Control: no-cache' "https://kaagazkit.pages.dev/mp_patrika.json.gz?t=$GITHUB_RUN_ID" -o patrika-check/live.gz && cmp -s patrika-check/mp_patrika.json.gz patrika-check/live.gz; then
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              echo "Patrika already mirrored; no deployment required."
+            fi
+          fi
       - name: Download published data
         if: steps.cf.outputs.ok == '1' && steps.needed.outputs.deploy == 'true'
         env:
@@ -76,6 +84,10 @@ jobs:
           if gh release view ilr-data >/dev/null 2>&1; then
             gh release download ilr-data -p ilr_allahabad.json -D web
             python3 -c 'import json; d = json.load(open("web/ilr_allahabad.json")); assert d["schema"] == 1 and len(d["issues"]) > 50'
+          fi
+          if gh release view patrika-data >/dev/null 2>&1; then
+            gh release download patrika-data -p mp_patrika.json.gz -D web
+            python3 -c 'import gzip,json; d = json.loads(gzip.decompress(open("web/mp_patrika.json.gz","rb").read())); assert d["schema"] == 1 and d["cols"][0] == "citation"'
           fi
           n=$(ls web | wc -l)
           echo "downloaded $n files"

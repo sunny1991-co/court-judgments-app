@@ -1,0 +1,50 @@
+name: MP Patrika
+# KaagazKit फ़ैसला पत्रिका (MP): reads every MP High Court AFR judgment kept in our PDF backup and takes
+# only what its text prints (laws with sections, cited citations). No summaries. Each run reads only
+# judgments not read before; the result (release patrika-data) keeps every earlier row.
+on:
+  workflow_dispatch:
+    inputs:
+      first_run:
+        description: 'No previous patrika exists yet (only for the very first run)'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['pipeline/mp_patrika.py', '.github/workflows/mp-patrika.yml']
+  schedule:
+    - cron: '41 4 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: mp-patrika
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PATRIKA_FIRST_RUN: ${{ github.event.inputs.first_run == 'true' && '1' || '' }}
+      PATRIKA_TIME_BUDGET: '2400'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pymupdf
+      - name: Inputs and the previous patrika
+        run: |
+          mkdir -p data previous out
+          gh release download data-latest -p hc_pdf_archive.json.gz -p 'mphc_cit_*.json.gz' -D data
+          if gh release view patrika-data >/dev/null 2>&1; then
+            gh release download patrika-data -p mp_patrika.json.gz -D previous || true
+          fi
+      - name: Read new AFR judgments
+        run: python -W ignore -m pipeline.mp_patrika out data previous/mp_patrika.json.gz
+      - name: Publish
+        # Test runs on other branches never replace the live patrika.
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh release view patrika-data >/dev/null 2>&1 || gh release create patrika-data --title 'KaagazKit फ़ैसला पत्रिका (MP)' --notes 'MP High Court AFR judgments with the laws, sections and citations printed in each judgment, read from the judgment PDFs. No summaries; confirm from the original PDF.' --latest=false
+          gh release upload patrika-data out/mp_patrika.json.gz --clobber
