@@ -1,7 +1,12 @@
 import re
 from pipeline import mp_legal_catalogue as M
 base = "https://mphc.gov.in/ilr/"
-h = M.read(base + "flip.html?url=assets/pdf_docs/2025/ILR_January_2025.pdf", 3*1024*1024, False).decode("utf-8", "replace")
+import time
+for k in range(6):
+    try:
+        h = M.read(base + "flip.html?url=assets/pdf_docs/2025/ILR_January_2025.pdf", 3*1024*1024, False).decode("utf-8", "replace"); break
+    except Exception as e:
+        print("RETRY", k, str(e)[:80]); time.sleep(60)
 print("FLIP", h)
 for js in re.findall(r'src="([^"]+\.js)"', h):
     if "jquery" in js: continue
