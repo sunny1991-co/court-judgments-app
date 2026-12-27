@@ -49,8 +49,9 @@ def setup(tmp_path, n=1200):
         url = f"https://github.com/sunny1991-co/court-judgments-app/releases/download/journal-pdfs-{sha[:2]}/{sha}.pdf"
         raws[url] = raw
         if i == 1:   # kept from the eCourts copy
-            entries["https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/x.pdf"] = {
-                "court": "MP", "kind": "afr", "sha256": sha, "url": url, "for": pdf(i)}
+            entries["https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/year=2026/court=23_23/"
+                    "bench=mphc_db_jbp/MPHC010000012020_1_2026-02-01.pdf"] = {
+                "court": "MP", "kind": "afr", "date": "2026-02-01", "sha256": sha, "url": url, "for": pdf(i)}
         else:
             entries[pdf(i)] = {"court": "MP", "kind": "afr", "sha256": sha, "url": url}
     entries["https://evil.example/x.pdf"] = {"court": "MP", "kind": "afr", "sha256": "0" * 64,
@@ -117,3 +118,17 @@ def test_app_patrika_search_handles_hindi_and_whole_citations():
     app = Path("android/app/src/main/assets/www/app.js").read_text()
     assert 'q.replace(/धारा|दफ़ा|दफा/g," section ")' in app
     assert "patrikaCite(x.r.citation)===cq||(x.r.cites||[]).some(c=>patrikaCite(c)===cq)" in app
+
+
+def test_wrongly_matched_copy_is_not_used_and_own_pdf_wins():
+    src = "https://mphc.gov.in/storage/upload/indore/MPHCIND/2013/WP/5607/WP_5607_2013_FinalOrder_15-12-2026.pdf"
+    b = lambda c: f"https://github.com/sunny1991-co/court-judgments-app/releases/download/journal-pdfs-{c * 2}/{c * 64}.pdf"
+    ec = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/year=2026/court=23_23/bench=mphc_db_ind/"
+    arch = {"entries": {
+        ec + "MPHC020130762013_1_2023-06-12.pdf": {"court": "MP", "kind": "afr", "date": "2026-12-15", "for": src, "url": b("a")}}}
+    assert P.backups(arch) == {}
+    arch["entries"][ec + "MPHC020130762013_2_2026-12-15.pdf"] = {"court": "MP", "kind": "afr", "date": "2026-12-15",
+                                                                 "for": src, "url": b("b")}
+    assert P.backups(arch)[src]["url"] == b("b")
+    arch["entries"][src] = {"court": "MP", "kind": "afr", "url": b("c")}
+    assert P.backups(arch)[src]["url"] == b("c")

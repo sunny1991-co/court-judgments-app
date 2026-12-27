@@ -171,14 +171,16 @@ def afr_rows(data_dir):
 
 def backups(archive):
     """mphc.gov.in PDF link -> backup entry (kept from mphc.gov.in itself, or from eCourts with "for")."""
-    out = {}
+    from pipeline.hc_pdf_archive import wrong_copy
+    own, copies = {}, {}
     for src, e in archive.get("entries", {}).items():
         if e.get("court") != "MP" or e.get("kind") != "afr" or not BACKUP.match(e.get("url", "")):
             continue
-        key = src if MPHC.match(src) else e.get("for", "")
-        if MPHC.match(key or "") and key not in out:
-            out[key] = e
-    return out
+        if MPHC.match(src):
+            own[src] = e                       # the court's own PDF is preferred
+        elif MPHC.match(e.get("for") or "") and not wrong_copy(src, e):
+            copies.setdefault(e["for"], e)
+    return {**copies, **own}
 
 
 def main(out_dir, data_dir, previous=None, fetcher=fetch, clock=time.monotonic):
@@ -193,6 +195,10 @@ def main(out_dir, data_dir, previous=None, fetcher=fetch, clock=time.monotonic):
     no_text = set(prev.get("no_text", []))
     archive = json.loads(gzip.decompress((Path(data_dir) / "hc_pdf_archive.json.gz").read_bytes()))
     kept = backups(archive)
+    # A row whose backup is no longer the kept copy (e.g. a wrongly matched copy was removed) is read again.
+    for pdf in [k for k, r in done.items() if kept.get(k, {}).get("url") != r[COLS.index("backup")]]:
+        print("patrika: dropped row with a replaced backup", pdf, file=sys.stderr)
+        done.pop(pdf)
     afr = afr_rows(data_dir)
     if len(afr) < 1000:
         raise RuntimeError(f"only {len(afr)} MP AFR judgments found; refusing to publish")
@@ -219,7 +225,7 @@ def main(out_dir, data_dir, previous=None, fetcher=fetch, clock=time.monotonic):
     if read and failed > read:
         raise RuntimeError(f"{failed} backups could not be read ({read} read); refusing to publish")
     rows = sorted(done.values(), key=lambda r: (r[2], r[0]), reverse=True)
-    if len(rows) < len(prev.get("rows", [])):
+    if len(rows) < len(prev.get("rows", [])) - 50:
         raise RuntimeError("patrika shrank; refusing to publish")
     out = {"schema": SCHEMA, "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cols": COLS,
            "rows": rows, "no_text": sorted(no_text),
