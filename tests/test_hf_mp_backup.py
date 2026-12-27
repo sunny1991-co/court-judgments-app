@@ -62,3 +62,18 @@ def test_bad_pdf_is_remembered_and_storage_cap_holds(tmp_path, monkeypatch):
     monkeypatch.setattr(B, "MAX_BYTES", 5000)
     _, rows, stats = B.run(index, cands, fetcher=fetch)
     assert cands[0][0] in index["failed"] and stats["storage_full"] and len(rows) == 4
+
+
+def test_a_site_that_keeps_failing_is_skipped_and_copies_still_saved(tmp_path, monkeypatch):
+    cands = B.candidates(data_dir(tmp_path, 40))
+    index = {"schema": 1, "files": {}, "parts": {}, "failed": {}}
+    asked = []
+
+    def fetch(u):
+        asked.append(u)
+        if u.startswith("https://mphc.gov.in/"):
+            raise TimeoutError("timed out")
+        return b"%PDF-1.4 x %%EOF"
+    _, rows, stats = B.run(index, cands, fetcher=fetch, workers=1)
+    assert stats["sources_down"] == ["mphc.gov.in"] and len(rows) == 1 and not index["failed"]
+    assert sum(u.startswith("https://mphc.gov.in/") for u in asked) < 40

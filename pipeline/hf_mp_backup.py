@@ -146,11 +146,13 @@ def run(index, cands, fetcher=fetch, clock=time.monotonic, workers=8):
     total = sum(r[2] for r in files.values())
     todo = [(u, m) for u, m in cands if m["for"] not in files and u not in index["failed"]][:MAX_FILES]
     start, got, failed, full = clock(), [], 0, False
+    streak, down = {}, set()
+    host = lambda u: u.split("/", 3)[2]
     with ThreadPoolExecutor(workers) as pool:
         for k in range(0, len(todo), workers * 4):
             if clock() - start > TIME_BUDGET or full:
                 break
-            batch = todo[k:k + workers * 4]
+            batch = [j for j in todo[k:k + workers * 4] if host(j[0]) not in down]
 
             def one(job):
                 try:
@@ -160,9 +162,16 @@ def run(index, cands, fetcher=fetch, clock=time.monotonic, workers=8):
             for (u, m), raw, exc in pool.map(one, batch):
                 if exc is not None:
                     failed += 1
-                    if isinstance(exc, ValueError):        # a bad file stays bad: not asked again
+                    if isinstance(exc, ValueError) and "PDF" in str(exc):   # a bad file stays bad: not asked again
                         index["failed"][u] = str(exc)[:80]
+                    else:
+                        # A site that keeps failing (mphc.gov.in times out for days at a time) is left for
+                        # this run, so the eCourts copies behind it are still saved.
+                        streak[host(u)] = streak.get(host(u), 0) + 1
+                        if streak[host(u)] >= H.HOST_DOWN_AFTER:
+                            down.add(host(u))
                     continue
+                streak[host(u)] = 0
                 if total + len(raw) > MAX_BYTES:
                     full = True
                     break
@@ -172,7 +181,7 @@ def run(index, cands, fetcher=fetch, clock=time.monotonic, workers=8):
     files.update(rows)
     left = sum(1 for u, m in cands if m["for"] not in files and u not in index["failed"])
     stats = {"saved": len(rows), "failed": failed, "total": len(files), "bytes": total, "limit": MAX_BYTES,
-             "pending": left, "storage_full": full}
+             "pending": left, "storage_full": full, "sources_down": sorted(down)}
     return tars, rows, stats
 
 
