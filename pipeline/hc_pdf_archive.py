@@ -142,6 +142,16 @@ def case_key(text):
     return (re.sub(r"[\s.]", "", m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
 
 
+def file_date(name):
+    m = re.search(r"_(\d{4}-\d{2}-\d{2})\.pdf$", name or "")
+    return m.group(1) if m else ""
+
+
+def wrong_copy(url, entry):
+    """An eCourts copy kept for an AFR judgment whose PDF name carries another date (matched before the fix)."""
+    return bool(entry.get("for")) and file_date(url) != entry.get("date")
+
+
 class MpCopies:
     """eCourts open-data orders of the MP High Court, by (case type, number, year) and date."""
 
@@ -152,7 +162,10 @@ class MpCopies:
         if table.get("cols") != EC_COLS:
             return
         for r in table.get("rows", []):
-            title, date, bench, file, year = r[0], str(r[3] or ""), r[6], str(r[7] or ""), r[8]
+            title, bench, file, year = r[0], r[6], str(r[7] or ""), r[8]
+            # The order's own date is the one in the PDF name. The row's date can be a later hearing
+            # (27-12-2026: a 2023 order filed under a 2026 date was matched to a 2026 AFR judgment).
+            date = file_date(file)
             k = case_key(title)
             if (k and DATE.match(date) and bench in MP_BENCH and MP_FILE.match(file)
                     and isinstance(year, int) and 1950 <= year <= 2099):
@@ -410,6 +423,9 @@ def main(work):
         raise ValueError("invalid prior state")
     pending = gather(read_asset, assets)
     # An AFR judgment already kept from mphc.gov.in is not kept a second time from eCourts.
+    # Drop copies matched to the wrong order before 27-12-2026; the court's own link is queued again.
+    for u in [u for u, e in state["entries"].items() if wrong_copy(u, e)]:
+        print("Removed wrongly matched copy:", u, "for", state["entries"].pop(u)["for"], flush=True)
     pending = {u: x for u, x in pending.items() if x.get("for") not in state["entries"]}
     last = run(state, pending, Releases(repo, work).save, int(time.time()), time.monotonic() + RUN_MINUTES * 60)
     state.update(attribution=ATTRIBUTION, updated=datetime.now(timezone.utc).isoformat(timespec="seconds"),

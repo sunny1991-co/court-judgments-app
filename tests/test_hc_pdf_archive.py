@@ -204,3 +204,18 @@ def test_app_offers_the_ecourts_backup_on_the_mphc_card():
     from pathlib import Path
     app = Path("android/app/src/main/assets/www/app.js").read_text()
     assert 'typeof e.for === "string" && /^https:\\/\\/mphc\\.gov\\.in\\//.test(e.for) && !m.has(e.for)' in app
+
+
+def test_mp_copy_is_matched_on_the_date_in_the_pdf_name():
+    from pipeline import hc_pdf_archive as H
+    src = "https://mphc.gov.in/storage/upload/indore/MPHCIND/2013/WP/5607/WP_5607_2013_FinalOrder_15-12-2026.pdf"
+    cols = ["citation", "case", "date", "pet", "res", "pet_adv", "res_adv", "pdf", "hi_pdf", "afr", "judge"]
+    mp = {"cols": cols, "rows": [["", "WP 5607/2013", "2026-12-15", "", "", "", "", src, "", 1, ""]]}
+    # Real case (27-12-2026): the row's date is 2026-12-15 but its PDF is the 2023 order.
+    ec = {"cols": H.EC_COLS, "rows": [["WP/5607/2013 of X Vs Y", "", "MPHC020130762013", "2026-12-15", "", "",
+                                       "mphc_db_ind", "MPHC020130762013_1_2023-06-12.pdf", 2026, ""]]}
+    assets = {"hc_23_23_2026_1.json.gz": ec, "mphc_cit_2026.json.gz": mp}
+    assert H.gather(lambda n: assets[n], assets) == {src: {"court": "MP", "kind": "afr", "date": "2026-12-15"}}
+    wrong = "https://indian-high-court-judgments.s3.ap-south-1.amazonaws.com/data/pdf/year=2026/court=23_23/bench=mphc_db_ind/MPHC020130762013_1_2023-06-12.pdf"
+    assert H.wrong_copy(wrong, {"for": src, "date": "2026-12-15"})
+    assert not H.wrong_copy(wrong, {"for": src, "date": "2023-06-12"}) and not H.wrong_copy(wrong, {"date": "x"})
