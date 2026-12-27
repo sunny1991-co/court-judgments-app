@@ -39,6 +39,7 @@ CITES = re.compile("|".join([
     rf"\b{_YEAR}\s+SCC\s+OnLine\s+(?:SC|MP)\s+\d{{1,6}}",
     rf"\bAIR\s+{_YEAR}\s+(?:SC|MP)\s+\d{{1,5}}",
     rf"\b{_YEAR}\s*:\s*MPHC\s*-\s*(?:JBP|IND|GWL)\s*:\s*\d{{1,7}}",
+    rf"\b{_YEAR}\s*:\s*AHC(?:\s*-\s*LKO)?\s*:\s*\d{{1,7}}",
     rf"\b{_YEAR}\s+INSC\s+\d{{1,5}}",
     rf"\(\s*{_YEAR}\s*\)\s*\d{{1,2}}\s+SCR\s+\d{{1,4}}",
     rf"\b{_YEAR}\s*\(\s*\d\s*\)\s*MPLJ\s+\d{{1,4}}",
@@ -104,8 +105,8 @@ def laws(text):
         words = name.split()
         if re.fullmatch(r"Constitution\s+of\s+India", name):
             name = "Constitution of India"
-        elif len(words) < 2 or words[0].lower() in GENERIC:
-            continue
+        elif len(words) < 2 or words[0].lower() in GENERIC or re.fullmatch(r"(?:[A-Z]\.){1,3} (?:Act|Code)", name):
+            continue          # "the Act", "U.P. Act": not a law's name
         name = re.sub(r"\s*,\s*(?=\d{4}$)", ", ", name)
         add(FULL.get(name, name), _sections(m.group(1)))
     for m in LAW_SHORT.finditer(text):

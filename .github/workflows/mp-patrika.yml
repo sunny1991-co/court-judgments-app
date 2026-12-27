@@ -1,5 +1,5 @@
 name: MP Patrika
-# KaagazKit फ़ैसला पत्रिका (MP): reads every MP High Court AFR judgment kept in our PDF backup and takes
+# KaagazKit फ़ैसला पत्रिका (MP and UP): reads every MP AFR / Allahabad A.F.R. judgment kept in our PDF backup and takes
 # only what its text prints (laws with sections, cited citations). No summaries. Each run reads only
 # judgments not read before; the result (release patrika-data) keeps every earlier row.
 on:
@@ -11,7 +11,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['pipeline/mp_patrika.py', '.github/workflows/mp-patrika.yml']
+    paths: ['pipeline/mp_patrika.py', 'pipeline/up_patrika.py', '.github/workflows/mp-patrika.yml']
   schedule:
     - cron: '41 4 * * *'
 permissions:
@@ -26,6 +26,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PATRIKA_FIRST_RUN: ${{ github.event.inputs.first_run == 'true' && '1' || '' }}
+      # UP has no patrika yet: its first run starts it; afterwards the previous file is required.
+      UP_FIRST_RUN: ''
       PATRIKA_TIME_BUDGET: '2400'
     steps:
       - uses: actions/checkout@v4
@@ -36,15 +38,27 @@ jobs:
       - name: Inputs and the previous patrika
         run: |
           mkdir -p data previous out
-          gh release download data-latest -p hc_pdf_archive.json.gz -p 'mphc_cit_*.json.gz' -D data
+          gh release download data-latest -p hc_pdf_archive.json.gz -p 'mphc_cit_*.json.gz' -p ahc_afr.json.gz -p 'ahc_cit_*.json.gz' -D data
+          # eCourts records of the years that have A.F.R. judgments (titles and judges for the UP patrika)
+          for y in $(python -c "import gzip,json;print(' '.join(sorted({str(r[4]) for r in json.loads(gzip.decompress(open('data/ahc_afr.json.gz','rb').read()))['rows']})))"); do
+            gh release download data-latest -p "hc_9_13_${y}_*.json.gz" -D data
+          done
           if gh release view patrika-data >/dev/null 2>&1; then
             gh release download patrika-data -p mp_patrika.json.gz -D previous || true
+            # Start a new UP patrika only when the release really has none (a failed download fails the run).
+            if gh api "repos/$GITHUB_REPOSITORY/releases/tags/patrika-data" --jq '.assets[].name' | grep -qx up_patrika.json.gz; then
+              gh release download patrika-data -p up_patrika.json.gz -D previous
+            else
+              echo "UP_FIRST_RUN=1" >> "$GITHUB_ENV"
+            fi
           fi
       - name: Read new AFR judgments
-        run: python -W ignore -m pipeline.mp_patrika out data previous/mp_patrika.json.gz
+        run: |
+          python -W ignore -m pipeline.mp_patrika out data previous/mp_patrika.json.gz
+          PATRIKA_FIRST_RUN="${PATRIKA_FIRST_RUN}${UP_FIRST_RUN}" python -W ignore -m pipeline.up_patrika out data previous/up_patrika.json.gz
       - name: Publish
         # Test runs on other branches never replace the live patrika.
         if: github.ref == 'refs/heads/main'
         run: |
           gh release view patrika-data >/dev/null 2>&1 || gh release create patrika-data --title 'KaagazKit फ़ैसला पत्रिका (MP)' --notes 'MP High Court AFR judgments with the laws, sections and citations printed in each judgment, read from the judgment PDFs. No summaries; confirm from the original PDF.' --latest=false
-          gh release upload patrika-data out/mp_patrika.json.gz --clobber
+          gh release upload patrika-data out/mp_patrika.json.gz out/up_patrika.json.gz --clobber
