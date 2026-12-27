@@ -1,9 +1,9 @@
-import re, time
+import json, os, subprocess
+os.environ["MP_LEGAL_VERIFY"] = "80"
 from pipeline import mp_legal_catalogue as M
-for k in range(6):
-    try:
-        h = M.read("https://mphc.gov.in/ilr/digest.html", 3*1024*1024).decode("utf-8", "replace"); break
-    except Exception as e: print("RETRY", e); time.sleep(60)
-for m in re.finditer(r'<a[^>]*href="([^"]*\.pdf)"[^>]*>(.*?)</a>', h, re.I | re.S):
-    print("A", m.group(1), "|", re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(2))).strip()[:150])
-i = h.find("3_yrs_digest"); print("CTX", re.sub(r"\s+", " ", h[i-1500:i+300]))
+subprocess.run("gh release download mp-legal-data -p mp_legal.json -D prev || true", shell=True)
+M.main("out", "prev/mp_legal.json")
+d = json.load(open("out/mp_legal.json"))
+for x in d["documents"]:
+    if x.get("source") == "ilr": print("ILR", x["status"], x.get("bytes"), x["title"], x["url"])
+print("FAIL", d.get("failures"))
