@@ -1,5 +1,6 @@
 name: Archive important MP, RJ, UP High Court PDFs
-# Backs up the court-marked important judgments: MP AFR (mphc.gov.in), Rajasthan official Hindi
+# Backs up the court-marked important judgments: MP AFR (eCourts open-data copy when it holds exactly
+# that order, else mphc.gov.in), Rajasthan official Hindi
 # translations (hcraj.nic.in) and UP judgments with the court's A.F.R. mark (eCourts open-data copy).
 # Original bytes, verified, stored once by SHA-256 in the journal-pdfs-xx releases; index
 # hc_pdf_archive.json.gz in data-latest. Storage cap 20 GB (journal backup ~18 GB; 40 GB in all).

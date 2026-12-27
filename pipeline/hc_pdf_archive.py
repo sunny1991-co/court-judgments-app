@@ -1,7 +1,10 @@
 """Back up the important MP, Rajasthan and UP High Court judgment PDFs (original bytes, verified).
 
 "Important" means only what the court itself marked:
-  MP  (mphc.gov.in)   judgments marked AFR (approved for reporting). The Hindi translation links that
+  MP  (mphc.gov.in)   judgments marked AFR (approved for reporting). When the eCourts open-data copy holds
+                      exactly one order of the same case on the same date, that copy is backed up instead
+                      (its entry names the mphc.gov.in link in "for"), so MP does not wait for
+                      mphc.gov.in, which has not answered since 21-12-2026. The Hindi translation links that
                       mphc.gov.in's own API gives (/order_translated/...) answered 404 from GitHub on
                       22-12-2026, so they are read only when MP_HINDI=1 is set.
   RJ  (hcraj.nic.in)  every official Hindi translation
@@ -59,6 +62,12 @@ ATTRIBUTION = ("Original PDFs from the courts' own websites (mphc.gov.in, hcraj.
 RJ_HINDI = re.compile(r"^https://hcraj\.nic\.in/(rhcjodh240618|jaipur)/orders/\d{4}/\d{8,20}_\d{1,4}_H\.pdf$")
 UP_FILE = AHC.file
 UP_BENCH = set(AHC.bench_code)
+MP_CODE = "23_23"
+MP_BENCH = {"mphc_db_jbp", "mphc_db_ind", "mphc_db_gwl"}
+MP_FILE = re.compile(r"^MPHC\d{12}_\d{1,4}_\d{4}-\d{2}-\d{2}\.pdf$")
+EC_COLS = ["title", "judge", "cnr", "date", "disposal", "desc", "bench", "file", "year", "citation"]
+MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov",
+                                      "dec"), 1)}
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -66,8 +75,8 @@ def gz_json(path):
     return json.loads(gzip.decompress(Path(path).read_bytes()))
 
 
-def up_url(year, bench, file):
-    return f"{BUCKET}year={int(year)}/court={AHC.code}/bench={quote(bench, safe='_')}/{quote(file, safe='-_.')}"
+def up_url(year, bench, file, court=AHC.code):
+    return f"{BUCKET}year={int(year)}/court={court}/bench={quote(bench, safe='_')}/{quote(file, safe='-_.')}"
 
 
 def allowed(url):
@@ -83,8 +92,12 @@ def allowed(url):
     if p.netloc == "hcraj.nic.in":
         return bool(RJ_HINDI.match(url))
     if p.netloc == urlsplit(BUCKET).netloc:
-        m = re.fullmatch(r"/data/pdf/year=(20\d{2})/court=9_13/bench=([a-z0-9_]+)/([^/]+)", p.path)
-        return bool(m and m.group(2) in UP_BENCH and UP_FILE.match(m.group(3)))
+        m = re.fullmatch(r"/data/pdf/year=((?:19|20)\d{2})/court=(9_13|23_23)/bench=([a-z0-9_]+)/([^/]+)", p.path)
+        if not m:
+            return False
+        if m.group(2) == MP_CODE:
+            return m.group(3) in MP_BENCH and bool(MP_FILE.match(m.group(4)))
+        return m.group(1).startswith("20") and m.group(3) in UP_BENCH and bool(UP_FILE.match(m.group(4)))
     return False
 
 
@@ -108,6 +121,62 @@ def mp_candidates(table, hindi=None):
         h = official_pdf(r[c["hi_pdf"]] or "") if hindi else ""
         if h and allowed(h):
             yield h, {"court": "MP", "kind": "hindi", "date": date}
+
+
+def order_date(url):
+    """Date of the order in an mphc.gov.in PDF name, e.g. ..._FinalOrder_22-Jan-2013.pdf or _19-09-2024_digi.pdf."""
+    m = re.search(r"_(\d{1,2})-([A-Za-z]{3}|\d{1,2})-((?:19|20)\d{2})(?:_digi)?\.pdf$", url or "")
+    if not m:
+        return ""
+    mon = m.group(2)
+    mon = int(mon) if mon.isdigit() else MONTHS.get(mon.lower(), 0)
+    day = int(m.group(1))
+    if not (1 <= mon <= 12 and 1 <= day <= 31):
+        return ""
+    return f"{m.group(3)}-{mon:02d}-{day:02d}"
+
+
+def case_key(text):
+    """("WP", 6774, 2015) from "WP 6774/2015" (mphc.gov.in) or "WP/6774/2015 of ..." (eCourts title)."""
+    m = re.match(r"\s*([A-Z][A-Z.()\- ]{0,20}?)\s*[/ ]\s*(\d{1,7})\s*/\s*((?:19|20)\d{2})\b", text or "")
+    return (re.sub(r"[\s.]", "", m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+
+
+class MpCopies:
+    """eCourts open-data orders of the MP High Court, by (case type, number, year) and date."""
+
+    def __init__(self):
+        self.by_case = {}
+
+    def add(self, table):
+        if table.get("cols") != EC_COLS:
+            return
+        for r in table.get("rows", []):
+            title, date, bench, file, year = r[0], str(r[3] or ""), r[6], str(r[7] or ""), r[8]
+            k = case_key(title)
+            if (k and DATE.match(date) and bench in MP_BENCH and MP_FILE.match(file)
+                    and isinstance(year, int) and 1950 <= year <= 2099):
+                self.by_case.setdefault(k, []).append((date, up_url(year, bench, file, MP_CODE)))
+
+    def find(self, case, date):
+        """The one eCourts order of this case on this date, else "" (none, or several: not certain)."""
+        k = case_key(case)
+        hits = {u for d, u in self.by_case.get(k, ()) if d == date} if k and date else set()
+        return next(iter(hits)) if len(hits) == 1 and allowed(next(iter(hits))) else ""
+
+
+def mp_ecourts_candidates(table, copies):
+    """MP AFR judgments whose order is in the eCourts copy: (eCourts link, item naming the mphc.gov.in link)."""
+    c = {k: i for i, k in enumerate(table.get("cols", []))}
+    if not {"case", "pdf", "afr", "date"} <= set(c):
+        return
+    for r in table.get("rows", []):
+        if not r[c["afr"]]:
+            continue
+        src = official_pdf(r[c["pdf"]] or "")
+        u = copies.find(r[c["case"]], order_date(src)) if src else ""
+        if u:
+            yield u, {"court": "MP", "kind": "afr", "date": order_date(src), "for": src}
 
 
 def rj_candidates(table):
@@ -191,8 +260,15 @@ def fetch_pdf(url):
 def gather(read_asset, assets):
     """Every candidate from the published MP, RJ and UP files."""
     pending = {}
+    copies = MpCopies()
+    for name in sorted(a for a in assets if re.fullmatch(r"hc_23_23_\w+\.json\.gz", a)):
+        copies.add(read_asset(name))
     for name in sorted(a for a in assets if re.fullmatch(r"mphc_cit_\d{4}\.json\.gz", a)):
-        pending.update(mp_candidates(read_asset(name)))
+        table = read_asset(name)
+        ec = dict(mp_ecourts_candidates(table, copies))
+        via = {x["for"] for x in ec.values()}
+        pending.update((u, x) for u, x in mp_candidates(table) if u not in via)
+        pending.update(ec)
     if "rjhc_hindi.json.gz" in assets:
         pending.update(rj_candidates(read_asset("rjhc_hindi.json.gz")))
     if "ahc_afr.json.gz" in assets:
@@ -333,6 +409,8 @@ def main(work):
     if not all(isinstance(state.get(k), dict) for k in ("entries", "failures")):
         raise ValueError("invalid prior state")
     pending = gather(read_asset, assets)
+    # An AFR judgment already kept from mphc.gov.in is not kept a second time from eCourts.
+    pending = {u: x for u, x in pending.items() if x.get("for") not in state["entries"]}
     last = run(state, pending, Releases(repo, work).save, int(time.time()), time.monotonic() + RUN_MINUTES * 60)
     state.update(attribution=ATTRIBUTION, updated=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                  last_run=last)
