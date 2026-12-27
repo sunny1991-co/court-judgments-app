@@ -1,0 +1,69 @@
+{
+  "id" : "69a0c1fb-7b22-4481-b16a-1dc59b5d02e6",
+  "uuid" : "69a0c1fb-7b22-4481-b16a-1dc59b5d02e6",
+  "name" : "Acts",
+  "handle" : "123456789/2",
+  "metadata" : {
+    "dc.identifier.uri" : [ {
+      "value" : "https://indiacode.dryrun.live/handle/123456789/2",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.title" : [ {
+      "value" : "Acts",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ]
+  },
+  "archivedItemsCount" : -1,
+  "type" : "collection",
+  "_links" : {
+    "harvester" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/harvester"
+    },
+    "itemtemplate" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/itemtemplate"
+    },
+    "license" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/license"
+    },
+    "logo" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/logo"
+    },
+    "mappedItems" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/mappedItems"
+    },
+    "parentCommunity" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/parentCommunity"
+    },
+    "adminGroup" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/adminGroup"
+    },
+    "submittersGroup" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/submittersGroup"
+    },
+    "itemReadGroup" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/itemReadGroup"
+    },
+    "bitstreamReadGroup" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/bitstreamReadGroup"
+    },
+    "self" : {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6"
+    },
+    "workflowGroups" : [ {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/workflowGroups/reviewer",
+      "name" : "reviewer"
+    }, {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/workflowGroups/editor",
+      "name" : "editor"
+    }, {
+      "href" : "https://indiacode.gov.in/server/api/core/collections/69a0c1fb-7b22-4481-b16a-1dc59b5d02e6/workflowGroups/finaleditor",
+      "name" : "finaleditor"
+    } ]
+  }
+}
