@@ -12,6 +12,7 @@ Output up_patrika.json.gz (release patrika-data). Usage:
 import gzip
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -42,9 +43,12 @@ def records(data_dir, files):
     """eCourts record (title, judge) and the neutral citation printed on each wanted PDF (ahc_cit_*)."""
     want, out = set(files), {}
     cit = {}
+    # Only the year files (ahc_cit_2024.json.gz); ahc_cit_checked.json.gz is a plain list of names read.
     for p in sorted(Path(data_dir).glob("ahc_cit_*.json.gz")):
+        if not re.fullmatch(r"ahc_cit_\d{4}\.json\.gz", p.name):
+            continue
         t = json.loads(gzip.decompress(p.read_bytes()))
-        if t.get("cols") == ["cnr", "citation", "file"]:
+        if isinstance(t, dict) and t.get("cols") == ["cnr", "citation", "file"]:
             cit.update((r[2], r[1]) for r in t["rows"] if r[2] in want and r[1])
     for p in sorted(Path(data_dir).glob("hc_9_13_*.json.gz")):
         t = json.loads(gzip.decompress(p.read_bytes()))
