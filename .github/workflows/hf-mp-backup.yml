@@ -1,0 +1,44 @@
+name: MP PDFs to Hugging Face
+# Our own public copy of MP High Court judgment PDFs on Hugging Face (owner's free account, secret HF_TOKEN):
+# AFR judgments first, then the newest judgments, up to HF_MAX_GB (owner chose 17 GB to start, 27-12-2026).
+# Month bundles plus index.json.gz, committed together. A push on a feature branch runs a 40-PDF test.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'feat/hf-mp-backup-*']
+    paths: ['pipeline/hf_mp_backup.py', '.github/workflows/hf-mp-backup.yml']
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: hf-mp-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_MAX_GB: '17'
+      HF_TIME_BUDGET: '2400'
+      HF_MAX_FILES: ${{ github.ref == 'refs/heads/main' && '4000' || '40' }}
+    steps:
+      - name: Hugging Face token present
+        run: |
+          [ -n "$HF_TOKEN" ] || { echo "::error::Secret HF_TOKEN is missing (Settings > Secrets and variables > Actions)"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pymupdf huggingface_hub
+      - name: Inputs
+        run: |
+          mkdir -p data
+          gh release download data-latest -p 'hc_23_23_*.json.gz' -p 'mphc_cit_*.json.gz' -D data
+      - name: Back up new PDFs
+        run: python -W ignore -m pipeline.hf_mp_backup work data | tee run.log
+      - name: Summary
+        if: always()
+        run: tail -n 1 run.log >> "$GITHUB_STEP_SUMMARY" || true
