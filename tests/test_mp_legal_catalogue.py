@@ -356,3 +356,24 @@ def test_india_code_rules_are_added_kept_and_verified_without_robots(monkeypatch
     data = json.loads((out2 / "mp_legal.json").read_text())
     assert any(d["url"] == url for d in data["documents"])
     assert any(f["source"] == ic.API for f in data["failures"])
+
+
+# Real markup from https://mphc.gov.in/ilr/digest.html (runner probe, 27 Dec 2026).
+DIGEST_PAGE = '''<div class="member-info"> <h4>5 Years' Digest <img src="assets/img/photos/New.gif" alt="new" /><br /></h4> <span>From 2016 to 2020 </span> <p>Price-400/- Only<br/> <span style="color:green"> AVAILABLE</span> </p> <div class=""> <!-- <a href="docs/5 Years Digest 2016-2020 Final.pdf"><p>Click here to download</p></a> --> <a class= "btn" href="flip.html?url=docs/5 Years Digest 2016-2020 Final.pdf" target="_blank">Flipbook</a> </div> </div>
+<div class="member-info"> <h4>त्रि - वर्षीय डाइजेस्ट <br /></h4> <span>From 2008 to 2010 (हिन्दी संस्करण) </span> <p>Price-200/- Only <br/> <span style="color:red"> NOT AVAILABLE</span> </p> <a class= "btn" href="flip.html?url=docs/3_yrs_digest.PDF" target="_blank">Flipbook</a> </div>
+<div class="member-info"> <h4>High Court Rule Book</h4> <span>2024</span> <a href="docs/HIGH COURT RULE BOOK 2024 Final.pdf">Click here to download</a> </div>
+<div class="member-info"> <h4>Subscription</h4> <a href="docs/FORM OF HC.pdf">ILR Subscription Form</a> </div>
+<div class="member-info"> <h4>Bad</h4> <a href="flip.html?url=https://evil.example/x.pdf">x</a> </div>'''
+
+
+def test_ilr_digest_page_books():
+    docs = mp.ilr_digest_page(DIGEST_PAGE)
+    assert [(d["title"], d["url"]) for d in docs] == [
+        ("ILR (M.P.) डाइजेस्ट — 5 Years' Digest (From 2016 to 2020)",
+         "https://mphc.gov.in/ilr/docs/5%20Years%20Digest%202016-2020%20Final.pdf"),
+        ("ILR (M.P.) डाइजेस्ट — त्रि - वर्षीय डाइजेस्ट (From 2008 to 2010 (हिन्दी संस्करण))",
+         "https://mphc.gov.in/ilr/docs/3_yrs_digest.PDF"),
+        ("ILR (M.P.) प्रकाशन — High Court Rule Book (2024)",
+         "https://mphc.gov.in/ilr/docs/HIGH%20COURT%20RULE%20BOOK%202024%20Final.pdf")]
+    # same id as the index page gives the same book, so the catalogue keeps one entry
+    assert docs[0]["id"] == mp.ilr_documents(INDEX)[1]["id"]
