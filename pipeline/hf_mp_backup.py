@@ -156,11 +156,13 @@ def bundle(items, parts):
     return tars, rows
 
 
-def run(index, cands, fetcher=fetch, clock=time.monotonic, workers=8):
+def run(index, cands, fetcher=fetch, clock=time.monotonic, workers=8, max_bytes=None, max_files=None):
     """Fetch new PDFs within the run's budgets. Returns (tars, new rows, stats); index is updated in place.
     Up to MAX_FILES PDFs are saved; a site that keeps failing is passed over, so the run goes on with
     the candidates from other sites (the eCourts copies) rather than stopping."""
     files, parts = index["files"], index["parts"]
+    MAX_BYTES = max_bytes or globals()["MAX_BYTES"]
+    MAX_FILES = max_files or globals()["MAX_FILES"]
     total = sum(r[2] for r in files.values())
     todo = iter([(u, m) for u, m in cands if m["for"] not in files and u not in index["failed"]])
     start, got, failed, full = clock(), [], 0, False
