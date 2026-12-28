@@ -4,7 +4,10 @@ name: MP High Court official judgments (neutral citations)
 # The first runs also fill older days, newest first, within the time budget.
 on:
   schedule:
-    - cron: "20 19 * * *"   # 00:50 IST
+    - cron: "20 19 * * *"   # 00:50 IST (GitHub often starts it near 04:30 IST)
+    # Second run in Indian daytime: since 23 Dec 2026 mphc.gov.in has not answered at ~04:30 IST
+    # five nights running, while it answered at midday. The run is incremental, so two a day is safe.
+    - cron: "47 7 * * *"    # 13:17 IST
   workflow_dispatch:
     inputs:
       minutes:
