@@ -22,7 +22,7 @@ from pipeline import mp_patrika as P
 
 SCHEMA = 1
 OUT = "up_patrika.json.gz"
-COLS = ["citation", "title", "date", "judge", "bench", "pdf", "backup", "acts", "cites"]
+COLS = ["citation", "title", "date", "judge", "bench", "pdf", "backup", "acts", "cites", "treat"]
 BENCH = {"cisdb_16012018": "इलाहाबाद", "cishclko": "लखनऊ"}
 
 
@@ -63,9 +63,7 @@ def records(data_dir, files):
 def main(out_dir, data_dir, previous=None, fetcher=P.fetch, clock=time.monotonic):
     prev = {}
     if previous and os.path.exists(previous):
-        prev = json.loads(gzip.decompress(Path(previous).read_bytes()))
-        if prev.get("schema") != SCHEMA or prev.get("cols") != COLS:
-            raise ValueError("previous patrika has another layout")
+        prev = P.upgrade(json.loads(gzip.decompress(Path(previous).read_bytes())), COLS)
     elif not os.environ.get("PATRIKA_FIRST_RUN"):
         raise RuntimeError("previous UP patrika missing; set PATRIKA_FIRST_RUN=1 only for the very first run")
     afr = afr_files(data_dir)
@@ -79,7 +77,11 @@ def main(out_dir, data_dir, previous=None, fetcher=P.fetch, clock=time.monotonic
     no_text = set(prev.get("no_text", []))
     meta = records(data_dir, [afr[u]["file"] for u in kept])
     start, read, failed = clock(), 0, 0
-    for u in sorted((u for u in kept if u not in done and u not in no_text), key=lambda u: afr[u]["date"], reverse=True):
+    newest = lambda us: sorted(us, key=lambda u: afr[u]["date"], reverse=True)
+    todo = newest(u for u in kept if u not in done and u not in no_text)
+    # Rows read before "treat" existed are read once more (after the new ones) to add it.
+    todo += newest(u for u in done if u in afr and done[u][COLS.index("treat")] is None)
+    for u in todo:
         if clock() - start > P.TIME_BUDGET:
             break
         e, a = kept[u], afr[u]
@@ -95,7 +97,8 @@ def main(out_dir, data_dir, previous=None, fetcher=P.fetch, clock=time.monotonic
             continue
         m = meta.get(a["file"], {})
         done[u] = [m.get("citation", ""), m.get("title", ""), a["date"], m.get("judge", ""),
-                   BENCH.get(a["bench"], ""), u, e["url"], P.laws(text), P.cites(text, m.get("citation", ""))]
+                   BENCH.get(a["bench"], ""), u, e["url"], P.laws(text), P.cites(text, m.get("citation", "")),
+                   P.treatments(text, m.get("citation", ""))]
     if read and failed > read:
         raise RuntimeError(f"{failed} backups could not be read ({read} read); refusing to publish")
     rows = sorted(done.values(), key=lambda r: (r[2], r[5]), reverse=True)
@@ -110,7 +113,7 @@ def main(out_dir, data_dir, previous=None, fetcher=P.fetch, clock=time.monotonic
     os.makedirs(out_dir, exist_ok=True)
     Path(out_dir, OUT).write_bytes(gzip.compress(json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0))
     print(json.dumps({"rows": len(rows), "read": read, "failed": failed, "no_text": len(no_text),
-                      "pending": out["pending"], "afr_total": len(afr)}))
+                      "pending": out["pending"], "afr_total": len(afr), **P.treat_stats(rows, COLS)}))
     return out
 
 

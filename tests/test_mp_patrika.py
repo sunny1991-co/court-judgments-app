@@ -132,3 +132,65 @@ def test_wrongly_matched_copy_is_not_used_and_own_pdf_wins():
     assert P.backups(arch)[src]["url"] == b("b")
     arch["entries"][src] = {"court": "MP", "kind": "afr", "url": b("c")}
     assert P.backups(arch)[src]["url"] == b("c")
+
+
+# Sentences as printed in real judgments of our backups (28-12-2026 sample of 1,800).
+TREAT_MARKED = [
+    ("To that extent, the law laid down in Re: Vinay Chandra Mishra, (1995) 2 SCC 584 is not good law and we "
+     "overrule it.", "(1995) 2 SCC 584", "not_good_law"),
+    ("State of Maharashtra, (2011) 1 SCC 694 (and other similar judgments) that no restrictive conditions at all "
+     "can be imposed, while granting anticipatory bail are hereby overruled.", "(2011) 1 SCC 694", "overruled"),
+    ("State of West Bengal and Ors. (2009) 9 SCC 129 also stand overruled.", "(2009) 9 SCC 129", "overruled"),
+    ("Case [AIR 2011 MP 205] is overruled.", "AIR 2011 MP 205", "overruled"),
+    ("M.P. SEB, (2011) 13 SCC 261 : (2012) 3 SCC (Civ) 468] was per incuriam.", "(2011) 13 SCC 261", "per_incuriam"),
+]
+TREAT_NOT_MARKED = [
+    "Chhabi Nath [(2015) 5 SCC 423] had only partly overruled Surya Dev Rai in terms below.",          # it overruled
+    "The decision which has been overruled by the High Court was affirmed by this court in Diploma Engineers "
+    "Sangh V. State of U.P [(2007) 13 SCC 300].",                                                       # affirmed
+    "Shantilal Mangaldas, (1969) 1 SCC 509 : AIR 1969 SC 634] had not been overruled.",                # negation
+    "but it would not be a reason to say that the (2003) 5 SCC 448 decision was rendered per incuriam.",
+    "Balleshwar Greens (P) Ltd., (2015) 10 SCC 94 has already considered both of these judgments and while "
+    "explaining Navalkha it held that Divya is not a good law.",                                       # another one
+    "(2014) 16 SCC 623 observed that the discipline demanded by a precedent or the per incuriam rule is of great "
+    "importance.",                                                                                      # the doctrine
+    "Mar Poulose Athanasius, AIR 1954 SC 526 to mean a reason. A repetition of old and overruled argument is not "
+    "enough.",
+    "NEUTRAL CITATION NO. 2024:MPHC-JBP:56995 the view is overruled.",                                  # page header
+]
+
+
+def test_treatments_only_when_the_courts_words_follow_the_citation():
+    for text, cite, kind in TREAT_MARKED:
+        t = P.treatments(text)
+        assert [x[:2] for x in t] == [[cite, kind]], text
+        assert t[0][2] in P.tidy(text) and len(t[0][2]) <= 361
+    for text in TREAT_NOT_MARKED:
+        assert P.treatments(text) == [], text
+    assert P.treatments("Case [AIR 2011 MP 205] is overruled.", own="AIR 2011 MP 205") == []
+
+
+def test_old_rows_get_treat_by_one_more_reading(tmp_path, monkeypatch):
+    data, raws = setup(tmp_path)
+    monkeypatch.setenv("PATRIKA_FIRST_RUN", "1")
+    out = P.main(str(tmp_path / "o1"), str(data), None, fetcher=lambda u, s: raws[u])
+    old = dict(out, cols=P.COLS[:-1], rows=[r[:-1] for r in out["rows"]])         # a file from before "treat"
+    prev = tmp_path / "old.gz"
+    prev.write_bytes(gzip.compress(json.dumps(old).encode()))
+    monkeypatch.delenv("PATRIKA_FIRST_RUN")
+    read = []
+    again = P.main(str(tmp_path / "o2"), str(data), str(prev), fetcher=lambda u, s: read.append(u) or raws[u])
+    assert len(read) == 3 and again["cols"] == P.COLS and again["rows"] == out["rows"]
+    assert all(r[P.COLS.index("treat")] == [] for r in again["rows"])
+    bad = dict(old, cols=["x"] + P.COLS[1:-1])
+    prev.write_bytes(gzip.compress(json.dumps(bad).encode()))
+    with pytest.raises(ValueError):
+        P.main(str(tmp_path / "o3"), str(data), str(prev))
+
+
+def test_app_shows_the_courts_own_words_about_a_citation():
+    from pathlib import Path
+    app = Path("android/app/src/main/assets/www/app.js").read_text()
+    assert 'TREAT_LABEL={overruled:"Overruled (पलटा गया)"' in app
+    assert "ये अदालत के अपने शब्द हैं; किस फ़ैसले के बारे में कहा गया, वाक्य पढ़कर और मूल PDF से पुष्टि करें।" in app
+    assert "esc(t.words)" in app and "esc(t[2])" in app             # shown escaped, never as HTML

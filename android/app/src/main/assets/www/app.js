@@ -462,17 +462,25 @@ const PATRIKA_BACKUP=/^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\
 const PATRIKA_UP_PDF=/^https:\/\/indian-high-court-judgments\.s3\.ap-south-1\.amazonaws\.com\/data\/pdf\/year=20\d{2}\/court=9_13\/bench=(cisdb_16012018|cishclko)\/[A-Za-z0-9_.-]+\.pdf$/;
 const PATRIKA={mp:{file:"mp_patrika.json.gz",pdf:PATRIKA_PDF,court:"MP हाई कोर्ट (AFR)",src:"MP हाई कोर्ट"},
   up:{file:"up_patrika.json.gz",pdf:PATRIKA_UP_PDF,court:"इलाहाबाद हाई कोर्ट (A.F.R.)",src:"eCourts"}};
+// What a court said of a cited judgment, in its own words (pipeline.mp_patrika.treatments).
+const TREAT_LABEL={overruled:"Overruled (पलटा गया)",not_good_law:"Not good law (अब मान्य कानून नहीं)",per_incuriam:"Per incuriam"};
+function patrikaTreat(r){return (Array.isArray(r.treat)?r.treat:[]).filter(t=>Array.isArray(t)&&typeof t[0]==="string"&&TREAT_LABEL[t[1]]&&typeof t[2]==="string");}
 function patrikaItems(data,kind="mp"){
   const c=data?.cols||[], at=k=>c.indexOf(k);
   if(data?.schema!==1||at("citation")!==0||at("cites")<0)return [];
   const cited={};
   const rows=(data.rows||[]).map(r=>Object.fromEntries(c.map((k,i)=>[k,r[i]]))).filter(r=>PATRIKA[kind].pdf.test(r.pdf||""));
   for(const r of rows)for(const x of r.cites||[])cited[x]=(cited[x]||0)+1;
+  // Later judgments in this patrika that say a judgment is overruled / not good law / per incuriam.
+  const said={};
+  for(const r of rows)for(const t of patrikaTreat(r))(said[patrikaCite(t[0])||t[0]]??=[]).push({by:r,kind:t[1],words:t[2],cite:t[0]});
   return rows.map(r=>{
     const acts=(r.acts||[]).filter(a=>Array.isArray(a)&&typeof a[0]==="string");
     const actText=acts.map(([n,s])=>(s||[]).map(x=>n+" "+x+" section "+x+" article "+x).join(" ")+" "+n).join(" ");
-    return {r,acts,citedBy:r.citation?cited[r.citation]||0:0,year:+String(r.date).slice(0,4),
-      text:norm([r.citation,r.case,r.title,r.bench,r.date,r.pet,r.res,r.judge,r.pet_adv,r.res_adv,actText,(r.cites||[]).join(" ")].join(" "))};
+    const treat=patrikaTreat(r), later=r.citation?(said[patrikaCite(r.citation)||r.citation]||[]):[];
+    return {r,acts,treat,later,said,citedBy:r.citation?cited[r.citation]||0:0,year:+String(r.date).slice(0,4),
+      text:norm([r.citation,r.case,r.title,r.bench,r.date,r.pet,r.res,r.judge,r.pet_adv,r.res_adv,actText,(r.cites||[]).join(" "),
+        treat.map(t=>t[1].replace("_"," ")+" "+t[1]).join(" ")].join(" "))};
   });
 }
 function patrikaCite(q){
@@ -491,8 +499,16 @@ async function showPatrika(root,y,p,q,kind="mp"){
   const ok=cq?(x=>patrikaCite(x.r.citation)===cq||(x.r.cites||[]).some(c=>patrikaCite(c)===cq)):qq?matcher(qq):()=>true;
   const hits=all.filter(x=>(!y||x.year===+y||String(x.r.citation).startsWith(y+":"))&&(!p||String(x.r.citation).endsWith(":"+p))&&ok(x));
   const shown=hits.slice(0,150);
+  // A citation searched whole: first, what the judgments of this patrika say of it, in their own words.
+  // One entry per judgment and sentence: eCourts can hold two PDFs of one judgment.
+  const once=a=>{const seen=new Set();return a.filter(t=>{const k=(t.by.citation||t.by.title||t.by.case||"")+"|"+t.words;return !seen.has(k)&&seen.add(k);});};
+  const about=cq&&all.length?once(all[0].said[cq]||[]):[];
+  const word=(t,by)=>'<p class="hint">⚠️ <b>'+esc(TREAT_LABEL[t.kind]||t.kind)+'</b> — '+esc(by)+' में लिखा है: “'+esc(t.words)+'”</p>';
+  const aboutHtml=about.length?'<article class="card"><b>'+esc(q)+' के बारे में पत्रिका के फ़ैसलों में</b>'+
+    about.slice(0,20).map(t=>word(t,[t.by.citation,t.by.date].filter(Boolean).join(", ")||"एक फ़ैसले")).join("")+
+    '<p class="hint">ये अदालत के अपने शब्द हैं; किस फ़ैसले के बारे में कहा गया, वाक्य पढ़कर और मूल PDF से पुष्टि करें।</p></article>':"";
   status(hits.length.toLocaleString("en-IN")+" फैसले मिले · पत्रिका में कुल "+all.length.toLocaleString("en-IN")+" फैसले ("+K.court+(data.pending?"; "+Number(data.pending).toLocaleString("en-IN")+" और जुड़ रहे हैं":"")+")"+(hits.length>shown.length?" · पहले "+shown.length+" दिखाए":"")+"। कानून और हवाले फ़ैसले के text से नियमों द्वारा निकाले गए हैं — मूल PDF से पुष्टि करें।");
-  root.innerHTML=shown.map(({r,acts,citedBy})=>{
+  root.innerHTML=aboutHtml+shown.map(({r,acts,treat,later,citedBy})=>{
     const meta=["KaagazKit फ़ैसला पत्रिका · "+K.court,r.bench?r.bench+" पीठ":"",r.date?"निर्णय: "+r.date:""].filter(Boolean).join(" · ");
     const law=acts.map(([n,sec])=>'<span class="tag">'+esc(n)+(sec&&sec.length?" — "+esc(sec.join(", ")):"")+'</span>').join(" ");
     const cit=(r.cites||[]).slice(0,25);
@@ -502,6 +518,8 @@ async function showPatrika(root,y,p,q,kind="mp"){
       ((r.pet_adv||r.res_adv)?'<p class="hint">अधिवक्ता: '+esc([r.pet_adv,r.res_adv].filter(Boolean).join(" / "))+'</p>':'')+
       (law?'<p class="hint">फ़ैसले में उल्लेखित कानून:</p><div>'+law+'</div>':'')+
       (cit.length?'<p class="hint">फ़ैसले में उद्धृत: '+esc(cit.join("; "))+((r.cites||[]).length>cit.length?" …":"")+'</p>':'')+
+      once(later).slice(0,5).map(t=>word(t,"बाद के फ़ैसले "+([t.by.citation,t.by.date].filter(Boolean).join(", ")))).join("")+
+      (treat.length?'<p class="hint">इस फ़ैसले में अदालत ने इन हवालों के बारे में लिखा:</p>'+treat.slice(0,8).map(t=>'<p class="hint">• <b>'+esc(t[0])+'</b> — '+esc(TREAT_LABEL[t[1]])+': “'+esc(t[2])+'”</p>').join(""):'')+
       '<a class="btn" href="'+esc(r.pdf)+'" target="_blank" rel="noopener">मूल PDF ('+esc(K.src)+') ↗</a>'+
       (PATRIKA_BACKUP.test(r.backup||"")?' <a class="btn" href="'+esc(r.backup)+'" target="_blank" rel="noopener">बैकअप PDF ↗</a>':'')+'</article>';
   }).join("");
