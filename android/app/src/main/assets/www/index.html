@@ -23,6 +23,9 @@
 
 <template id="tpl-home">
   <a class="home-fir tile" href="#fir"><span aria-hidden="true">📄</span><div><b>FIR डाउनलोड</b></div><span class="home-fir-arrow" aria-hidden="true">›</span></a>
+  <form id="home-khoj" class="panel home-khoj"><label for="home-khoj-q"><b>🔎 फ़ैसला खोजें — एक जगह, सब कोर्ट</b></label>
+    <input class="search" type="search" id="home-khoj-q" placeholder="धारा, citation, पक्षकार का नाम या विषय" required autocomplete="off">
+    <button class="btn primary wide">खोजें</button><p class="hint">जैसे: धारा 438 CrPC · (2011) 1 SCC 694 · 2026:MPHC-IND:34418 · दहेज · Sushila Aggarwal</p></form>
   <div class="tiles">
     <a class="tile" href="#sc"><span>🏛️</span><b>कोर्ट के फैसले</b></a>
     <a class="tile" href="#journal"><span>📖</span><b>जर्नल / Citation खोज</b></a>
@@ -57,6 +60,23 @@
   <section class="panel"><b>नाम, केस नंबर या तारीख से ऐप की सूची खोजें</b><a class="btn wide fir-action" href="#sc">Supreme Court सूची</a><a class="btn wide fir-action" href="#hc">High Court सूची</a></section>
 </template>
 
+<template id="tpl-khoj">
+  <section class="panel"><h1>🔎 एक खोज — सब जगह</h1>
+    <form id="khoj-form"><input class="search" type="search" id="khoj-q" placeholder="धारा, citation, पक्षकार का नाम या विषय" required autocomplete="off">
+    <button class="btn primary wide">खोजें</button></form>
+    <p class="hint" id="status" role="status"></p><div id="khoj-sum"></div>
+    <div id="khoj-deep" hidden><p class="hint">और गहराई से:</p>
+      <button class="btn wide" id="khoj-dhara" hidden>⚖️ इस धारा का पाठ और पुरानी/नई धारा देखें</button>
+      <button class="btn wide" id="khoj-mphc">🏛️ MP हाई कोर्ट की पूरी आधिकारिक सूची (mphc.gov.in, सभी साल) में खोजें — डेटा ज़्यादा लगेगा</button>
+      <button class="btn wide" id="khoj-up-hc">इलाहाबाद हाई कोर्ट (साल चुनकर) में खोजें</button>
+      <button class="btn wide" id="khoj-rj-hc">राजस्थान हाई कोर्ट (साल चुनकर) में खोजें</button>
+      <button class="btn wide" id="khoj-hc">दूसरे High Court में खोजें</button></div>
+  </section>
+  <h2 class="khoj-h" id="kh-mp" hidden>MP फ़ैसला पत्रिका (हाई कोर्ट के AFR फ़ैसले)</h2><div id="k-mp"></div>
+  <h2 class="khoj-h" id="kh-sc" hidden>कोर्ट के फ़ैसले (Supreme Court · MP हाई कोर्ट)</h2><div id="results"></div>
+  <h2 class="khoj-h" id="kh-up" hidden>UP फ़ैसला पत्रिका (इलाहाबाद हाई कोर्ट A.F.R.)</h2><div id="k-up"></div>
+  <h2 class="khoj-h" id="kh-ilr" hidden>ILR (इलाहाबाद)</h2><div id="k-ilr"></div>
+</template>
 <template id="tpl-search">
   <section class="panel"><h1>कानूनी सर्च</h1><form id="legal-search">
   <label for="legal-q">क्या खोजना है?</label><input class="search" type="search" id="legal-q" placeholder="धारा, कानून, फैसला" required>
