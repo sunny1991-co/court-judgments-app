@@ -48,13 +48,13 @@ def gh(*args, check=True):
     return subprocess.run(["gh", *args], check=check, capture_output=True, text=True)
 
 
-def upload(work, tars):
+def upload(work, tars, asset_of=asset, title="MP High Court PDFs", notes=NOTES):
     """Each bundle to its year's release (made when missing). Returns {bundle path: download URL}."""
     urls = {}
     for path, data in sorted(tars.items()):
-        tag, name = asset(path)
+        tag, name = asset_of(path)
         if gh("release", "view", tag, "-R", REPO, check=False).returncode:
-            gh("release", "create", tag, "-R", REPO, "--title", f"MP High Court PDFs {tag[-4:]}", "--notes", NOTES,
+            gh("release", "create", tag, "-R", REPO, "--title", f"{title} {tag[-4:]}", "--notes", notes,
                "--latest=false")
         f = Path(work) / name
         f.write_bytes(data)
