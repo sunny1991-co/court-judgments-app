@@ -1,0 +1,50 @@
+name: MP PDFs to GitHub Releases
+# Second free store for our own MP High Court judgment PDFs (owner, 28-12-2026): release assets
+# mp-pdfs-<year>/<year-month>-<part>.tar and the index in mp-pdfs-index. Takes the oldest judgments
+# first and skips every one the Hugging Face dataset already holds. A push on a feature branch
+# runs a 40-PDF test.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'feat/gh-mp-backup-*']
+    paths: ['pipeline/gh_mp_backup.py', 'pipeline/hf_mp_backup.py', '.github/workflows/gh-mp-backup.yml']
+  schedule:
+    - cron: '53 4,10,16,22 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: gh-mp-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_MAX_GB: '200'
+      HF_TIME_BUDGET: '2700'
+      GH_MAX_FILES: ${{ github.ref == 'refs/heads/main' && '6000' || '40' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pymupdf
+      - name: Inputs
+        run: |
+          mkdir -p data
+          gh release download data-latest -p 'hc_23_23_*.json.gz' -p 'mphc_cit_*.json.gz' -D data
+          # The very first run starts an empty index; afterwards a missing index stops the run.
+          # Any other answer (a network error) fails the run rather than starting over.
+          if out=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/mp-pdfs-index" --jq '.assets[].name' 2>&1); then
+            echo "$out" | grep -qx gh_mp_index.json.gz || echo "GH_FIRST_RUN=1" >> "$GITHUB_ENV"
+          elif echo "$out" | grep -q "HTTP 404"; then
+            echo "GH_FIRST_RUN=1" >> "$GITHUB_ENV"
+          else
+            echo "::error::could not check the index release: $out"; exit 1
+          fi
+      - name: Back up new PDFs
+        run: python -W ignore -m pipeline.gh_mp_backup work data | tee run.log
+      - name: Summary
+        if: always()
+        run: tail -n 1 run.log >> "$GITHUB_STEP_SUMMARY" || true
