@@ -65,6 +65,9 @@ UP_BENCH = set(AHC.bench_code)
 MP_CODE = "23_23"
 MP_BENCH = {"mphc_db_jbp", "mphc_db_ind", "mphc_db_gwl"}
 MP_FILE = re.compile(r"^MPHC\d{12}_\d{1,4}_\d{4}-\d{2}-\d{2}\.pdf$")
+RJ_CODE = "8_9"
+RJ_BENCH = {"jaipur", "rhcjodh240618"}
+RJ_FILE = re.compile(r"^RJHC\d{12}_\d{1,4}_\d{4}-\d{2}-\d{2}\.pdf$")
 EC_COLS = ["title", "judge", "cnr", "date", "disposal", "desc", "bench", "file", "year", "citation"]
 MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov",
                                       "dec"), 1)}
@@ -92,11 +95,13 @@ def allowed(url):
     if p.netloc == "hcraj.nic.in":
         return bool(RJ_HINDI.match(url))
     if p.netloc == urlsplit(BUCKET).netloc:
-        m = re.fullmatch(r"/data/pdf/year=((?:19|20)\d{2})/court=(9_13|23_23)/bench=([a-z0-9_]+)/([^/]+)", p.path)
+        m = re.fullmatch(r"/data/pdf/year=((?:19|20)\d{2})/court=(9_13|23_23|8_9)/bench=([a-z0-9_]+)/([^/]+)", p.path)
         if not m:
             return False
         if m.group(2) == MP_CODE:
             return m.group(3) in MP_BENCH and bool(MP_FILE.match(m.group(4)))
+        if m.group(2) == RJ_CODE:
+            return m.group(1).startswith("20") and m.group(3) in RJ_BENCH and bool(RJ_FILE.match(m.group(4)))
         return m.group(1).startswith("20") and m.group(3) in UP_BENCH and bool(UP_FILE.match(m.group(4)))
     return False
 

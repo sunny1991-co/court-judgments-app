@@ -1,0 +1,50 @@
+name: Rajasthan and UP PDFs to GitHub Releases
+# Our own copy of Rajasthan and Allahabad (UP) High Court judgment PDFs (owner, 28-12-2026): eCourts
+# open-data copies, newest first, Rajasthan before UP. Release assets <court>-pdfs-<year>/<month>-<part>.tar,
+# indexes in state-pdfs-index. A push on a feature branch runs a 20-PDF test per court.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'feat/up-rj-pdfs*']
+    paths: ['pipeline/gh_state_backup.py', 'pipeline/hf_mp_backup.py', 'pipeline/gh_mp_backup.py',
+            'pipeline/hc_pdf_archive.py', '.github/workflows/gh-state-backup.yml']
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: gh-state-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_STATE_MAX_GB: '100'
+      HF_TIME_BUDGET: '1500'
+      GH_STATE_MAX_FILES: ${{ github.ref == 'refs/heads/main' && '3000' || '20' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pymupdf
+      - name: Inputs
+        run: |
+          mkdir -p data
+          gh release download data-latest -p 'hc_8_9_*.json.gz' -p 'hc_9_13_*.json.gz' -D data
+          # A court's very first run starts its empty index; afterwards a missing index stops the run.
+          # Any other answer (a network error) fails the run rather than starting over.
+          if out=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/state-pdfs-index" --jq '.assets[].name' 2>&1); then
+            for c in rj up; do echo "$out" | grep -qx "${c}_pdfs_index.json.gz" || echo "GH_FIRST_RUN_${c^^}=1" >> "$GITHUB_ENV"; done
+          elif echo "$out" | grep -q "HTTP 404"; then
+            echo "GH_FIRST_RUN_RJ=1" >> "$GITHUB_ENV"; echo "GH_FIRST_RUN_UP=1" >> "$GITHUB_ENV"
+          else
+            echo "::error::could not check the index release: $out"; exit 1
+          fi
+      - name: Back up new PDFs
+        run: python -W ignore -m pipeline.gh_state_backup work data | tee run.log
+      - name: Summary
+        if: always()
+        run: grep '^{' run.log >> "$GITHUB_STEP_SUMMARY" || true
