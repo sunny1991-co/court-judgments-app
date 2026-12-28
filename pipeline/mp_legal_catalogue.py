@@ -8,6 +8,7 @@ import ssl
 import subprocess
 import sys
 import time
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -258,6 +259,28 @@ def ilr_documents(index_html):
     return docs
 
 
+def ilr_digest_page(html):
+    """Every book on the ILR digest page (digest.html): one card per book, with its name (h4) and
+    period (span) and a flipbook link to docs/<file>. The subscription / department forms are left out."""
+    docs, seen = [], set()
+    for card in re.split(r'class="member-info"', html)[1:]:
+        m = re.search(r'href="(?:flip\.html\?url=)?(docs/[^"?#]+\.pdf)"', card, re.I)
+        h4 = re.search(r"<h4>(.*?)</h4>", card, re.I | re.S)
+        if not m or not h4 or re.search(r"FORM OF HC|department State", m.group(1), re.I):
+            continue
+        text = lambda x: " ".join(unescape(re.sub(r"<[^>]+>", " ", x)).split())
+        span = re.search(r"<span>(.*?)</span>", card, re.I | re.S)
+        name = text(h4.group(1)) + (" (" + text(span.group(1)) + ")" if span and text(span.group(1)) else "")
+        url = clean_url(ILR_BASE + m.group(1))
+        if allowed(url) and url not in seen and name:
+            seen.add(url)
+            kind = "डाइजेस्ट" if re.search(r"digest|डाइजेस्ट", name + url, re.I) else "प्रकाशन"
+            docs.append({"id": "ilr-digest-" + hashlib.sha256(url.encode()).hexdigest()[:12],
+                         "title": "ILR (M.P.) " + kind + " — " + name,
+                         "source": "ilr", "url": url, "status": "source_link"})
+    return docs
+
+
 def check_pdf(url):
     """(bytes, sha256) for PDFs within MAX; large ILR books are checked by their first
     bytes and the size the server reports, without downloading the whole book."""
@@ -326,6 +349,14 @@ def main(out, previous=None):
     except Exception as e:
         failures.append({"source": ILR_BASE + "index.html", "reason": str(e)[:200]})
         print("ILR list unavailable:", type(e).__name__, str(e)[:180], flush=True)
+    # The monthly ILR issues are not added: in a real browser the court's own viewer gets 404 for
+    # every one of them (checked 27 Dec 2026). The digest books on digest.html do open.
+    try:
+        found = ilr_digest_page(read(ILR_BASE + "digest.html", 3*1024*1024).decode("utf-8", "replace"))
+        print("ILR digest page books:", len(found), sum(docs.setdefault(d["url"], d) is d for d in found), "new", flush=True)
+    except Exception as e:
+        failures.append({"source": ILR_BASE + "digest.html", "reason": str(e)[:200]})
+        print("ILR digest page unavailable:", type(e).__name__, str(e)[:180], flush=True)
     try:
         found = indiacode_state_rules.documents("mp", lambda url, limit: (read(url, limit, check=False), url))
         print("India Code rules/notifications under BNS/BNSS/BSA:", len(found), "found,",
