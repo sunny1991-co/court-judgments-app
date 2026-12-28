@@ -429,8 +429,8 @@ function ilrItems(data){
   }
   return out.sort((a,b)=>b.year-a.year||b.month-a.month||a.e.page-b.e.page);
 }
-async function showIlr(root,y,p,q){
-  busy("ILR (इलाहाबाद) सूचकांक खोल रहे हैं…");
+async function showIlr(root,y,p,q,opt={}){
+  if(!opt.quiet)busy("ILR (इलाहाबाद) सूचकांक खोल रहे हैं…");
   let data;
   try{data=await getJSON("ilr_allahabad.json");}catch(_){if(root.isConnected)status("ILR सूचकांक नहीं मिला; इंटरनेट जाँचकर फिर खोजें।");return;}
   if(!root.isConnected)return;
@@ -438,8 +438,8 @@ async function showIlr(root,y,p,q){
   const hits=all.filter(x=>(!y||x.year===+y)&&(!p||x.e.page===+p)&&ok(x));
   const issues=Object.values(data.issues||{}), english=issues.filter(x=>x.lang==="en"&&ILR_PDF.test(x.url||""));
   const hindi=issues.filter(x=>x.lang==="hi"&&ILR_HINDI_PDF.test(x.url||"")&&(!y||x.year===+y)).sort((a,b)=>b.year-a.year||(b.month||0)-(a.month||0));
-  const shown=hits.slice(0,150);
-  status(hits.length.toLocaleString("en-IN")+" फैसले मिले · ILR (इलाहाबाद) सूचकांक में कुल "+all.length.toLocaleString("en-IN")+" फैसले, "+english.length+" अंग्रेज़ी अंक · स्रोत: इलाहाबाद हाई कोर्ट"+(hits.length>shown.length?" · पहले "+shown.length+" दिखाए":"")+"। मूल PDF से पुष्टि करें।");
+  const shown=hits.slice(0,opt.limit||150);
+  if(!opt.quiet)status(hits.length.toLocaleString("en-IN")+" फैसले मिले · ILR (इलाहाबाद) सूचकांक में कुल "+all.length.toLocaleString("en-IN")+" फैसले, "+english.length+" अंग्रेज़ी अंक · स्रोत: इलाहाबाद हाई कोर्ट"+(hits.length>shown.length?" · पहले "+shown.length+" दिखाए":"")+"। मूल PDF से पुष्टि करें।");
   root.innerHTML=shown.map(({e,iss})=>{
     const url=iss.url+"#page="+e.pdf_page;
     const meta=["ILR इलाहाबाद · "+ilrIssueName(iss)+" अंक · पृष्ठ "+e.page,e.date?"निर्णय: "+e.date:"",e.bench||""].filter(Boolean).join(" · ");
@@ -449,9 +449,10 @@ async function showIlr(root,y,p,q){
       ((e.judges||[]).length?'<p class="hint">'+esc(e.judges.join(", "))+'</p>':'')+
       '<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">मूल ILR PDF (PDF पृष्ठ '+e.pdf_page+') ↗</a>'+
       (ilrBackup(iss)?' <a class="btn" href="'+esc(ilrBackup(iss)+"#page="+e.pdf_page)+'" target="_blank" rel="noopener">बैकअप PDF ↗</a>':'')+'</article>';
-  }).join("")+(hindi.length?'<article class="card"><b>ILR इलाहाबाद — हिंदी अंक</b><p class="hint">पूरे अंक की मूल PDF (हिंदी अंकों में अलग-अलग फैसलों की सूची नहीं बनाई गई)। "बैकअप" हमारी रखी हुई वही PDF है, कोर्ट की site बंद हो तब काम आती है।</p>'+
+  }).join("")+(hindi.length&&!opt.quiet?'<article class="card"><b>ILR इलाहाबाद — हिंदी अंक</b><p class="hint">पूरे अंक की मूल PDF (हिंदी अंकों में अलग-अलग फैसलों की सूची नहीं बनाई गई)। "बैकअप" हमारी रखी हुई वही PDF है, कोर्ट की site बंद हो तब काम आती है।</p>'+
     hindi.map(x=>'<a class="btn" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(ilrIssueName(x))+' ↗</a>'+
       (ilrBackup(x)?' <a class="btn" href="'+esc(ilrBackup(x))+'" target="_blank" rel="noopener">'+esc(ilrIssueName(x))+' बैकअप ↗</a>':'')).join(" ")+'</article>':"");
+  return hits.length;
 }
 
 // KaagazKit फ़ैसला पत्रिका (MP): the High Court's own AFR judgments with the laws, sections and citations
@@ -487,8 +488,8 @@ function patrikaCite(q){
   const s=String(q||"").toUpperCase().replace(/\s+/g,"");
   return /^(\((19|20)\d{2}\)\d{1,3}SCC\d{1,4}|(19|20)\d{2}SCCONLINE(SC|MP)\d{1,6}|AIR(19|20)\d{2}(SC|MP)\d{1,5}|(19|20)\d{2}:MPHC-(JBP|IND|GWL):\d{1,7}|(19|20)\d{2}:AHC(-LKO)?:\d{1,7}(-DB)?|(19|20)\d{2}INSC\d{1,5}|\((19|20)\d{2}\)\d{1,2}SCR\d{1,4}|(19|20)\d{2}\(\d\)MPLJ\d{1,4})$/.test(s)?s:"";
 }
-async function showPatrika(root,y,p,q,kind="mp"){
-  busy("फ़ैसला पत्रिका खोल रहे हैं…");
+async function showPatrika(root,y,p,q,kind="mp",opt={}){
+  if(!opt.quiet)busy("फ़ैसला पत्रिका खोल रहे हैं…");
   const K=PATRIKA[kind];
   let data;
   try{data=await getJSON(K.file);}catch(_){if(root.isConnected)status("पत्रिका नहीं मिली; इंटरनेट जाँचकर फिर खोजें।");return;}
@@ -498,7 +499,7 @@ async function showPatrika(root,y,p,q,kind="mp"){
   const qq=q.replace(/धारा|दफ़ा|दफा/g," section ").replace(/अनुच्छेद/g," article ").trim();
   const ok=cq?(x=>patrikaCite(x.r.citation)===cq||(x.r.cites||[]).some(c=>patrikaCite(c)===cq)):qq?matcher(qq):()=>true;
   const hits=all.filter(x=>(!y||x.year===+y||String(x.r.citation).startsWith(y+":"))&&(!p||String(x.r.citation).endsWith(":"+p))&&ok(x));
-  const shown=hits.slice(0,150);
+  const shown=hits.slice(0,opt.limit||150);
   // A citation searched whole: first, what the judgments of this patrika say of it, in their own words.
   // One entry per judgment and sentence: eCourts can hold two PDFs of one judgment.
   const once=a=>{const seen=new Set();return a.filter(t=>{const k=(t.by.citation||t.by.title||t.by.case||"")+"|"+t.words;return !seen.has(k)&&seen.add(k);});};
@@ -507,7 +508,7 @@ async function showPatrika(root,y,p,q,kind="mp"){
   const aboutHtml=about.length?'<article class="card"><b>'+esc(q)+' के बारे में पत्रिका के फ़ैसलों में</b>'+
     about.slice(0,20).map(t=>word(t,[t.by.citation,t.by.date].filter(Boolean).join(", ")||"एक फ़ैसले")).join("")+
     '<p class="hint">ये अदालत के अपने शब्द हैं; किस फ़ैसले के बारे में कहा गया, वाक्य पढ़कर और मूल PDF से पुष्टि करें।</p></article>':"";
-  status(hits.length.toLocaleString("en-IN")+" फैसले मिले · पत्रिका में कुल "+all.length.toLocaleString("en-IN")+" फैसले ("+K.court+(data.pending?"; "+Number(data.pending).toLocaleString("en-IN")+" और जुड़ रहे हैं":"")+")"+(hits.length>shown.length?" · पहले "+shown.length+" दिखाए":"")+"। कानून और हवाले फ़ैसले के text से नियमों द्वारा निकाले गए हैं — मूल PDF से पुष्टि करें।");
+  if(!opt.quiet)status(hits.length.toLocaleString("en-IN")+" फैसले मिले · पत्रिका में कुल "+all.length.toLocaleString("en-IN")+" फैसले ("+K.court+(data.pending?"; "+Number(data.pending).toLocaleString("en-IN")+" और जुड़ रहे हैं":"")+")"+(hits.length>shown.length?" · पहले "+shown.length+" दिखाए":"")+"। कानून और हवाले फ़ैसले के text से नियमों द्वारा निकाले गए हैं — मूल PDF से पुष्टि करें।");
   root.innerHTML=aboutHtml+shown.map(({r,acts,treat,later,citedBy})=>{
     const meta=["KaagazKit फ़ैसला पत्रिका · "+K.court,r.bench?r.bench+" पीठ":"",r.date?"निर्णय: "+r.date:""].filter(Boolean).join(" · ");
     const law=acts.map(([n,sec])=>'<span class="tag">'+esc(n)+(sec&&sec.length?" — "+esc(sec.join(", ")):"")+'</span>').join(" ");
@@ -523,6 +524,7 @@ async function showPatrika(root,y,p,q,kind="mp"){
       '<a class="btn" href="'+esc(r.pdf)+'" target="_blank" rel="noopener">मूल PDF ('+esc(K.src)+') ↗</a>'+
       (PATRIKA_BACKUP.test(r.backup||"")?' <a class="btn" href="'+esc(r.backup)+'" target="_blank" rel="noopener">बैकअप PDF ↗</a>':'')+'</article>';
   }).join("");
+  return hits.length;
 }
 
 async function showSC() {
@@ -729,6 +731,8 @@ async function showHC() {
     const c = m.hc[+court.value];
     year.innerHTML = c.shards.map((s, i) => `<option value="${i}">${esc(s.label)} — ${s.count.toLocaleString("en-IN")} judgments (${(s.bytes / 1e6).toFixed(1)} MB)</option>`).join("");
   };
+  const hcCourt = sessionStorage.getItem("hcCourt"); sessionStorage.removeItem("hcCourt");
+  if (hcCourt) { const i = m.hc.findIndex(c => new RegExp(hcCourt, "i").test(c.name || "")); if (i >= 0) court.value = i; }
   court.onchange = fillYears; fillYears();
   status(`${m.hc.length} High Courts · ${(m.hc_count || 0).toLocaleString("en-IN")} judgments · data ${m.updated_utc.slice(0, 10)}`);
   // --- modes: name (one year) / date (calendar range) / cnr (exact) ---
@@ -1516,6 +1520,86 @@ function showJudgmentSection() {
   law.onchange=no.oninput=other.oninput=update;update();
   $("#js-copy").onclick=async()=>{if(!query.value)return;try{await navigator.clipboard.writeText(query.value);stat.textContent="कॉपी हो गया। सरकारी पोर्टल खोलें।";}catch(_){query.focus();query.select();let copied=false;try{copied=document.execCommand("copy");}catch(_){}stat.textContent=copied?"कॉपी हो गया। सरकारी पोर्टल खोलें।":"खोज शब्द चुनकर Copy दबाएँ।";}};
 }
+// --- एक खोज, सब जगह: one box; MP patrika, Supreme Court, UP patrika and ILR at once (small files, fast),
+// then on request the MP High Court's official list (every year) and other High Courts.
+const KHOJ_LIMIT = 40;
+function khojKind(q) {
+  if (patrikaCite(q)) return "citation";
+  if (cnrOf(q)) return "cnr";
+  if (judgmentSectionInput(q) || /धारा|section|\bu\/s\b|अनुच्छेद|article/i.test(q)) return "dhara";
+  if (/^[A-Z.()-]{2,14}[\s/-]*\d{1,6}\s*\/\s*(19|20)\d{2}$/i.test(q)) return "case";
+  return "text";
+}
+const KHOJ_KIND_NAME = { citation: "Citation", cnr: "CNR नंबर", dhara: "धारा / कानून", case: "केस नंबर", text: "नाम / विषय" };
+async function showKhoj() {
+  loadHcBackup();
+  $("#view").innerHTML = $("#tpl-khoj").innerHTML;
+  const input = $("#khoj-q"), handed = sessionStorage.getItem("khojQuery");
+  sessionStorage.removeItem("khojQuery");
+  $("#khoj-form").onsubmit = e => { e.preventDefault(); if (input.value.trim()) run(input.value.trim()); };
+  if (handed) { input.value = handed; run(handed); } else input.focus();
+  async function run(q) {
+    const root = $("#k-mp"), kind = khojKind(q), counts = {};
+    $("#khoj-sum").innerHTML = ""; $("#khoj-deep").hidden = true;
+    ["#k-mp", "#k-up", "#k-ilr", "#results"].forEach(id => { $(id).innerHTML = ""; });
+    document.querySelectorAll(".khoj-h").forEach(h => { h.hidden = true; });
+    busy("सब जगह खोज रहे हैं: MP पत्रिका, Supreme Court, UP पत्रिका, ILR… (" + KHOJ_KIND_NAME[kind] + ")");
+    const opt = { limit: KHOJ_LIMIT, quiet: true };
+    const sc = (async () => {
+      const m = await getManifest().catch(() => null);
+      const data = await getJSON(m ? m.sc.file : "sc.json.gz");
+      if (!data.items) data.items = data.rows.map(scItem);
+      const cq = patrikaCite(q), ok = cq ? (it => it.extra.split(" · ").some(x => patrikaCite(x) === cq)) : matcher(q);
+      return data.items.filter(ok);
+    })().catch(() => null);
+    const [mp, up, ilr, scHits] = await Promise.all([
+      showPatrika($("#k-mp"), "", "", q, "mp", opt).catch(() => null),
+      showPatrika($("#k-up"), "", "", q, "up", opt).catch(() => null),
+      kind === "citation" || kind === "cnr" ? Promise.resolve(0) : showIlr($("#k-ilr"), "", "", q, opt).catch(() => null),
+      sc]);
+    if (!root.isConnected) return;
+    results = (scHits || []).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+    shown = Math.min(PAGE, KHOJ_LIMIT); render(q);
+    if (!results.length) $("#results").innerHTML = "";
+    Object.assign(counts, { mp, sc: scHits ? scHits.length : null, up, ilr });
+    const parts = [["mp", "MP पत्रिका"], ["sc", "Supreme Court"], ["up", "UP पत्रिका"], ["ilr", "ILR इलाहाबाद"]];
+    for (const [k] of parts) { const h = $("#kh-" + k); h.hidden = !counts[k]; }
+    $("#khoj-sum").innerHTML = '<div class="chips">' + parts.map(([k, n]) => counts[k] == null ? '<span class="tag">' + n + ': नहीं खुला</span>' :
+      counts[k] ? '<a class="btn" href="#kh-' + k + '" data-jump="kh-' + k + '">' + n + " " + counts[k].toLocaleString("en-IN") + "</a>" : '<span class="tag">' + n + " 0</span>").join(" ") + "</div>";
+    $("#khoj-sum").querySelectorAll("[data-jump]").forEach(a => a.onclick = e => { e.preventDefault(); $("#" + a.dataset.jump).scrollIntoView(); });
+    const total = parts.reduce((t, [k]) => t + (counts[k] || 0), 0);
+    status((total ? total.toLocaleString("en-IN") + " फ़ैसले मिले" : "इन जगहों में कुछ नहीं मिला") + " · \"" + esc(q) + "\" (" + KHOJ_KIND_NAME[kind] + ")" +
+      (total > KHOJ_LIMIT ? " · हर जगह से पहले " + KHOJ_LIMIT + " दिखाए; पूरी सूची उस जगह के अपने पेज पर" : ""));
+    $("#khoj-deep").hidden = false;
+    $("#khoj-mphc").onclick = () => deepMphc(q);
+    $("#khoj-hc").onclick = () => handoff("hc", { hcQuery: q });
+    $("#khoj-up-hc").onclick = () => handoff("hc", { hcQuery: q, hcCourt: "allahabad" });
+    $("#khoj-rj-hc").onclick = () => handoff("hc", { hcQuery: q, hcCourt: "rajasthan" });
+    const dh = $("#khoj-dhara"); dh.hidden = kind !== "dhara"; dh.onclick = () => searchRoute(q, "dhara");
+  }
+  // Every year of the MP High Court's official list (mphc.gov.in), newest first, one year in memory at a time.
+  async function deepMphc(q) {
+    const btn = $("#khoj-mphc"); btn.disabled = true;
+    try {
+      const m = await getManifest(), c = m.hc.find(isMPHC), index = await getJSON("mphc_cit_index.json");
+      const years = Object.keys(index?.years || {}).filter(y => /^\d{4}$/.test(y)).sort().reverse();
+      const cq = patrikaCite(q), ok = cq ? ((it, a) => patrikaCite(a.citation) === cq) : matcher(q);
+      let found = 0;
+      for (const y of years) {
+        if (!btn.isConnected) return;
+        busy("MP हाई कोर्ट की आधिकारिक सूची: " + y + " (" + found.toLocaleString("en-IN") + " मिले)…");
+        const extra = await mphcItems(c, [+y], ok);
+        delete cache[index.years[y].file];
+        found += addMphc(results, extra);
+      }
+      results.sort((x, y) => String(y.date).localeCompare(String(x.date)));
+      shown = PAGE; render(q); $("#kh-sc").hidden = !results.length;
+      status(found.toLocaleString("en-IN") + " फ़ैसले MP हाई कोर्ट की आधिकारिक सूची (" + years.at(-1) + "–" + years[0] + ") में मिले, Supreme Court के साथ नीचे।");
+      $("#kh-sc").scrollIntoView();
+    } catch (_) { status("MP हाई कोर्ट की सूची नहीं खुली; इंटरनेट जाँचकर फिर दबाएँ।"); btn.disabled = false; }
+  }
+}
+
 function showSearch() {
   $("#view").innerHTML = $("#tpl-search").innerHTML;
   $("#legal-search").onsubmit = e => {e.preventDefault();searchRoute($("#legal-q").value,$("#legal-kind").value);};
@@ -1534,6 +1618,7 @@ function showSettings() {
 const SUGGEST_FORM = "";   // switched off for now (owner will choose a new method)
 function showHome() {
   $("#view").innerHTML = $("#tpl-home").innerHTML;
+  $("#home-khoj").onsubmit = e => { e.preventDefault(); const q = $("#home-khoj-q").value.trim(); if (q) handoff("khoj", { khojQuery: q }); };
   showRecent("#home-recent");
   // 💡 सुझाव: the owner's Google Form (free); hidden until its link is set
   const sug=$("#suggest-tile");if(sug){if(SUGGEST_FORM)sug.href=SUGGEST_FORM;else sug.remove();}
@@ -1551,13 +1636,13 @@ function openSoon(what) {
 
 function route() {
   const tab = (location.hash || "#home").slice(1);
-  const navTab = ["hc","sc","journal","dhara","kanoon","judgment-section","case-analysis","mapping"].includes(tab) ? "search" : tab;
+  const navTab = ["khoj","hc","sc","journal","dhara","kanoon","judgment-section","case-analysis","mapping"].includes(tab) ? "search" : tab;
   applyPrefs();
   document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === navTab));
   results = []; shown = 0; selected.clear();
   const bar = $("#bulk"); if (bar) bar.remove();
   window.scrollTo(0, 0);
-  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if(tab === "journal") showJournal(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="mapping") showMapping(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "anuvad") Tr.render(); else if(tab === "pdf") PdfTools.render(); else showHome();
+  if (tab === "hc") showHC(); else if (tab === "sc") showSC(); else if(tab === "journal") showJournal(); else if (tab === "saved") showSaved(); else if (tab === "kanoon") showKanoon(); else if (tab === "fir") showFIR(); else if (tab === "dhara") showDhara(); else if(tab==="mapping") showMapping(); else if(tab==="case-analysis") showCaseAnalysis(); else if (tab === "draft") Draft.render(); else if(tab === "search") showSearch(); else if(tab === "khoj") showKhoj(); else if(tab === "judgment-section") showJudgmentSection(); else if(tab === "settings") showSettings(); else if(tab === "anuvad") Tr.render(); else if(tab === "pdf") PdfTools.render(); else showHome();
 }
 
 document.addEventListener("click", e => { if (e.target.id === "refresh") refreshData(); });

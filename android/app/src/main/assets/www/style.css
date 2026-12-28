@@ -148,3 +148,4 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
   .fir-quick .tile{min-height:130px}.fir-quick .tile b{font-size:18px}
   .tabs a{font-size:14px}.tabs a span{font-size:26px}
 }
+.khoj-h{margin:18px 12px 6px;font-size:18px;color:var(--gold)}.home-khoj{margin:10px 12px;border:1px solid var(--gold)}.home-khoj label{display:block;margin-bottom:8px;font-size:17px}.home-khoj .btn{margin-top:8px}#khoj-deep .btn{margin-top:6px}
