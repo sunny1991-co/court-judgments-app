@@ -77,3 +77,46 @@ def test_a_site_that_keeps_failing_is_skipped_and_copies_still_saved(tmp_path, m
     _, rows, stats = B.run(index, cands, fetcher=fetch, workers=1)
     assert stats["sources_down"] == ["mphc.gov.in"] and len(rows) == 1 and not index["failed"]
     assert sum(u.startswith("https://mphc.gov.in/") for u in asked) < 40
+
+
+def ecourts_dir(tmp_path, n_recent=6, n_ec=6):
+    """Court records: AFR WP 2/2013 and WP 3/2013 (2023, not AFR) both with an eCourts copy, plus recent
+    2025 judgments; eCourts: those two orders and n_ec orders the court's records lack."""
+    d = data_dir(tmp_path, n_recent)
+    ec = json.loads(gzip.decompress((d / "hc_23_23_2019_1.json.gz").read_bytes()))
+    ec["rows"].append(["WP/3/2013 of C Vs D", "", "MPHC010000032013", "2023-05-05", "", "", "mphc_db_jbp",
+                       "MPHC010000032013_1_2023-05-05.pdf", 2023, ""])
+    ec["rows"] += [["", "", f"MPHC0200000{n}2015", "2015-01-01", "", "", "mphc_db_ind",
+                    f"MPHC0200000{n}2015_1_2016-0{1 + n % 9}-1{n % 10}.pdf", 2016, ""] for n in range(n_ec)]
+    ec["rows"].append(["", "", "BAD", "2015-01-01", "", "", "mphc_db_ind", "../../evil.pdf", 2016, ""])
+    (d / "hc_23_23_2019_1.json.gz").write_bytes(gzip.compress(json.dumps(ec).encode()))
+    return d
+
+
+def test_ecourts_orders_join_in_turn_and_keep_the_court_key(tmp_path):
+    c = B.candidates(ecourts_dir(tmp_path))
+    kinds = [m["kind"] for _, m in c]
+    assert kinds[:2] == ["afr", "afr"]
+    assert kinds[2:14] == ["recent", "ecourts"] * 6 and len(c) == 2 + 6 + 7
+    ec = [(u, m) for u, m in c if m["kind"] == "ecourts"]
+    # the 2023 order the court lists keeps the court's own link as its key; the others their eCourts link
+    assert ec[0][1]["for"] == OWN.format(y=2013, n=3, d="05-05-2023") and ec[0][0].endswith("_1_2023-05-05.pdf")
+    assert all(u == m["for"] and "/court=23_23/bench=mphc_db_ind/" in u for u, m in ec[1:])
+    assert [m["date"] for _, m in ec] == sorted((m["date"] for _, m in ec), reverse=True)
+    assert not any("evil" in u for u, _ in c)
+    # the AFR order's eCourts copy is not taken a second time
+    assert sum(u.endswith("MPHC010000022013_1_2019-01-02.pdf") for u, _ in c) == 1
+
+
+def test_run_goes_on_with_ecourts_while_the_court_site_is_silent(tmp_path, monkeypatch):
+    cands = B.candidates(ecourts_dir(tmp_path, n_recent=60, n_ec=9))
+    index = {"schema": 1, "files": {}, "parts": {}, "failed": {}}
+    monkeypatch.setattr(B, "MAX_FILES", 8)
+
+    def fetch(u):
+        if u.startswith("https://mphc.gov.in/"):
+            raise TimeoutError("timed out")
+        return b"%PDF-1.4 " + u.encode() + b" %%EOF"
+    _, rows, stats = B.run(index, cands, fetcher=fetch, workers=1)
+    assert stats["saved"] == 8 and stats["sources_down"] == ["mphc.gov.in"]
+    assert stats["by_kind"] == {"afr": 1, "ecourts": 7}

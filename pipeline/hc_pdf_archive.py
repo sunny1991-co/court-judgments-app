@@ -157,6 +157,7 @@ class MpCopies:
 
     def __init__(self):
         self.by_case = {}
+        self.orders = []          # every valid order: (date, eCourts link)
 
     def add(self, table):
         if table.get("cols") != EC_COLS:
@@ -167,9 +168,12 @@ class MpCopies:
             # (27-12-2026: a 2023 order filed under a 2026 date was matched to a 2026 AFR judgment).
             date = file_date(file)
             k = case_key(title)
-            if (k and DATE.match(date) and bench in MP_BENCH and MP_FILE.match(file)
+            if (DATE.match(date) and bench in MP_BENCH and MP_FILE.match(file)
                     and isinstance(year, int) and 1950 <= year <= 2099):
-                self.by_case.setdefault(k, []).append((date, up_url(year, bench, file, MP_CODE)))
+                u = up_url(year, bench, file, MP_CODE)
+                self.orders.append((date, u))
+                if k:
+                    self.by_case.setdefault(k, []).append((date, u))
 
     def find(self, case, date):
         """The one eCourts order of this case on this date, else "" (none, or several: not certain)."""
