@@ -265,12 +265,19 @@ def context(host):
 def fetch_pdf(url):
     if not allowed(url):
         raise ValueError("unapproved source")
-    time.sleep(0.5)
-    opener = build_opener(HTTPSHandler(context=context(urlsplit(url).netloc)), Redirect())
-    with opener.open(Request(url, headers={"User-Agent": "KaagazKit open court archive/1.0"}), timeout=60) as r:
-        if not allowed(r.geturl()):
-            raise ValueError("unapproved final source")
-        raw = r.read(MAX_PDF + 1)
+    if url.startswith(BUCKET):
+        # Since 29-12-2026 the bucket serves these PDFs only inside its tar bundles (pipeline.ecourts_tars).
+        from pipeline import ecourts_tars
+        raw = ecourts_tars.source().get(url)
+        if len(raw) > MAX_PDF:
+            raise ValueError("PDF too large")
+    else:
+        time.sleep(0.5)
+        opener = build_opener(HTTPSHandler(context=context(urlsplit(url).netloc)), Redirect())
+        with opener.open(Request(url, headers={"User-Agent": "KaagazKit open court archive/1.0"}), timeout=60) as r:
+            if not allowed(r.geturl()):
+                raise ValueError("unapproved final source")
+            raw = r.read(MAX_PDF + 1)
     validate_pdf_bytes(raw)
     with fitz.open(stream=raw, filetype="pdf") as doc:
         if doc.is_encrypted or doc.is_repaired or not doc.page_count:
