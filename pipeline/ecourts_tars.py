@@ -84,9 +84,11 @@ class TarSource:
             size = tmp.stat().st_size
             with tarfile.open(tmp) as tar:
                 for m in tar:
-                    if m.isfile() and NAME.match(m.name):      # plain file names only, as the index lists them
+                    # Plain file names only, as the index lists them; older data.tar parts write "./name".
+                    name_in = m.name[2:] if m.name.startswith("./") else m.name
+                    if m.isfile() and NAME.match(name_in):
                         src = tar.extractfile(m)
-                        with open(d / m.name, "wb") as out:
+                        with open(d / name_in, "wb") as out:
                             shutil.copyfileobj(src, out, 1 << 20)
             tmp.unlink()
             with self.lock:
@@ -133,10 +135,14 @@ class TarSource:
         name = self.index(folder).get(file)
         if not name:
             raise NotInTars("PDF not in the eCourts tar bundles")
-        p = self.part(folder, name) / file
+        d = self.part(folder, name)
         try:
-            raw = p.read_bytes()
+            raw = (d / file).read_bytes()
         except FileNotFoundError:
+            with self.lock:
+                kept = d in self.parts.values()
+            if kept:      # the part is here and does not hold it: the index was wrong for this file
+                raise NotInTars("PDF listed in the index but not in its tar part")
             raise OSError("part was cleared; try again later")
         with self.lock:
             self.stats["pdfs"] += 1
