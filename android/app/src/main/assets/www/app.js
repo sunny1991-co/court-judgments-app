@@ -105,6 +105,11 @@ function loadHcBackup() {
   return hcBackupLoad;
 }
 const backupOf = item => item.archivePdf || (item.pdf && hcBackup?.get(item.pdf)) || "";
+// Since 29-12-2026 eCourts serves High Court PDFs only inside its tar bundles (single PDFs: 403 Access
+// Denied). Such a judgment opens from our own copy when we have one; otherwise the card says so.
+const ecBlocked = url => String(url || "").startsWith(HC_PDF);
+const pdfOf = item => ecBlocked(item.pdf) ? backupOf(item) : (item.pdf || "");
+const EC_BLOCKED_NOTE = "eCourts ने 29-12-2026 से High Court की अलग-अलग PDF खोलना बंद कर दिया है; इस फ़ैसले की हमारी copy अभी नहीं है। CNR से आधिकारिक eCourts पर देखें।";
 const hiBackupOf = item => (item.hiPdf && hcBackup?.get(item.hiPdf)) || "";
 
 // --- result rendering ---
@@ -112,7 +117,7 @@ function card(item, q) {
   const tags = [item.court, item.date, item.disposal].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join("") +
     subjectsOf(item).filter(s => s !== "other").slice(0, 2).map(s => `<span class="tag subj-tag">${esc(SUBJECT_NAME[s])}</span>`).join("");
   const star = isSaved(item.id) ? "★ Saved" : "☆ Save";
-  const pick = item.pdf ? `<label class="pick"><input type="checkbox" data-pick ${selected.has(item.id) ? "checked" : ""} aria-label="Chuno"></label>` : "";
+  const pick = pdfOf(item) ? `<label class="pick"><input type="checkbox" data-pick ${selected.has(item.id) ? "checked" : ""} aria-label="Chuno"></label>` : "";
   return `<article class="card${selected.has(item.id) ? " picked" : ""}" data-id="${esc(item.id)}">
     <h3>${pick}${highlight(item.title, q)}</h3>
     <div>${tags}</div>
@@ -120,12 +125,13 @@ function card(item, q) {
     ${item.extra ? `<p class="meta">${highlight(item.extra, q)}</p>` : ""}
     ${item.desc ? `<p class="desc">${highlight(item.desc, q)}</p>` : ""}
     <div class="actions">
-      ${item.pdf ? `<button class="btn primary" data-act="open">📄 PDF kholo</button>
+      ${item.pdf && !pdfOf(item) ? `<p class="meta">⚠️ ${esc(EC_BLOCKED_NOTE)}</p>` : ""}
+      ${pdfOf(item) ? `<button class="btn primary" data-act="open">📄 PDF kholo</button>
       <button class="btn" data-act="dl">⬇️ Download</button>
       <button class="btn" data-act="saar">📄 पूरी PDF हिंदी में</button>
-      <button class="btn" data-act="paid-saar">🔒 सारांश · Paid</button>` : item.hiPdf ? "" : `<span class="meta">PDF uplabdh nahi</span>`}
+      <button class="btn" data-act="paid-saar">🔒 सारांश · Paid</button>` : item.hiPdf || item.pdf ? "" : `<span class="meta">PDF uplabdh nahi</span>`}
       ${item.hiPdf ? `<button class="btn" data-act="hipdf">📄 आधिकारिक हिंदी अनुवाद (${esc(item.hiSrc || "MPHC")})</button>` : ""}
-      ${backupOf(item) ? `<button class="btn" data-act="archive">⬇️ संग्रहित मूल PDF</button>` : ""}
+      ${backupOf(item) && !ecBlocked(item.pdf) ? `<button class="btn" data-act="archive">⬇️ संग्रहित मूल PDF</button>` : ""}
       ${hiBackupOf(item) ? `<button class="btn" data-act="archive-hi">⬇️ संग्रहित हिंदी PDF</button>` : ""}
       ${item.cnr ? `<button class="btn" data-act="official">✔️ Official check</button>` : ""}
       <button class="btn" data-act="save">${star}</button>
@@ -138,13 +144,13 @@ const selected = new Set();
 const BULK_MAX = 1000;
 function bulkBar() {
   let bar = $("#bulk");
-  const withPdf = results.filter(r => r.pdf).length;
+  const withPdf = results.filter(r => pdfOf(r)).length;
   if (!withPdf) { if (bar) bar.remove(); return; }
   if (!bar) { bar = document.createElement("div"); bar.id = "bulk"; bar.className = "bulkbar"; document.body.appendChild(bar); }
   const n = [...selected].filter(id => results.some(r => r.id === id)).length;
   bar.innerHTML = `<button class="btn" id="ball">☑️ Sab chuno (${withPdf.toLocaleString("en-IN")})</button>
     ${n ? `<button class="btn" id="bnone">✕ Hatao</button><button class="btn primary" id="bdl">⬇️ Download (${n})</button>` : `<span class="meta">Judgment pe ☐ tick karo</span>`}`;
-  $("#ball").onclick = () => { results.forEach(r => { if (r.pdf) selected.add(r.id); }); refreshPicks(); };
+  $("#ball").onclick = () => { results.forEach(r => { if (pdfOf(r)) selected.add(r.id); }); refreshPicks(); };
   const bn = $("#bnone"); if (bn) bn.onclick = () => { selected.clear(); refreshPicks(); };
   const bd = $("#bdl"); if (bd) bd.onclick = () => bulkDownload(bd);
 }
@@ -156,7 +162,7 @@ function refreshPicks() {
   bulkBar();
 }
 async function bulkDownload(btn) {
-  const items = results.filter(r => r.pdf && selected.has(r.id));
+  const items = results.filter(r => pdfOf(r) && selected.has(r.id));
   if (!items.length) return;
   if (items.length > BULK_MAX) { status(`⚠️ Ek baar mein ${BULK_MAX} tak. Abhi ${items.length.toLocaleString("en-IN")} chune hain — search ya saal chhota karo, ya kuch hatao.`); return; }
   const mb = Math.round(items.length * 0.25);
@@ -165,7 +171,7 @@ async function bulkDownload(btn) {
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     const nm = (it.fileName || it.title).slice(0, 80);
-    if (N.downloadQuiet) N.downloadQuiet(it.pdf, nm); else N.download(it.pdf, nm);
+    if (N.downloadQuiet) N.downloadQuiet(pdfOf(it), nm); else N.download(pdfOf(it), nm);
     if (i % 5 === 4 || i === items.length - 1) status(`⬇️ ${i + 1}/${items.length} download queue mein daale — Downloads/Judgments mein aayenge`);
     await new Promise(r => setTimeout(r, 350));
   }
@@ -196,6 +202,8 @@ function render(q, keepSubject) {
   if (!keepSubject) { baseResults = results.slice(); subjectOn = ""; lastQ = q || ""; }
   const box = $("#results");
   setTimeout(bulkBar, 0);
+  // Cards show our own copy of blocked eCourts PDFs: draw again once the list of copies has arrived.
+  if (!hcBackup && results.some(r => ecBlocked(r.pdf))) loadHcBackup().then(() => { if (box.isConnected && hcBackup) render(q, true); });
   if (!results.length) { box.innerHTML = subjectBar() + `<p class="empty">Kuch nahi mila. Doosre shabd ya saal try karo.</p>`; box.querySelectorAll("[data-subj]").forEach(b => b.onclick = () => setSubject(b.dataset.subj)); return; }
   box.innerHTML = subjectBar() + results.slice(0, shown).map(r => card(r, q)).join("") +
     (shown < results.length ? `<button class="btn more" id="more">Aur dikhao (${results.length - shown} baaki)</button>` : "");
@@ -221,9 +229,10 @@ $("#view").addEventListener("click", e => {
   const item = results.find(r => r.id === id) || saved().find(r => r.id === id);
   if (!item) return;
   const act = b.dataset.act;
-  if (act === "open") N.openPdf(item.pdf);
+  if ((act === "open" || act === "dl" || act === "saar") && !pdfOf(item)) { alert(EC_BLOCKED_NOTE); return; }
+  if (act === "open") N.openPdf(pdfOf(item));
   if (act === "hipdf" && item.hiPdf) N.openPdf(item.hiPdf);
-  if (act === "dl") N.download(item.pdf, (item.fileName || item.title).slice(0, 80));
+  if (act === "dl") N.download(pdfOf(item), (item.fileName || item.title).slice(0, 80));
   if (act === "archive" && backupOf(item)) N.download(backupOf(item), (item.fileName || item.title).slice(0, 80));
   if (act === "archive-hi" && hiBackupOf(item)) N.download(hiBackupOf(item), ((item.fileName || item.title) + "_hindi").slice(0, 80));
   if (act === "official") {
@@ -232,9 +241,9 @@ $("#view").addEventListener("click", e => {
       : "https://services.ecourts.gov.in/ecourtindia_v6/";
     if (N.openOfficial) N.openOfficial(url, item.cnr);
   }
-  if (act === "saar") openPdfTranslation(item.pdf,item.title,backupOf(item),b);
+  if (act === "saar") openPdfTranslation(pdfOf(item),item.title,backupOf(item),b);
   if (act === "paid-saar") alert("PDF सारांश — Paid Subscription (पेड सदस्यता)। अभी उपलब्ध नहीं है।");
-  if (act === "share") N.share(`${item.title}\n${item.court} · ${item.date}\n${item.pdf || ""}`);
+  if (act === "share") N.share(`${item.title}\n${item.court} · ${item.date}\n${pdfOf(item)}`);
   if (act === "save") { toggleSave(item); b.textContent = isSaved(item.id) ? "★ Saved" : "☆ Save"; }
 });
 
@@ -521,8 +530,8 @@ async function showPatrika(root,y,p,q,kind="mp",opt={}){
       (cit.length?'<p class="hint">फ़ैसले में उद्धृत: '+esc(cit.join("; "))+((r.cites||[]).length>cit.length?" …":"")+'</p>':'')+
       once(later).slice(0,5).map(t=>word(t,"बाद के फ़ैसले "+([t.by.citation,t.by.date].filter(Boolean).join(", ")))).join("")+
       (treat.length?'<p class="hint">इस फ़ैसले में अदालत ने इन हवालों के बारे में लिखा:</p>'+treat.slice(0,8).map(t=>'<p class="hint">• <b>'+esc(t[0])+'</b> — '+esc(TREAT_LABEL[t[1]])+': “'+esc(t[2])+'”</p>').join(""):'')+
-      '<a class="btn" href="'+esc(r.pdf)+'" target="_blank" rel="noopener">मूल PDF ('+esc(K.src)+') ↗</a>'+
-      (PATRIKA_BACKUP.test(r.backup||"")?' <a class="btn" href="'+esc(r.backup)+'" target="_blank" rel="noopener">बैकअप PDF ↗</a>':'')+'</article>';
+      (ecBlocked(r.pdf)?(PATRIKA_BACKUP.test(r.backup||"")?'':'<p class="hint">⚠️ '+esc(EC_BLOCKED_NOTE)+'</p>'):'<a class="btn" href="'+esc(r.pdf)+'" target="_blank" rel="noopener">मूल PDF ('+esc(K.src)+') ↗</a>')+
+      (PATRIKA_BACKUP.test(r.backup||"")?' <a class="btn'+(ecBlocked(r.pdf)?' primary':'')+'" href="'+esc(r.backup)+'" target="_blank" rel="noopener">'+(ecBlocked(r.pdf)?'📄 PDF खोलें (हमारी copy)':'बैकअप PDF')+' ↗</a>':'')+'</article>';
   }).join("");
   return hits.length;
 }
