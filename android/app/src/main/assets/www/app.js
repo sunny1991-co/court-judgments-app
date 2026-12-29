@@ -16,7 +16,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 async function getJSON(name) {
   if (cache[name] && !fresh) return cache[name];
   let j = null, last = null;
-  const own = { "mp_legal.json": "mp-legal-data", "rj_legal.json": "state-legal-data", "up_legal.json": "state-legal-data", "ilr_allahabad.json": "ilr-data", "mp_patrika.json.gz": "patrika-data", "up_patrika.json.gz": "patrika-data" }[name];
+  const own = { "mp_legal.json": "mp-legal-data", "rj_legal.json": "state-legal-data", "up_legal.json": "state-legal-data", "ilr_allahabad.json": "ilr-data", "mp_patrika.json.gz": "patrika-data", "up_patrika.json.gz": "patrika-data" }[name] || (/^pdfl_[0-9a-f]{2}\.json\.gz$/.test(name) ? "pdf-lookup" : undefined);
   for (const base of [MIRROR, own ? `https://github.com/sunny1991-co/court-judgments-app/releases/download/${own}/` : DATA]) {
     try {
       const r = await fetch("/data?u=" + encodeURIComponent(base + name) + (fresh ? "&fresh=1" : ""));
@@ -110,6 +110,75 @@ const backupOf = item => item.archivePdf || (item.pdf && hcBackup?.get(item.pdf)
 const ecBlocked = url => String(url || "").startsWith(HC_PDF);
 const pdfOf = item => ecBlocked(item.pdf) ? backupOf(item) : (item.pdf || "");
 const EC_BLOCKED_NOTE = "eCourts ने 29-12-2026 से High Court की अलग-अलग PDF खोलना बंद कर दिया है; इस फ़ैसले की हमारी copy अभी नहीं है। CNR से आधिकारिक eCourts पर देखें।";
+// Our own copies inside tar month bundles (pipeline/pdf_lookup.py): pdfl_<xx>.json.gz says which bundle,
+// where and how long; the PDF's bytes are read by an HTTP range and checked against their SHA-256.
+const OWN_BUNDLE = /^https:\/\/(github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/(mp|rj|up)-pdfs-\d{4}|huggingface\.co\/datasets\/ayansh0979\/mp-high-court-judgments\/resolve\/main\/pdfs\/\d{4})\/\d{4}-\d{2}-\d{3}\.tar$/;
+function pdflShard(url) {
+  let h = 0x811c9dc5;
+  for (const b of new TextEncoder().encode(url)) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+  return (h & 0xff).toString(16).padStart(2, "0");
+}
+async function ownCopy(url) {
+  if (!url) return null;
+  const d = await getJSON("pdfl_" + pdflShard(url) + ".json.gz").catch(() => null);
+  const r = d?.schema === 1 && d.rows?.[url];
+  const bundle = r && d.bundles?.[r[0]];
+  if (!r || !OWN_BUNDLE.test(bundle || "") || !Number.isSafeInteger(r[1]) || !Number.isSafeInteger(r[2]) || r[2] <= 0 || r[2] > 20 * 1024 * 1024 || !/^[0-9a-f]{64}$/.test(r[3] || "")) return null;
+  return { bundle, offset: r[1], size: r[2], sha: r[3] };
+}
+async function ownBytes(c) {
+  let bytes;
+  if (N.fetchRange) {
+    const r = await AI.ncall("fetchRange", c.bundle, c.offset, c.size);
+    if (r.error) throw new Error(r.error);
+    bytes = Uint8Array.from(atob(r.b64), ch => ch.charCodeAt(0));
+  } else if (window.Native) {
+    throw new Error("यह PDF खोलने के लिए app का नया संस्करण (APK) डालें।");
+  } else {      // browser edition: the Hugging Face copies allow it; GitHub's do not (no CORS)
+    const res = await fetch(c.bundle, { headers: { Range: `bytes=${c.offset}-${c.offset + c.size - 1}` } });
+    if (res.status !== 206) throw new Error("यह PDF browser में नहीं खुलती; Android app में खोलें।");
+    bytes = new Uint8Array(await res.arrayBuffer());
+  }
+  const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(b => b.toString(16).padStart(2, "0")).join("");
+  if (bytes.length !== c.size || sha !== c.sha) throw new Error("PDF की जाँच (SHA-256) नहीं मिली");
+  return bytes;
+}
+async function openOwn(item, mode, btn) {
+  const c = await ownCopy(item.pdf);
+  if (!c) { alert(EC_BLOCKED_NOTE); return; }
+  const old = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ हमारी copy से ला रहे हैं…"; }
+  try {
+    const bytes = await ownBytes(c), name = ((item.fileName || item.title || "judgment").replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80)) + ".pdf";
+    let b64 = "";
+    for (let i = 0; i < bytes.length; i += 32768) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    b64 = btoa(b64);
+    if (window.Native && mode === "dl" && N.saveB64) { const r = await AI.ncall("saveB64", name, "application/pdf", b64); alert(r.ok ? "Save: Downloads/Judgments/" + name : "Save नहीं हुआ"); }
+    else if (window.Native && N.shareFiles) { await AI.ncall("shareFiles", JSON.stringify([{ name, mime: "application/pdf", b64 }]), "open"); }
+    else {
+      const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      if (mode === "dl") { const a = document.createElement("a"); a.href = u; a.download = name; a.click(); } else window.open(u, "_blank");
+      setTimeout(() => URL.revokeObjectURL(u), 120000);
+    }
+  } catch (e) { alert("PDF नहीं खुली: " + e.message); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+}
+// After the cards are drawn: blocked eCourts cards whose PDF we hold get their buttons back.
+async function markOwnCopies(box) {
+  for (const el of box.querySelectorAll(".card[data-blocked]")) {
+    const item = results.find(r => r.id === el.dataset.id);
+    const c = item && await ownCopy(item.pdf);
+    if (!c || !el.isConnected) continue;
+    el.removeAttribute("data-blocked");
+    const note = el.querySelector(".ec-note");
+    // The website can read only the Hugging Face copies (GitHub's downloads do not allow other sites).
+    if (!window.Native && !c.bundle.startsWith("https://huggingface.co/")) {
+      if (note) note.textContent = "📄 इस फ़ैसले की हमारी copy है — KaagazKit Android app में \"PDF kholo\" से खुलेगी।";
+      continue;
+    }
+    if (note) note.outerHTML = `<button class="btn primary" data-act="own">📄 PDF kholo</button><button class="btn" data-act="own-dl">⬇️ Download</button>`;
+  }
+}
 const hiBackupOf = item => (item.hiPdf && hcBackup?.get(item.hiPdf)) || "";
 
 // --- result rendering ---
@@ -118,14 +187,14 @@ function card(item, q) {
     subjectsOf(item).filter(s => s !== "other").slice(0, 2).map(s => `<span class="tag subj-tag">${esc(SUBJECT_NAME[s])}</span>`).join("");
   const star = isSaved(item.id) ? "★ Saved" : "☆ Save";
   const pick = pdfOf(item) ? `<label class="pick"><input type="checkbox" data-pick ${selected.has(item.id) ? "checked" : ""} aria-label="Chuno"></label>` : "";
-  return `<article class="card${selected.has(item.id) ? " picked" : ""}" data-id="${esc(item.id)}">
+  return `<article class="card${selected.has(item.id) ? " picked" : ""}" data-id="${esc(item.id)}"${item.pdf && !pdfOf(item) && ecBlocked(item.pdf) ? " data-blocked" : ""}>
     <h3>${pick}${highlight(item.title, q)}</h3>
     <div>${tags}</div>
     ${item.judge ? `<p class="meta">👨‍⚖️ ${highlight(item.judge, q)}</p>` : ""}
     ${item.extra ? `<p class="meta">${highlight(item.extra, q)}</p>` : ""}
     ${item.desc ? `<p class="desc">${highlight(item.desc, q)}</p>` : ""}
     <div class="actions">
-      ${item.pdf && !pdfOf(item) ? `<p class="meta">⚠️ ${esc(EC_BLOCKED_NOTE)}</p>` : ""}
+      ${item.pdf && !pdfOf(item) ? `<p class="meta ec-note">⚠️ ${esc(EC_BLOCKED_NOTE)}</p>` : ""}
       ${pdfOf(item) ? `<button class="btn primary" data-act="open">📄 PDF kholo</button>
       <button class="btn" data-act="dl">⬇️ Download</button>
       <button class="btn" data-act="saar">📄 पूरी PDF हिंदी में</button>
@@ -209,6 +278,7 @@ function render(q, keepSubject) {
     (shown < results.length ? `<button class="btn more" id="more">Aur dikhao (${results.length - shown} baaki)</button>` : "");
   const more = $("#more");
   if (more) more.onclick = () => { shown += PAGE; render(q, true); };
+  markOwnCopies(box);
   box.querySelectorAll("[data-subj]").forEach(b => b.onclick = () => setSubject(b.dataset.subj));
 }
 
@@ -229,6 +299,7 @@ $("#view").addEventListener("click", e => {
   const item = results.find(r => r.id === id) || saved().find(r => r.id === id);
   if (!item) return;
   const act = b.dataset.act;
+  if (act === "own" || act === "own-dl") { openOwn(item, act === "own" ? "open" : "dl", b); return; }
   if ((act === "open" || act === "dl" || act === "saar") && !pdfOf(item)) { alert(EC_BLOCKED_NOTE); return; }
   if (act === "open") N.openPdf(pdfOf(item));
   if (act === "hipdf" && item.hiPdf) N.openPdf(item.hiPdf);
