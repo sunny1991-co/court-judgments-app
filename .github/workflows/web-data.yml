@@ -4,7 +4,7 @@ name: Mirror judgment data to Cloudflare (for the KaagazKit website)
 # in release data-latest (never a half-built folder), after a changed data build.
 on:
   workflow_run:
-    workflows: ["Build judgment data", "MP legal catalogue", "State legal catalogue (RJ, UP)", "ILR Allahabad index", "MP Patrika"]
+    workflows: ["Build judgment data", "MP legal catalogue", "State legal catalogue (RJ, UP)", "ILR Allahabad index", "MP Patrika", "PDF lookup"]
     types: [completed]
   workflow_dispatch:
   push:
@@ -92,6 +92,10 @@ jobs:
             if gh release download patrika-data -p up_patrika.json.gz -D web; then
               python3 -c 'import gzip,json; d = json.loads(gzip.decompress(open("web/up_patrika.json.gz","rb").read())); assert d["schema"] == 1 and d["cols"][0] == "citation"'
             fi
+          fi
+          if gh release view pdf-lookup >/dev/null 2>&1; then
+            gh release download pdf-lookup -p 'pdfl_*.json.gz' -D web
+            test "$(ls web/pdfl_*.json.gz | wc -l)" -eq 256
           fi
           n=$(ls web | wc -l)
           echo "downloaded $n files"

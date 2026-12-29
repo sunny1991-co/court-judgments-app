@@ -1,0 +1,37 @@
+name: PDF lookup
+# Where each of our own judgment PDFs sits inside our tar month bundles (pipeline/pdf_lookup.py), for the
+# app's "PDF kholo" now that eCourts serves High Court PDFs only in its own bundles (29-12-2026).
+# Rebuilt after each backup run; release pdf-lookup (pdfl_00..ff.json.gz), mirrored to Cloudflare.
+on:
+  workflow_run:
+    workflows: ["MP PDFs to Hugging Face", "MP PDFs to GitHub Releases", "Rajasthan and UP PDFs to GitHub Releases"]
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/pdf_lookup.py', '.github/workflows/pdf-lookup.yml']
+permissions:
+  contents: write
+concurrency:
+  group: pdf-lookup
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build
+        run: python -m pipeline.pdf_lookup out | tee run.log
+      - name: Publish
+        run: |
+          gh release view pdf-lookup >/dev/null 2>&1 || gh release create pdf-lookup --title "PDF lookup (where our own PDFs are)" \
+            --notes "Which of our tar month bundles holds each judgment PDF, at which offset (pipeline/pdf_lookup.py)." --latest=false
+          gh release upload pdf-lookup out/pdfl_*.json.gz --clobber
+          tail -n 1 run.log >> "$GITHUB_STEP_SUMMARY"

@@ -83,6 +83,20 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    /** Our own PDF month bundles: GitHub Releases of this repository and the Hugging Face dataset. */
+    static boolean bundleUrl(String url) {
+        if (url == null || !url.matches("https://(github\\.com/sunny1991-co/court-judgments-app/releases/download/(mp|rj|up)-pdfs-\\d{4}|huggingface\\.co/datasets/ayansh0979/mp-high-court-judgments/resolve/main/pdfs/\\d{4})/\\d{4}-\\d{2}-\\d{3}\\.tar")) return false;
+        try { return bundleHost(new URL(url)); } catch (Exception e) { return false; }
+    }
+
+    /** Where those bundles are served from after a redirect. */
+    static boolean bundleHost(URL u) {
+        if (!"https".equalsIgnoreCase(u.getProtocol()) || u.getUserInfo() != null || (u.getPort() != -1 && u.getPort() != 443)) return false;
+        String h = u.getHost().toLowerCase(java.util.Locale.ROOT);
+        return h.equals("github.com") || h.equals("release-assets.githubusercontent.com") || h.equals("objects.githubusercontent.com")
+            || h.equals("huggingface.co") || h.endsWith(".hf.co");
+    }
+
     static boolean translationPdfHost(URL u, boolean githubRedirect) {
         if (!"https".equalsIgnoreCase(u.getProtocol()) || u.getUserInfo() != null || (u.getPort() != -1 && u.getPort() != 443)) return false;
         String h = u.getHost().toLowerCase(java.util.Locale.ROOT);
@@ -327,6 +341,51 @@ public class MainActivity extends Activity {
                     // PDF header may appear within the first 1024 bytes.
                     String header = new String(bytes, 0, Math.min(bytes.length, 1024), StandardCharsets.US_ASCII);
                     if (!header.contains("%PDF-")) throw new IllegalStateException("not a PDF");
+                    o.put("b64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP));
+                } catch (Exception e) {
+                    try { o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                } finally { if (c != null) c.disconnect(); }
+                cb(id, o);
+            }).start();
+        }
+
+        /** One of our own judgment PDFs, read out of its tar month bundle by an HTTP range (eCourts stopped
+         *  serving single High Court PDFs on 29-12-2026). Only our bundles and their download hosts; the bytes
+         *  must be exactly the asked size (the page checks their SHA-256 before opening them). */
+        @JavascriptInterface
+        public void fetchRange(String id, String url, double offset, double size) {
+            new Thread(() -> {
+                JSONObject o = new JSONObject();
+                HttpURLConnection c = null;
+                try {
+                    if (!bundleUrl(url)) throw new SecurityException("source not supported");
+                    long off = (long) offset, n = (long) size;
+                    if (off < 0 || n <= 0 || n > 20L * 1024 * 1024 || off != offset || n != size) throw new IllegalArgumentException("range");
+                    URL current = new URL(url);
+                    int code = 0;
+                    for (int i = 0; i <= 5; i++) {
+                        c = (HttpURLConnection) current.openConnection();
+                        c.setInstanceFollowRedirects(false);
+                        c.setConnectTimeout(20000);
+                        c.setReadTimeout(60000);
+                        c.setRequestProperty("Range", "bytes=" + off + "-" + (off + n - 1));
+                        code = c.getResponseCode();
+                        if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                            String next = c.getHeaderField("Location");
+                            URL target = next == null ? null : new URL(current, next);
+                            if (target == null || !bundleHost(target)) throw new SecurityException("redirect not supported");
+                            c.disconnect(); c = null; current = target; continue;
+                        }
+                        break;
+                    }
+                    if (c == null || code != 206) throw new IllegalStateException("HTTP " + code);
+                    byte[] bytes = new byte[(int) n];
+                    int got = 0;
+                    try (InputStream in = c.getInputStream()) {
+                        int r;
+                        while (got < n && (r = in.read(bytes, got, (int) n - got)) != -1) got += r;
+                    }
+                    if (got != n) throw new IllegalStateException("short read");
                     o.put("b64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP));
                 } catch (Exception e) {
                     try { o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
