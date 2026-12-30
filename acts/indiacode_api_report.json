@@ -25,10 +25,10 @@
  },
  "central": {
   "state": "OK",
-  "total": 848,
-  "acts": 848,
+  "total": 849,
+  "acts": 849,
   "skipped_repealed_or_invalid": 0,
-  "with_pdf": 848,
-  "pdf_lookups": 17
+  "with_pdf": 849,
+  "pdf_lookups": 1
  }
 }
