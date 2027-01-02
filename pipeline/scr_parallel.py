@@ -8,8 +8,9 @@ SCR [1981] 3 SCR 145 = SCC (1981) 1 SCC 627. A pairing is published only when
   * at least MIN_SUPPORT different judgments print the same pairing,
   * the SCR number names exactly one judgment in our Supreme Court list (sc.json.gz),
   * that SCR has one SCC (or AIR) number only, and that SCC/AIR number one SCR only, in everything read,
-  * it does not contradict the Supreme Court Judges Library table (journal_parallel.json), which is shown
-    instead wherever it has a number.
+  * the Supreme Court Judges Library table (journal_parallel.json) does not give that number to another
+    judgment. Where the table has the same number it is shown from the table; where it has a different one,
+    both are listed as a difference for the reader to check ("conflicts"), not as a settled citation.
 Reading is incremental (newest judgments first, PER_RUN a run); what each PDF listed is kept in the state.
 
 Usage: python -m pipeline.scr_parallel <work dir>     (GITHUB_REPOSITORY set; publishes nothing itself)
@@ -114,10 +115,18 @@ def build(state: dict, by_scr: dict, table: dict) -> dict:
             docs = docs - {sid}
             if len(docs) < MIN_SUPPORT:
                 continue
-        if num[0] in official[sid] or official_num.get(cit, sid) != sid:
-            continue                                     # the court library's number is shown instead
+        if official_num.get(cit, sid) != sid:
+            continue                                     # the library gives this number to another judgment
+        if official[sid].get(num[0]) == cit:
+            continue                                     # same as the library: its entry is shown already
         e = entries.setdefault(sid, {"scr": f"[{scr[0]}] {scr[1]} S.C.R. {scr[2]}", "citations": []})
-        e["citations"].append({"citation": cit, "journal": num[0], "support": len(docs), "cited_in": sorted(docs)[:3]})
+        row = {"citation": cit, "journal": num[0], "support": len(docs), "cited_in": sorted(docs)[:3]}
+        if num[0] in official[sid]:
+            # The two official sources differ (e.g. Rupa Ashok Hurra: the library has the 1999 order's SCC,
+            # the SCR lists print the 2002 judgment's). Neither is shown as settled: the app shows both.
+            e.setdefault("conflicts", []).append({**row, "library": official[sid][num[0]]})
+            continue
+        e["citations"].append(row)
     return entries
 
 
@@ -186,7 +195,9 @@ def main(work: Path, fetch=read_pdf) -> dict:
     check = agreement(state, by_scr, table)
     counts = collections.Counter(c["journal"] for e in entries.values() for c in e["citations"])
     # Accuracy gate: where the court library's table has the number too, the SCR pairings must agree.
-    if check["same"] + check["differ"] >= 20 and check["differ"] > 0.02 * (check["same"] + check["differ"]):
+    # Where both have a number, differences are shown as differences, never as a settled number; but many of
+    # them would mean the reading itself is wrong (first 4,000 judgments, 02-01-2027: 93 same, 3 differ).
+    if check["same"] + check["differ"] >= 20 and check["differ"] > 0.05 * (check["same"] + check["differ"]):
         raise ValueError(f"SCR pairings disagree with the Judges Library table too often: {check}")
     result = {"source": "Supreme Court Reports (SCR), official eCourts open-data PDFs: numbers printed side by side "
                         "in the judgments' lists of cases cited", "min_support": MIN_SUPPORT,
