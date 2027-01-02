@@ -16,6 +16,7 @@ done <<< "$assets"
 if [ -n "${have[manifest.json]:-}" ]; then
   old=$(mktemp -d)
   gh release download "$TAG" -p manifest.json -D "$old"
+  python pipeline/keep_dropped.py "$old/manifest.json" out
   python pipeline/check_snapshot.py "$old/manifest.json" out/manifest.json
   rm -rf "$old"
 fi
