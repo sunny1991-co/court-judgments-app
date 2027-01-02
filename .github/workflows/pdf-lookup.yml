@@ -17,7 +17,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # Chained backup runs (workflow_dispatch, pipeline/chain_next.py) do not rebuild the lookup: each rebuild
+    # redeploys the website, and Cloudflare's free plan allows 500 deploys a month. Scheduled runs still do.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
