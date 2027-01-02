@@ -2,12 +2,13 @@ name: SCR parallel citations
 # SCC / AIR numbers of Supreme Court judgments, as the Supreme Court Reports print them beside the SCR number
 # in each judgment's list of cases cited (pipeline/scr_parallel.py). Reads PER_RUN judgments a run, newest
 # first; publishes scr_parallel.json to data-latest (mirrored to the website) and keeps its state apart.
+# A push on a feat/scr-parallel* branch reads 150 judgments and publishes nothing.
 on:
   workflow_dispatch:
   schedule:
     - cron: '47 4,16 * * *'
   push:
-    branches: [main]
+    branches: [main, 'feat/scr-parallel*']
     paths: ['pipeline/scr_parallel.py', '.github/workflows/scr-parallel.yml']
 permissions:
   contents: write
