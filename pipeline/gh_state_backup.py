@@ -25,7 +25,7 @@ from pipeline import hf_mp_backup as B
 
 INDEX_TAG = "state-pdfs-index"
 MAX_BYTES = int(float(os.environ.get("GH_STATE_MAX_GB", "100")) * 1024 ** 3)
-MAX_FILES = int(os.environ.get("GH_STATE_MAX_FILES", "3000"))     # per court per run
+MAX_FILES = int(os.environ.get("GH_STATE_MAX_FILES", "6000"))     # per court per run
 COURTS = {   # in this order: Rajasthan first (owner's priority)
     "rj": {"code": H.RJ_CODE, "bench": H.RJ_BENCH, "file": H.RJ_FILE, "name": "Rajasthan High Court"},
     "up": {"code": H.AHC.code, "bench": H.UP_BENCH, "file": H.UP_FILE, "name": "Allahabad High Court"},
