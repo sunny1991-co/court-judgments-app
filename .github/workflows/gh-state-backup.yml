@@ -9,7 +9,8 @@ on:
     paths: ['pipeline/gh_state_backup.py', 'pipeline/hf_mp_backup.py', 'pipeline/gh_mp_backup.py',
             'pipeline/hc_pdf_archive.py', '.github/workflows/gh-state-backup.yml']
   schedule:
-    - cron: '23 1,7,13,19 * * *'
+    # Every 3 hours: GitHub ran only about 2 of the 4 daily slots (29-12-2026 to 02-01-2027).
+    - cron: '23 1-22/3 * * *'
 permissions:
   contents: write
 concurrency:
@@ -23,7 +24,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_STATE_MAX_GB: '100'
       HF_TIME_BUDGET: '1500'
-      GH_STATE_MAX_FILES: ${{ github.ref == 'refs/heads/main' && '3000' || '20' }}
+      GH_STATE_MAX_FILES: ${{ github.ref == 'refs/heads/main' && '6000' || '20' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
