@@ -369,6 +369,12 @@ function scrParallel(row, data, sp) {
   return entry.citations.filter(x=>["AIR","SCC"].includes(x.journal)&&Number.isInteger(x.support)&&x.support>=2&&
     journalMatches(x.citation,x.journal,0,"").length===1);
 }
+function scrConflicts(row, data, sp) {
+  const pi=data.cols.indexOf("path"),yi=data.cols.indexOf("year"),ci=data.cols.indexOf("citation");
+  const entry=pi<0||yi<0?null:sp?.entries?.[String(row[yi])+":"+String(row[pi])];
+  if(!entry||parallelScrKey(row[ci])!==parallelScrKey(entry.scr)||!Array.isArray(entry.conflicts))return [];
+  return entry.conflicts.filter(x=>["AIR","SCC"].includes(x.journal)&&x.support>=2&&journalMatches(x.citation,x.journal,0,"").length===1&&journalMatches(x.library,x.journal,0,"").length===1);
+}
 function officialParallel(row, data, parallel) {
   const ci=data.cols.indexOf("citation"),pi=data.cols.indexOf("path"),yi=data.cols.indexOf("year");
   if(ci<0||pi<0||yi<0||!row[pi]||!row[yi])return [];
@@ -457,12 +463,15 @@ async function showJournal() {
           if(r[ci])metadataRows++;
           const own=journalMatches(r[ci],j,y,p);
           const official=c?[]:officialParallel(r,data,parallel);
-          const equivalent=official.filter(x=>journalMatches(x.citation,j,y,p).length);
+          const differ=c?[]:scrConflicts(r,data,sp);
+          // A library number that the SCR lists contradict is shown only inside the warning below.
+          const equivalent=official.filter(x=>journalMatches(x.citation,j,y,p).length&&!differ.some(d=>d.journal===x.journal));
           const printed=c?[]:scrParallel(r,data,sp).filter(x=>journalMatches(x.citation,j,y,p).length&&!official.some(o=>o.journal===x.journal));
-          if(!own.length&&!equivalent.length&&!printed.length)continue;
+          const differHit=differ.filter(x=>journalMatches(x.citation,j,y,p).length||journalMatches(x.library,j,y,p).length);
+          if(!own.length&&!equivalent.length&&!printed.length&&!differHit.length)continue;
           const it=c?hcItem(r,c):scItem(r);if(!ok(it))continue;
           if(seen.has(it.id))continue;seen.add(it.id);
-          it.extra=[it.extra,own.length?"स्रोत Citation: "+own.map(x=>x.citation).join("; "):"",equivalent.length?"न्यायालय पुस्तकालय के समकक्ष Citation: "+equivalent.map(x=>x.citation+" (तालिका PDF पृष्ठ "+x.page+")").join("; "):"",printed.length?"SCR में छपा समकक्ष Citation: "+printed.map(x=>x.citation+" ("+x.support+" फ़ैसलों की सूची में)").join("; "):""].filter(Boolean).join(" · ");
+          it.extra=[it.extra,own.length?"स्रोत Citation: "+own.map(x=>x.citation).join("; "):"",equivalent.length?"न्यायालय पुस्तकालय के समकक्ष Citation: "+equivalent.map(x=>x.citation+" (तालिका PDF पृष्ठ "+x.page+")").join("; "):"",printed.length?"SCR में छपा समकक्ष Citation: "+printed.map(x=>x.citation+" ("+x.support+" फ़ैसलों की सूची में)").join("; "):"",differ.length?"⚠️ स्रोतों में अंतर — न्यायालय पुस्तकालय तालिका: "+differ.map(x=>x.library+"; SCR की सूचियाँ: "+x.citation+" ("+x.support+" फ़ैसले)").join(" · ")+" — मूल रिपोर्ट से जाँचें":""].filter(Boolean).join(" · ");
           matches.push(it);
         }
         loaded++;

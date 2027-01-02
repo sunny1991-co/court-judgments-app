@@ -42,8 +42,11 @@ def test_only_agreed_unique_pairings_are_published():
     }}
     table = {"entries": {"1981:1981_3_145_164": {"citations": [{"citation": "(1981) 1 SCC 623", "journal": "SCC"}]}}}
     out = P.build(state, by, table)
-    assert list(out) == ["1978:1978_2_621_700"]      # Khatri: library has its own number; 1990: two judgments;
-    c = out["1978:1978_2_621_700"]["citations"]      # 2001: two AIR numbers; 2005: only one other judgment
+    assert sorted(out) == ["1978:1978_2_621_700", "1981:1981_3_145_164"]   # 1990: two judgments; 2001: two AIR
+    c = out["1978:1978_2_621_700"]["citations"]                             # numbers; 2005: only one other judgment
+    # Khatri: the library has another number -> listed as a difference, never as a settled citation
+    assert out["1981:1981_3_145_164"] == {"scr": "[1981] 3 S.C.R. 145", "citations": [], "conflicts": [
+        {"citation": "(1981) 1 SCC 627", "journal": "SCC", "support": 2, "cited_in": ["2020:a", "2021:b"], "library": "(1981) 1 SCC 623"}]}
     assert c == [{"citation": "(1978) 1 SCC 248", "journal": "SCC", "support": 3, "cited_in": ["2020:a", "2021:b", "2022:c"]}]
     assert P.agreement(state, by, table) == {"same": 0, "differ": 1}
 
@@ -67,4 +70,12 @@ def test_app_shows_only_pairings_with_two_judgments():
       scrParallel(["[1979] 2 S.C.R. 621","1978_2_621_700",1978],data,sp).length]));"""
     got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
     assert got == [["(1978) 1 SCC 248"], 0]
-    assert "SCR में छपा समकक्ष Citation" in app
+    assert "SCR में छपा समकक्ष Citation" in app and "स्रोतों में अंतर" in app
+    assert "!differ.some(d=>d.journal===x.journal)" in app
+
+
+def test_a_number_the_library_already_has_is_not_repeated():
+    by, _ = P.judgments(SC)
+    x = (1978, 2, 621, "SCC", 1978, 1, 248)
+    table = {"entries": {"1978:1978_2_621_700": {"citations": [{"citation": "(1978) 1 SCC 248", "journal": "SCC"}]}}}
+    assert P.build({"read": {"1": [x], "2": [x]}}, by, table) == {}
