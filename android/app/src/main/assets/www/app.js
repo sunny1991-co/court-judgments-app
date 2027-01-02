@@ -1198,6 +1198,15 @@ function showLawUpdates(changes,focus) {
   });
   getJSON("acts_changes.json").then(d=>{if(!changes.isConnected)return;const ch=(d.changes||[]).filter(x=>x.type!=="removed"&&safe(x.url)).slice(0,25);if(ch.length)changes.querySelector("#law-approved-changes").innerHTML="<h3>समीक्षित सूची में बदलाव</h3>"+ch.map(x=>`<p class="hint">${esc(x.seen||"")} · <a href="${esc(safe(x.url))}">${esc(x.title)} ↗</a></p>`).join("");}).catch(()=>{});
 }
+// Our unchanged copy of an official book (ILR (M.P.) digests: pipeline/mp_ilr_copies.py).
+const OWN_LEGAL = /^https:\/\/github\.com\/sunny1991-co\/court-judgments-app\/releases\/download\/mp-ilr-digests\/[A-Za-z0-9._-]+\.pdf$/;
+function ownLegalCopy(x) {
+  const c = x.copy;
+  if (!c || !OWN_LEGAL.test(c.url || "")) return "";
+  const mb = c.bytes ? " · " + (c.bytes / 1048576).toFixed(1) + " MB" : "";
+  return '<p class="hint">📥 हमारी copy (' + esc(c.saved || "") + ', मूल PDF जैसी की तैसी' + mb + ')' + (x.status === "broken" ? " · आधिकारिक site पर अब यह फ़ाइल नहीं मिलती" : "") +
+    '</p><a class="btn primary" href="' + esc(c.url) + '">📄 हमारी copy खोलें</a>';
+}
 const STATE_CATALOGUE = { mp: "मध्य प्रदेश", rj: "राजस्थान", up: "उत्तर प्रदेश" };
 async function showStateCatalogue(root, st) {
   const status=root.querySelector(".mp-status"),out=root.querySelector(".mp-results"),query=root.querySelector(".mp-query");
@@ -1209,14 +1218,14 @@ async function showStateCatalogue(root, st) {
   if(!root.isConnected||root.dataset.req!==id||data.state!==st)return;
   function render(){
     const q=norm(query.value), matches=t=>!q||norm(t).includes(q);
-    const live=(data.documents||[]).filter(x=>x.status!=="broken");
+    const live=(data.documents||[]).filter(x=>x.status!=="broken"||x.copy);
     const docs=live.filter(x=>matches(x.title));
     const orders=(data.judgments||[]).filter(x=>x.status!=="broken"&&translationPdfUrl(x.url)&&matches([x.title,x.case,x.project,x.bench].join(" ")));
     const src=(data.sources||[]).filter(x=>x.state===st&&["rules","portal","existing"].includes(x.mode)&&matches(x.title));
     status.textContent=live.length+" दस्तावेज संदर्भ · "+live.filter(x=>x.status==="verified_pdf").length+" मूल PDF सत्यापित"+((data.judgments||[]).length?" · "+(data.judgments||[]).length+" आधिकारिक फैसले/आदेश":"")+" · PDF मूल स्रोत पर हैं।";
     out.innerHTML=orders.slice(0,60).map(x=>{const url=translationPdfUrl(x.url);
         return '<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+esc([x.court,x.case,x.project,x.bench,x.date].filter(Boolean).join(" · "))+'</p><p class="hint">'+(x.status==="verified_pdf"?"मूल आदेश PDF जाँची गई":"स्रोत लिंक — सत्यापन बाकी")+'</p><a class="btn" href="'+esc(url)+'">मूल आदेश PDF ↗</a>'+pdfTranslationButton(url,x.title)+'</article>';}).join("")+
-      docs.slice(0,100).map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+(x.status==="verified_pdf"?"मूल PDF जाँची गई":"स्रोत लिंक — सत्यापन बाकी")+(x.listed===false?" · पुराना संस्करण — आधिकारिक नियम पेज पर अब यह फ़ाइल नहीं है":"")+(x.source==="indiacode_criminal"?" · India Code में "+esc(x.act||"")+" से जुड़े राज्य नियम"+(x.date?" · "+esc(x.date):""):"")+'</p><a class="btn" href="'+esc(url)+'">मूल PDF ↗</a>'+pdfTranslationButton(url,x.title)+'</article>':"";}).join("")+
+      docs.slice(0,100).map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b>'+ownLegalCopy(x)+'<p class="hint">'+(x.status==="verified_pdf"?"मूल PDF जाँची गई":"स्रोत लिंक — सत्यापन बाकी")+(x.listed===false?" · पुराना संस्करण — आधिकारिक नियम पेज पर अब यह फ़ाइल नहीं है":"")+(x.source==="indiacode_criminal"?" · India Code में "+esc(x.act||"")+" से जुड़े राज्य नियम"+(x.date?" · "+esc(x.date):""):"")+'</p><a class="btn" href="'+esc(url)+'">मूल PDF ↗</a>'+pdfTranslationButton(url,x.title)+'</article>':"";}).join("")+
       src.map(x=>{const url=translationPdfUrl(x.url);return url?'<article class="card"><b>'+esc(x.title)+'</b><p class="hint">'+(x.mode==="existing"?"मौजूदा फैसले डेटाबेस":"सरकारी पोर्टल — सामूहिक संग्रह अभी नहीं")+'</p><a class="btn" href="'+esc(url)+'">सरकारी स्रोत ↗</a></article>':"";}).join("")+
       ((data.pending||[]).length?'<p class="hint">अभी संग्रह बाकी: '+esc((data.pending||[]).join(" · "))+'</p>':"");
   }
