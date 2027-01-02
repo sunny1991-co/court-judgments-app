@@ -33,5 +33,5 @@ jobs:
         run: |
           gh release view pdf-lookup >/dev/null 2>&1 || gh release create pdf-lookup --title "PDF lookup (where our own PDFs are)" \
             --notes "Which of our tar month bundles holds each judgment PDF, at which offset (pipeline/pdf_lookup.py)." --latest=false
-          gh release upload pdf-lookup out/pdfl_*.json.gz --clobber
+          bash pipeline/release_upload.sh pdf-lookup out/pdfl_*.json.gz
           tail -n 1 run.log >> "$GITHUB_STEP_SUMMARY"
