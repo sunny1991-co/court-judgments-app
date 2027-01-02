@@ -94,7 +94,13 @@ jobs:
             fi
           fi
           if gh release view pdf-lookup >/dev/null 2>&1; then
-            gh release download pdf-lookup -p 'pdfl_*.json.gz' -D web
+            mkdir -p lookup
+            if gh release download pdf-lookup -p pdf_lookup.tar -D lookup; then
+              tar -tf lookup/pdf_lookup.tar | grep -qvE '^pdfl_[0-9a-f]{2}\.json\.gz$' && { echo "unexpected file in pdf_lookup.tar"; exit 1; }
+              tar -C web -xf lookup/pdf_lookup.tar
+            else
+              gh release download pdf-lookup -p 'pdfl_*.json.gz' -D web || true   # older layout
+            fi
             # A missing lookup file only means those PDFs cannot be found by the app for now; it must
             # not stop the whole website update (02-01-2027: a GitHub upload error left 252 of 256).
             got=$(ls web/pdfl_*.json.gz 2>/dev/null | wc -l)

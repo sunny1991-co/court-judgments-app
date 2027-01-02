@@ -48,10 +48,9 @@ def test_app_checks_the_bytes_and_only_reads_our_bundles():
     assert "public void fetchRange(" in java and "bundleUrl(url)" in java and 'code != 206' in java
 
 
-def test_lookup_upload_is_one_by_one_and_a_gap_does_not_stop_the_website():
+def test_lookup_is_one_release_asset_and_a_gap_does_not_stop_the_website():
     wf = Path(".github/workflows/pdf-lookup.yml").read_text()
-    assert "release_upload.sh pdf-lookup" in wf and "--clobber" not in wf
-    sh = Path("pipeline/release_upload.sh").read_text()
-    assert "sha256sum" in sh and "retry" in sh and "exit $fail" in sh
+    assert "gh release upload pdf-lookup pdf_lookup.tar --clobber" in wf and "out/pdfl_*.json.gz" not in wf
     web = Path(".github/workflows/web-data.yml").read_text()
+    assert "tar -C web -xf lookup/pdf_lookup.tar" in web and "unexpected file in pdf_lookup.tar" in web
     assert 'test "$(ls web/pdfl_*.json.gz | wc -l)" -eq 256' not in web and "::warning::PDF lookup" in web
