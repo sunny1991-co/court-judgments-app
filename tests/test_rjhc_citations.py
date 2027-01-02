@@ -154,3 +154,20 @@ def test_workflows_read_the_report_from_the_last_line_only():
         python3 -c "import json;print(json.load(open('report.json'))['pending'])"
     ''')], capture_output=True, text=True, check=True).stdout.strip()
     assert out == "5"
+
+
+def test_missing_previous_citations_stop_the_run(tmp_path, monkeypatch):
+    """02-01-2027: the year files were lost from data-latest; the run must fail, not publish empty files."""
+    import pytest
+    data, prev = tmp_path / "data", tmp_path / "prev"; data.mkdir(); prev.mkdir()
+    monkeypatch.setattr(rc, "read_pdf", lambda job, cfg=None: (job, "", True, False))
+    (prev / "ahc_read.json.gz").write_bytes(gzip.compress(json.dumps([f"f{i}.pdf" for i in range(2000)]).encode()))
+    with pytest.raises(RuntimeError, match="no ahc_cit year files"):
+        rc.main(data, tmp_path / "out", prev, rc.AHC)
+    # the index says 2023 had 5 rows, but the file is short
+    (prev / "ahc_cit_index.json").write_text(json.dumps({"years": {"2023": {"file": "ahc_cit_2023.json.gz", "rows": 5}},
+                                                         "afr": {"rows": 1}}))
+    (prev / "ahc_cit_2023.json.gz").write_bytes(gzip.compress(json.dumps({"cols": rc.COLS, "rows": [["C", "2023:AHC:1", "f1.pdf"]]}).encode()))
+    with pytest.raises(RuntimeError, match="2023 file missing or short"):
+        rc.main(data, tmp_path / "out", prev, rc.AHC)
+    assert not (tmp_path / "out" / "ahc_cit_index.json").exists()

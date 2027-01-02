@@ -145,6 +145,26 @@ def read_pdf(job, cfg=RJ):
     return job, "", False, False
 
 
+def check_previous(prev, cfg, by_year, checked, afr, afr_name):
+    """Refuse to go on when earlier results did not download in full.
+
+    On 02-01-2027 a GitHub HTTP 500 during `gh release upload --clobber` removed the Allahabad year files
+    from data-latest; the next runs found the list of PDFs already read but no citations, and published
+    empty files. Every PDF read is in the checked list, so citations found earlier must be there too."""
+    index = prev / f"{cfg.prefix}_index.json"
+    if index.exists():
+        old = json.loads(index.read_text(encoding="utf-8"))
+        for year, v in old.get("years", {}).items():
+            if len(by_year.get(int(year), {})) < v.get("rows", 0):
+                raise RuntimeError(f"previous {cfg.prefix} {year} file missing or short; refusing to publish")
+        if cfg.afr and len(afr) < old.get("afr", {}).get("rows", 0):
+            raise RuntimeError(f"previous {afr_name} missing or short; refusing to publish")
+    if len(checked) > 1000 and not by_year:
+        raise RuntimeError(f"{len(checked)} PDFs were read before but no {cfg.prefix} year files were found")
+    if cfg.afr and len(checked) > 1000 and not afr:
+        raise RuntimeError(f"{len(checked)} PDFs were read before but {afr_name} is missing or empty")
+
+
 def main(data_dir, out_dir, prev_dir=None, cfg=RJ):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -163,6 +183,7 @@ def main(data_dir, out_dir, prev_dir=None, cfg=RJ):
             d = gz_json(prev / afr_name)
             if d.get("cols") == AFR_COLS:
                 afr = {r[3]: r for r in d["rows"]}
+        check_previous(prev, cfg, by_year, checked, afr, afr_name)
     todo = [j for j in jobs(data_dir, cfg) if j[4] not in checked]
     start, read, found, failed = time.time(), 0, 0, 0
     with ThreadPoolExecutor(WORKERS) as pool:
