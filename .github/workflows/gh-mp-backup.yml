@@ -12,6 +12,7 @@ on:
     - cron: '53 4,10,16,22 * * *'
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: gh-mp-backup
   cancel-in-progress: false
@@ -48,3 +49,7 @@ jobs:
       - name: Summary
         if: always()
         run: tail -n 1 run.log >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Start the next run
+        # GitHub runs only 2-3 scheduled slots a day; a good run asks for the next one (pipeline/chain_next.py).
+        if: success() && github.ref == 'refs/heads/main'
+        run: python -m pipeline.chain_next run.log gh-mp-backup.yml
