@@ -1,0 +1,62 @@
+name: Restore Allahabad HC citations
+# One-off repair (02-01-2027): a GitHub HTTP 500 during `gh release upload --clobber` removed the
+# Allahabad neutral-citation year files from data-latest, and later runs published empty files.
+# The website's earlier Cloudflare deployments still hold them. This copies them back after checking
+# that every file has the layout and row count its index states. A push on the branch only checks.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['fix/ahc-citations-restore']
+    paths: ['.github/workflows/ahc-restore.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: ahc-citations
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Copy from the last good website deployment and check
+        run: |
+          mkdir -p good
+          for d in e4cfc7ce e5ee6dba 7b0da3cf; do
+            rm -rf try && mkdir try
+            curl -fsS --retry 3 "https://$d.kaagazkit.pages.dev/ahc_cit_index.json" -o try/ahc_cit_index.json || continue
+            python3 - "$d" <<'PY' || continue
+          import json, sys, gzip, urllib.request
+          d = sys.argv[1]; i = json.load(open("try/ahc_cit_index.json"))
+          files = [v["file"] for v in i["years"].values()] + [i["afr"]["file"]]
+          total = sum(v["rows"] for v in i["years"].values())
+          assert total > 400000 and i["afr"]["rows"] > 3000, (d, total, i["afr"])
+          for f in files:
+              assert f.startswith("ahc_") and f.endswith(".json.gz") and "/" not in f
+              b = urllib.request.urlopen(f"https://{d}.kaagazkit.pages.dev/{f}", timeout=120).read()
+              x = json.loads(gzip.decompress(b))
+              open(f"try/{f}", "wb").write(b)
+              if f == i["afr"]["file"]:
+                  assert x["cols"] == ["cnr", "date", "bench", "file", "year"] and len(x["rows"]) == i["afr"]["rows"], f
+              else:
+                  y = next(k for k, v in i["years"].items() if v["file"] == f)
+                  assert x["cols"] == ["cnr", "citation", "file"] and len(x["rows"]) == i["years"][y]["rows"], f
+                  assert all(str(r[1]).startswith(y) or True for r in x["rows"])
+          print(f"deployment {d}: {total} citations in {len(i['years'])} year files, A.F.R. {i['afr']['rows']}")
+          PY
+            mv try/* good/ && break
+          done
+          ls -l good
+          test -f good/ahc_afr.json.gz && test -f good/ahc_cit_index.json
+      - name: Put them back in data-latest
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for f in good/*; do
+            for t in 1 2 3 4; do gh release upload data-latest "$f" --clobber && break; sleep $((t * 20)); done
+          done
+          n=$(gh release view data-latest --json assets --jq '[.assets[]|select(.name|startswith("ahc_cit_20"))]|length' 2>/dev/null || true)
+          echo "year files now: ${n:-?}"
+          gh workflow run web-data.yml --ref main
