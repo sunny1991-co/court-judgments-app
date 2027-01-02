@@ -1,7 +1,7 @@
 name: PDF lookup
 # Where each of our own judgment PDFs sits inside our tar month bundles (pipeline/pdf_lookup.py), for the
 # app's "PDF kholo" now that eCourts serves High Court PDFs only in its own bundles (29-12-2026).
-# Rebuilt after each backup run; release pdf-lookup (pdfl_00..ff.json.gz), mirrored to Cloudflare.
+# Rebuilt after each backup run; release pdf-lookup, asset pdf_lookup.tar (pdfl_00..ff.json.gz), unpacked onto Cloudflare.
 on:
   workflow_run:
     workflows: ["MP PDFs to Hugging Face", "MP PDFs to GitHub Releases", "Rajasthan and UP PDFs to GitHub Releases"]
@@ -33,5 +33,9 @@ jobs:
         run: |
           gh release view pdf-lookup >/dev/null 2>&1 || gh release create pdf-lookup --title "PDF lookup (where our own PDFs are)" \
             --notes "Which of our tar month bundles holds each judgment PDF, at which offset (pipeline/pdf_lookup.py)." --latest=false
-          gh release upload pdf-lookup out/pdfl_*.json.gz --clobber
+          # One asset, not 256: each upload costs several GitHub API calls, and 256 of them per run used up
+          # the repository's hourly API limit (02-01-2027). web-data unpacks it for the website.
+          tar -C out -cf pdf_lookup.tar $(cd out && ls pdfl_*.json.gz)
+          test "$(tar -tf pdf_lookup.tar | wc -l)" -eq 256
+          gh release upload pdf-lookup pdf_lookup.tar --clobber
           tail -n 1 run.log >> "$GITHUB_STEP_SUMMARY"

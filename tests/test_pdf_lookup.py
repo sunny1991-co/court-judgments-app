@@ -46,3 +46,11 @@ def test_app_checks_the_bytes_and_only_reads_our_bundles():
     assert "OWN_BUNDLE.test(bundle" in app
     java = Path("android/app/src/main/java/in/courtjudgments/app/MainActivity.java").read_text()
     assert "public void fetchRange(" in java and "bundleUrl(url)" in java and 'code != 206' in java
+
+
+def test_lookup_is_one_release_asset_and_a_gap_does_not_stop_the_website():
+    wf = Path(".github/workflows/pdf-lookup.yml").read_text()
+    assert "gh release upload pdf-lookup pdf_lookup.tar --clobber" in wf and "out/pdfl_*.json.gz" not in wf
+    web = Path(".github/workflows/web-data.yml").read_text()
+    assert "tar -C web -xf lookup/pdf_lookup.tar" in web and "unexpected file in pdf_lookup.tar" in web
+    assert 'test "$(ls web/pdfl_*.json.gz | wc -l)" -eq 256' not in web and "::warning::PDF lookup" in web
