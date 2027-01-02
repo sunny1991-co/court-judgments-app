@@ -358,6 +358,17 @@ function parallelScrKey(raw) {
   const m=s.match(/^[\[(]?((?:19|20)\d{2})[\]) ]*\s*(?:\(\s*(\d{1,2})\s*\)|(\d{1,2})\s+)?\s*SCR\s+(\d{1,5})$/);
   return m&&+m[4]>0?[+m[1],+(m[2]||m[3]||0),+m[4]].join(":"):"";
 }
+// SCC/AIR numbers printed beside the SCR number in the Supreme Court Reports' own lists of cases cited
+// (pipeline/scr_parallel.py): shown only where at least two judgments print the same pairing.
+function scrParallel(row, data, sp) {
+  const ci=data.cols.indexOf("citation"),pi=data.cols.indexOf("path"),yi=data.cols.indexOf("year");
+  if(ci<0||pi<0||yi<0||!row[pi]||!row[yi])return [];
+  const entry=sp?.entries?.[String(row[yi])+":"+String(row[pi])];
+  const key=parallelScrKey(row[ci]);
+  if(!key||key!==parallelScrKey(entry?.scr)||!Array.isArray(entry?.citations))return [];
+  return entry.citations.filter(x=>["AIR","SCC"].includes(x.journal)&&Number.isInteger(x.support)&&x.support>=2&&
+    journalMatches(x.citation,x.journal,0,"").length===1);
+}
 function officialParallel(row, data, parallel) {
   const ci=data.cols.indexOf("citation"),pi=data.cols.indexOf("path"),yi=data.cols.indexOf("year");
   if(ci<0||pi<0||yi<0||!row[pi]||!row[yi])return [];
@@ -431,10 +442,11 @@ async function showJournal() {
     const matches=[], seen=new Set(), ok=q?matcher(q):()=>true;
     const archivePromise=getJSON("journal_pdf_archive.json").catch(()=>null);
     const parallelPromise=c?Promise.resolve(null):getJSON("journal_parallel.json").catch(()=>null);
+    const scrPromise=c?Promise.resolve(null):getJSON("scr_parallel.json").catch(()=>null);
     let metadataRows=0, loaded=0;
     go.disabled=true;court.disabled=true;shard.disabled=true;root.innerHTML="";results=[];selected.clear();
     try {
-      const parallel=await parallelPromise;
+      const parallel=await parallelPromise, sp=await scrPromise;
       for(const file of files){
         if(!root.isConnected)return;
         busy("Citation खोज: "+(loaded+1)+"/"+files.length);
@@ -446,10 +458,11 @@ async function showJournal() {
           const own=journalMatches(r[ci],j,y,p);
           const official=c?[]:officialParallel(r,data,parallel);
           const equivalent=official.filter(x=>journalMatches(x.citation,j,y,p).length);
-          if(!own.length&&!equivalent.length)continue;
+          const printed=c?[]:scrParallel(r,data,sp).filter(x=>journalMatches(x.citation,j,y,p).length&&!official.some(o=>o.journal===x.journal));
+          if(!own.length&&!equivalent.length&&!printed.length)continue;
           const it=c?hcItem(r,c):scItem(r);if(!ok(it))continue;
           if(seen.has(it.id))continue;seen.add(it.id);
-          it.extra=[it.extra,own.length?"स्रोत Citation: "+own.map(x=>x.citation).join("; "):"",equivalent.length?"न्यायालय पुस्तकालय के समकक्ष Citation: "+equivalent.map(x=>x.citation+" (तालिका PDF पृष्ठ "+x.page+")").join("; "):""].filter(Boolean).join(" · ");
+          it.extra=[it.extra,own.length?"स्रोत Citation: "+own.map(x=>x.citation).join("; "):"",equivalent.length?"न्यायालय पुस्तकालय के समकक्ष Citation: "+equivalent.map(x=>x.citation+" (तालिका PDF पृष्ठ "+x.page+")").join("; "):"",printed.length?"SCR में छपा समकक्ष Citation: "+printed.map(x=>x.citation+" ("+x.support+" फ़ैसलों की सूची में)").join("; "):""].filter(Boolean).join(" · ");
           matches.push(it);
         }
         loaded++;

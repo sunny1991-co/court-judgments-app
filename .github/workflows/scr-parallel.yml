@@ -1,0 +1,41 @@
+name: SCR parallel citations
+# SCC / AIR numbers of Supreme Court judgments, as the Supreme Court Reports print them beside the SCR number
+# in each judgment's list of cases cited (pipeline/scr_parallel.py). Reads PER_RUN judgments a run, newest
+# first; publishes scr_parallel.json to data-latest (mirrored to the website) and keeps its state apart.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 4,16 * * *'
+  push:
+    branches: [main]
+    paths: ['pipeline/scr_parallel.py', '.github/workflows/scr-parallel.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: scr-parallel
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SCR_PARALLEL_PER_RUN: ${{ github.ref == 'refs/heads/main' && '4000' || '150' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf
+      - name: Read the Supreme Court Reports' lists of cases cited
+        run: python -m pipeline.scr_parallel scr-work | tee run.log
+      - name: Publish only from main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh release view scr-parallel-state >/dev/null 2>&1 || gh release create scr-parallel-state --title "SCR parallel citations - reading state" \
+            --notes "Which SCC/AIR numbers each Supreme Court Reports judgment lists (pipeline/scr_parallel.py)." --latest=false
+          gh release upload scr-parallel-state scr-work/scr_parallel_state.json.gz --clobber
+          gh release upload data-latest scr-work/scr_parallel.json --clobber
+          gh workflow run web-data.yml --ref main
+          tail -n 1 run.log >> "$GITHUB_STEP_SUMMARY"
